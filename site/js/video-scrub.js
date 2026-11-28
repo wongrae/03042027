@@ -56,13 +56,15 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
   };
 
   // iOS Safari won't load or show a video's frames until it has been "played" once, even
-  // muted and inline, so start and immediately pause it (retried on the first touch for
-  // Low Power Mode, where autoplay is blocked).
+  // muted and inline, so play it briefly (retried on the first touch for Low Power Mode,
+  // where autoplay is blocked). It is paused again by onPlaying below, only once a frame
+  // has really been shown: pausing any sooner can leave iOS playing the clip to the end
+  // while reporting the video as paused, with no events along the way.
+  let primed = false;
   const prime = () => {
     try {
       const p = video.play();
-      if (p && p.then) p.then(() => video.pause()).catch(() => {});
-      else video.pause();
+      if (p && p.catch) p.catch(() => {});
     } catch {
       /* ignore */
     }
@@ -77,14 +79,11 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
     schedule();
   };
   const onFirstTouch = () => {
-    prime();
+    if (!primed) prime();
     win.removeEventListener('touchstart', onFirstTouch);
   };
-  // The video must never play by itself. Phone browsers can resolve the priming play() late,
-  // start playback after our pause() call, or (iOS Safari) resume it on their own, so stop it
-  // whenever it starts or is found moving without us seeking it (by then it has been "played"
-  // once, which is all iOS needs).
-  let primed = false;
+
+  // Stop playback and put the frame back where scroll/swipe says it should be.
   const stopPlayback = (why) => {
     log(`stop (${why})`);
     video.pause();
@@ -92,28 +91,53 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
     shown = -1;
     schedule();
   };
-  const onPlay = () => {
-    log('play');
-    if (primed) stopPlayback('play after priming');
+  /** Runs fn once the playing video has shown a frame (or after a short wait). */
+  const afterAFrame = (fn) => {
+    let done = false;
+    const go = () => {
+      if (done || destroyed) return;
+      done = true;
+      fn();
+    };
+    try {
+      video.requestVideoFrameCallback?.(go);
+    } catch {
+      /* ignore */
+    }
+    win.setTimeout(go, 150);
   };
   const onPlaying = () => {
     log('playing');
-    primed = true;
-    stopPlayback('playing');
+    afterAFrame(() => {
+      primed = true;
+      stopPlayback('playing');
+    });
   };
-  const onTimeUpdate = () => {
-    if (!video.paused) return stopPlayback('timeupdate while playing');
-    // Paused, yet the frame moved without our seeking it: iOS is still playing it.
-    if (!video.seeking && lastTime >= 0 && Math.abs(video.currentTime - lastTime) > 0.25) {
-      stopPlayback(`drifted ${lastTime.toFixed(2)}→${video.currentTime.toFixed(2)}`);
+
+  // Watchdog for the iOS case above: the video says it is paused, yet its frame keeps moving
+  // without our seeking it. Play-and-pause it properly to really stop it (a few tries, then
+  // fall back to the still image rather than let it keep playing).
+  const MAX_RESTARTS = 3;
+  let restarts = 0;
+  const watchdog = win.setInterval(() => {
+    if (!primed || destroyed || !video.paused || video.seeking || lastTime < 0) return;
+    if (Math.abs(video.currentTime - lastTime) <= 0.25) return;
+    log(`drifted ${lastTime.toFixed(2)}→${video.currentTime.toFixed(2)} (paused, yet moving)`);
+    if (++restarts > MAX_RESTARTS) {
+      log('giving up: showing the still image');
+      onFail?.();
+      return;
     }
-  };
+    lastTime = -1;
+    prime();
+  }, 250);
   const onError = () => onFail?.();
 
-  video.addEventListener('play', onPlay);
   video.addEventListener('playing', onPlaying);
-  video.addEventListener('timeupdate', onTimeUpdate);
-  for (const type of ['pause', 'ended', 'loadedmetadata', 'canplay', 'stalled', 'waiting']) {
+  video.addEventListener('timeupdate', () => {
+    if (!video.paused && primed) stopPlayback('timeupdate while playing');
+  });
+  for (const type of ['play', 'pause', 'ended', 'loadedmetadata', 'canplay', 'stalled', 'waiting']) {
     video.addEventListener(type, () => log(type));
   }
   video.addEventListener('loadedmetadata', onLoadedMeta);
@@ -127,6 +151,7 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
     if (destroyed) return;
     destroyed = true;
     if (raf) win.cancelAnimationFrame(raf);
+    win.clearInterval(watchdog);
     win.removeEventListener('touchstart', onFirstTouch);
     video.remove();
   }
