@@ -51,11 +51,29 @@ export function initHero({ src, hero = document.getElementById('hero'), win = wi
   // On a refresh, start at the top instead of letting the browser jump back to where the
   // visitor was: that jump lands before the hero has grown to its scroll length, flashing
   // the section below and then snapping the video to a frame part-way through.
+  // iOS Safari can restore the old position anyway (before this runs, or at page load), so
+  // also scroll to the top ourselves, now and once loading finishes, unless the visitor has
+  // already started scrolling or the link points somewhere on the page.
   try {
     if ('scrollRestoration' in win.history) win.history.scrollRestoration = 'manual';
   } catch {
     /* ignore */
   }
+  let touched = false;
+  const markTouched = () => {
+    touched = true;
+  };
+  const interactions = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
+  for (const type of interactions) win.addEventListener(type, markTouched, { passive: true, once: true });
+  const toTop = () => {
+    if (!touched && !win.location?.hash && win.scrollY > 0) win.scrollTo(0, 0);
+  };
+  toTop();
+  win.addEventListener('load', () => {
+    toTop();
+    win.requestAnimationFrame(toTop); // Safari can restore just after the load event
+    for (const type of interactions) win.removeEventListener(type, markTouched);
+  }, { once: true });
 
   // Pin the existing hero content inside a sticky stage and make the hero tall.
   const stage = doc.createElement('div');
