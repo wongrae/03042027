@@ -75,9 +75,9 @@ div.float-pill{cursor:default;}
 .scrub-video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .4s;}
 .scrub-video.ready{opacity:1;}
 
-/* ---- swipe video: full bleed, as tall as the clip's own shape (capped at the screen height) ---- */
+/* ---- swipe video: full bleed, twice as tall as the clip's shape with the sides cropped (capped at the screen height) ---- */
 .swipe-shell{display:block; width:100vw; margin-left:calc(50% - 50vw); position:relative; overflow:hidden;}
-.swipe-shell > img{display:block; width:100%; height:auto; max-height:100vh; max-height:100svh; object-fit:cover;}
+.swipe-shell > img{display:block; width:100%; height:auto; aspect-ratio:848 / 928; /* twice the clip's height (848x464): the sides are cropped */ max-height:100vh; max-height:100svh; object-fit:cover;}
 /* Only once swipe.js is running: the browser keeps vertical pans (page scroll), JS gets horizontal ones. */
 .swipe-active{touch-action:pan-y; overscroll-behavior-x:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
 .swipe-active.dragging{cursor:grabbing;}
