@@ -71,6 +71,7 @@ export function initSwipe({ src, section = document.getElementById('swipe-video'
 
   const scrub = createScrubVideo({
     src,
+    name: 'swipe',
     poster: stillImg?.getAttribute('src'),
     win,
     progress: () => p,

@@ -48,6 +48,15 @@ export function initHero({ src, hero = document.getElementById('hero'), win = wi
   const stillImg = hero.querySelector('#hero-still');
   const originalChildren = [...hero.childNodes];
 
+  // On a refresh, start at the top instead of letting the browser jump back to where the
+  // visitor was: that jump lands before the hero has grown to its scroll length, flashing
+  // the section below and then snapping the video to a frame part-way through.
+  try {
+    if ('scrollRestoration' in win.history) win.history.scrollRestoration = 'manual';
+  } catch {
+    /* ignore */
+  }
+
   // Pin the existing hero content inside a sticky stage and make the hero tall.
   const stage = doc.createElement('div');
   stage.className = 'hero-stage';
@@ -59,6 +68,7 @@ export function initHero({ src, hero = document.getElementById('hero'), win = wi
 
   const scrub = createScrubVideo({
     src,
+    name: 'hero',
     poster: stillImg?.getAttribute('src'),
     win,
     progress,
