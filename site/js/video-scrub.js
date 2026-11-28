@@ -79,8 +79,21 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
     prime();
     win.removeEventListener('touchstart', onFirstTouch);
   };
+  // The video must never play by itself. Phone browsers can resolve the priming play() late,
+  // or start playback after our pause() call, so stop it whenever it actually starts
+  // playing (by then it has been "played" once, which is all iOS needs).
+  const onPlaying = () => {
+    video.pause();
+    lastTime = -1; // re-seek to the scroll/swipe position on the next update
+    shown = -1;
+    schedule();
+  };
   const onError = () => onFail?.();
 
+  video.addEventListener('playing', onPlaying);
+  video.addEventListener('timeupdate', () => {
+    if (!video.paused) onPlaying();
+  });
   video.addEventListener('loadedmetadata', onLoadedMeta);
   video.addEventListener('loadeddata', onReady);
   video.addEventListener('canplay', onReady);
