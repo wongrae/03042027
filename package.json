@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Rae & Rayven's wedding site (3 April 2027)",
+  "description": "Wedding website",
   "scripts": {
     "test": "node --test",
     "serve": "node scripts/serve.mjs",

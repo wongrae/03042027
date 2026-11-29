@@ -1,6 +1,6 @@
-# Rae & Rayven — wedding site
+# Wedding site
 
-Wedding website for **3 April 2027, 12–3pm, Red House Seafood, Grand Copthorne**.
+Wedding website: the date, time and venue are set in the site itself (`site/`), not repeated here.
 Plain static HTML/CSS/JS in `site/`, hosted on GitHub Pages. RSVPs and the guest list live in a private Google Sheet, accessed through a Google Apps Script web app (`backend/`).
 
 The plan lives in `openspec/changes/initial-site-build/` (proposal, specs, design, tasks).
@@ -102,7 +102,7 @@ The photos are currently **placeholders**: `site/img/photo-field/01.jpg` … `20
 - **Remake the placeholders** (overwrites files of the same name, so move real photos out first):
 
   ```bash
-  FFMPEG="C:/Users/WongR/ffmpeg-portable/ffmpeg-9.0.2-essentials_build/bin/ffmpeg.exe" node scripts/gen-photo-field-placeholders.mjs
+  FFMPEG=/path/to/ffmpeg node scripts/gen-photo-field-placeholders.mjs
   ```
 
 Tuning, in `site/js/photo-field.js`: `BLOCK` (the arrangement: each slot's position, size and stacking layer, in px of afterdusk's 400 × 800 phone frame); `DENSITY`, `U_MIN` and `U_MAX` (overall size: a lower `DENSITY` means bigger photos); `LAG_MAX_MS` (strength of the depth effect); and `MOMENTUM_MS` (how far a flick glides). `tests/photo-field.test.mjs` checks the arrangement, how full it is, and that every photo stays at least 40% visible, so run `npm test` after changing any of these. The section height (`75svh`) is in `.photo-field-shell` in `site/css/base.css`. Reduced-motion visitors can still drag, but get no glide or depth effect.
@@ -115,7 +115,7 @@ Tuning, in `site/js/photo-field.js`: `BLOCK` (the arrangement: each slot's posit
 
 Two portable tools were downloaded outside the project to build and publish the site. Neither is part of the site, and both can be deleted once you are done pushing and encoding video:
 
-- `C:\Users\WongR\gh-portable`: GitHub CLI, used to sign in and push. Deleting it does not sign you out of GitHub or stop the site; the saved login is in Windows credential storage (`gh auth logout` removes it first, if you want that).
-- `C:\Users\WongR\ffmpeg-portable`: ffmpeg, used to encode the hero video (see *Hero video* above). Keep it if you will make another clip.
+- `gh-portable` (in the Windows user folder): GitHub CLI, used to sign in and push. Deleting it does not sign you out of GitHub or stop the site; the saved login is in Windows credential storage (`gh auth logout` removes it first, if you want that).
+- `ffmpeg-portable` (in the Windows user folder): ffmpeg, used to encode the hero video (see *Hero video* above). Keep it if you will make another clip.
 
 Also left for later: the real guest list (replace the test rows in the Sheet, run **Wedding → Check guest list**, then clear the test guests' `Code` cells) and the optional custom domain.
