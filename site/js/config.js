@@ -18,11 +18,7 @@ export const config = {
   // keep the static still image until the real asset is supplied.
   heroVideo: './video/hero.mp4',
 
-  // Path to the swipe-scrubbed video below the info section. PLACEHOLDER clip
-  // until the real one is supplied; null keeps the still image (img/swipe-still.jpg).
-  swipeVideo: './video/swipe.mp4',
-
-  // Photos for the drag-around photo field below the swipe video. PLACEHOLDERS:
+  // Photos for the drag-around photo field in the full-screen intro. PLACEHOLDERS:
   // replace a file in site/img/photo-field/ with a real photo of the same name
   // (any shape; resize to ~1200px on the long side first). To show more or fewer
   // photos, add or remove lines here. An empty list hides the section.

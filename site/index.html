@@ -32,6 +32,8 @@
 </div>
 
 <div class="page">
+<!-- .column = the 1280px-wide centred column; only the panorama, between the two, spans the full window. -->
+<div class="column">
 
   <!-- ============ HERO (scroll-scrubbing video, full bleed, no text over it; static still until the video loads) ============ -->
   <div class="hero-shell" id="hero" style="position:relative; overflow:hidden;">
@@ -66,16 +68,24 @@
     </div>
   </div>
 
-  <!-- ============ SWIPE VIDEO (swipe left/right to scrub; vertical swipes scroll the page; no text over it) ============ -->
-  <section class="swipe-shell" id="swipe-video">
-    <img id="swipe-still" src="./img/swipe-still.jpg" alt="" draggable="false">
+</div>
+
+  <!-- ============ PANORAMA (swipe left/right to pan a looping picture; vertical swipes scroll the page; no text over it) ============ -->
+  <section class="panorama-shell" id="panorama">
+    <div class="panorama-track">
+      <!-- PLACEHOLDER strip (four numbered boxes). Replace the file with the real picture, same name. -->
+      <img src="./img/panorama.jpg" alt="" draggable="false">
+    </div>
   </section>
+
+<div class="column">
 
   <!-- ============ GALLERY (wedding day only — mounted by main.js in Phase 3) ============ -->
   <div id="gallery-slot"></div>
 
   <!-- ============ FLOATING ELEMENT (RSVP link in Phase 1, countdown in Phase 2, absent in Phase 3) ============ -->
   <div id="pill-slot"></div>
+</div>
 </div>
 
 <!-- Inert templates: nothing inside them is rendered or fetched until main.js clones it for the right phase. -->

@@ -52,9 +52,9 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 | Folder | What's in it | Published? |
 |---|---|---|
 | `source-media/hero/` | The Premiere master of the hero clip (`Sequence 02_3.mp4`, 50 fps, 94 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
-| `source-media/swipe/` | The real swipe clip's master, once supplied | No (git-ignored) |
-| `site/video/` | Web encodes the site plays: `hero.mp4`, `swipe.mp4` (placeholder) | Yes |
-| `site/img/` | Stills shown while videos load (`hero-still.jpg`, `swipe-still.jpg`), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
+| `source-media/panorama/` | The original of the real panorama picture, once supplied | No (git-ignored) |
+| `site/video/` | Web encode the site plays: `hero.mp4` | Yes |
+| `site/img/` | The still shown while the hero video loads (`hero-still.jpg`), the panorama (`panorama.jpg`, placeholder), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
 | `design-reference/placeholder-images/` | Original mockup placeholders, kept as reference only; the site doesn't load them | Committed, not served |
 
 ## Hero video (scroll-scrubbing)
@@ -80,24 +80,25 @@ To use a different clip:
 2. If the file name changes, update `heroVideo` in `site/js/config.js`, then commit and push.
 3. Test on a real iPhone and an Android phone: scroll down and back up; the frame should follow your finger in both directions.
 
-The hero is one video scrubbed at **two paces**: the couple running (the first second of the clip), then the polaroid, which goes six times as fast. In `site/js/hero.js`, `RUN_VH_PER_SECOND` (121) and `POLAROID_VH_PER_SECOND` (a sixth of that) set how much scrolling each second of video gets, in screen heights as a % (lower = faster), and `POLAROID_START_S` is where the polaroid starts. **A new clip needs `POLAROID_START_S` checked.** The scroll length follows from these (about 100vh + 139vh for the current clip), plus a 12.5vh hold at the end where the last frame stays pinned before the next section comes up (`HOLD_VH`). All heights are locked in px by `hero.js`, so in-app browsers like the Google app, which resize the page as their toolbars show and hide, don't re-crop or jump the video mid-scroll. The video handling shared with the swipe video (iPhone priming, smooth gliding between frames) is in `site/js/video-scrub.js`.
+The hero is one video scrubbed at **two paces**: the couple running (the first second of the clip), then the polaroid, which goes six times as fast. In `site/js/hero.js`, `RUN_VH_PER_SECOND` (121) and `POLAROID_VH_PER_SECOND` (a sixth of that) set how much scrolling each second of video gets, in screen heights as a % (lower = faster), and `POLAROID_START_S` is where the polaroid starts. **A new clip needs `POLAROID_START_S` checked.** The scroll length follows from these (about 100vh + 139vh for the current clip), plus a 12.5vh hold at the end where the last frame stays pinned before the next section comes up (`HOLD_VH`). All heights are locked in px by `hero.js`, so in-app browsers like the Google app, which resize the page as their toolbars show and hide, don't re-crop or jump the video mid-scroll. The video handling (iPhone priming, smooth gliding between frames) is in `site/js/video-scrub.js`.
 
 Scrubbing is skipped (the still image stays) for visitors who ask their device for reduced motion, and on browsers that cannot pin the hero; if the video fails to load it retries once, then falls back to the still. When a visitor leaves the tab and comes back, iOS can leave the video unable to redraw when scrubbed, so a fresh video element is swapped in on top of the old one and the old one is removed once the new one shows the right frame (`site/js/video-scrub.js`). An error while the tab is hidden is ignored for the same reason. Scrubbing never seeks to the exact end of the clip (it stops 5 ms short, still inside the last frame): on iPhone a video at its very end counts as "ended", is drawn shrunk instead of cropped to fill, and jumps when scrolled back (`END_MARGIN` in `site/js/video-scrub.js`). If iPhone seeking is still jerky with your clip, the fallback is to draw an image sequence onto a `<canvas>` using the same scroll progress: ask Claude to add that.
 
-## Swipe video (below the info section)
+## Panorama (below the info section)
 
-The section under the date/time/venue text is a second scrubbed video, driven by sideways swipes instead of scrolling. Swiping left advances it and swiping right rewinds it. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a sideways trackpad swipe, a mouse drag or the ← → keys (after clicking or tabbing to it) scrub it. It currently uses a **placeholder** clip: `site/video/swipe.mp4` (`swipeVideo` in `site/js/config.js`), with `site/img/swipe-still.jpg` as its still.
+The section under the date/time/venue text is one long picture that loops sideways. Swiping from right to left moves toward the right of the picture, and from left to right toward the left. Past either edge it carries straight on from the other, so it never ends. It opens at the picture's left edge, moves exactly as far as the finger, and keeps gliding briefly after a flick. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a sideways trackpad swipe, a mouse drag or the ← → keys (after tabbing to it) move it. Reduced-motion visitors can move it too, without the glide.
 
-To use the real clip, encode it the same way as the hero clip (keep the original in `source-media/swipe/`):
+It currently shows a **placeholder**: a strip with four boxes numbered 1 to 4, each half the section's height, on the page's background colour (`site/img/panorama.jpg`, 7200 × 1800).
 
-```bash
-ffmpeg -i source-media/swipe/<your-clip>.mp4 -an \
-  -c:v libx264 -preset slow -crf 22 -g 1 -pix_fmt yuv420p -movflags +faststart \
-  site/video/swipe.mp4
-ffmpeg -i site/video/swipe.mp4 -frames:v 1 -q:v 4 site/img/swipe-still.jpg
-```
+- **Use the real picture:** save it over `site/img/panorama.jpg` (same name), then commit and push. No code changes are needed, whatever its width and height. Keep the original in `source-media/panorama/`, and see [`MEDIA-GUIDE.md`](MEDIA-GUIDE.md) for preparing it. Its right edge should continue into its left edge, or the join will show. To use another file name, change the `src` in the panorama section of `site/index.html`. If the file is missing, the section is hidden.
+- **Size on screen:** the section spans the full window (the other sections stop at 1280px). It is 928/848 as tall as the screen is wide and never taller than the screen (`.panorama-shell` in `site/css/base.css`). The picture fills that height without cropping, and its width follows its shape.
+- **Remake the placeholder** (overwrites `panorama.jpg`, so don't run it once the real picture is in):
 
-`-crf 22` is gentler than the hero's 28: detailed landscapes break up into blotches at 28. For a large source (1080p or more), add `-vf "scale=1280:-2"` after `-an` and check the file is under ~10 MB. The section is full width and twice as tall as the clip's shape, so the sides of the video are cropped (`aspect-ratio` on `.swipe-shell > img` in `site/css/base.css`, set from the clip's 848x464; update it if the real clip has a different shape). It is never taller than the screen. How far you swipe to get through the whole clip is set by `SWIPE_WIDTHS_PER_CLIP` in `site/js/swipe.js` (default 2.25 section-widths; lower is faster). Reduced-motion visitors, and browsers where the video fails to load, see the still.
+  ```bash
+  FFMPEG=/path/to/ffmpeg node scripts/gen-panorama-placeholder.mjs
+  ```
+
+Tuning: `KEY_STEP` (how far an arrow key moves) and `TOUCH_SLOP_PX` (how far a finger moves before the picture follows) in `site/js/panorama.js`; `MOMENTUM_MS` (how far a flick glides) and `MAX_FLING` (the fastest flick) in `site/js/gesture.js`, which the intro's photo field uses too. `tests/panorama.test.mjs` and `tests/gesture.test.mjs` cover them.
 
 ## Intro: the photo field and the Enter button
 
@@ -124,7 +125,7 @@ The photos are currently **placeholders**: `site/img/photo-field/01.jpg` … `20
   FFMPEG=/path/to/ffmpeg node scripts/gen-photo-field-placeholders.mjs
   ```
 
-Tuning, in `site/js/photo-field.js`: `BLOCK` (the arrangement: each slot's position, size and stacking layer, in px of afterdusk's 400 × 800 phone frame); `DENSITY`, `U_MIN` and `U_MAX` (overall size: a lower `DENSITY` means bigger photos); `LAG_MAX_MS` (strength of the depth effect); and `MOMENTUM_MS` (how far a flick glides). `tests/photo-field.test.mjs` checks the arrangement, how full it is, and that every photo stays at least 40% visible, so run `npm test` after changing any of these. The intro's fade-out length is `FADE_MS` in `site/js/intro.js` (keep it equal to the `.intro` transition in `site/css/base.css`). Reduced-motion visitors can still drag, but get no glide or depth effect, and the intro disappears without a fade.
+Tuning, in `site/js/photo-field.js`: `BLOCK` (the arrangement: each slot's position, size and stacking layer, in px of afterdusk's 400 × 800 phone frame); `DENSITY`, `U_MIN` and `U_MAX` (overall size: a lower `DENSITY` means bigger photos); and `LAG_MAX_MS` (strength of the depth effect). How far a flick glides is `MOMENTUM_MS` in `site/js/gesture.js`, shared with the panorama. `tests/photo-field.test.mjs` checks the arrangement, how full it is, and that every photo stays at least 40% visible, so run `npm test` after changing any of these. The intro's fade-out length is `FADE_MS` in `site/js/intro.js` (keep it equal to the `.intro` transition in `site/css/base.css`). Reduced-motion visitors can still drag, but get no glide or depth effect, and the intro disappears without a fade.
 
 ## Deploying (GitHub Pages)
 

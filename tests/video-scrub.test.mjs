@@ -82,7 +82,7 @@ function setup() {
   const b = fakeBrowser();
   let failed = 0;
   const scrub = createScrubVideo({ src: 'x.mp4', win: b.win, progress: () => 0, onFail: () => failed++ });
-  b.page.push(scrub.video); // what hero.js / swipe.js do
+  b.page.push(scrub.video); // what hero.js does
   const first = scrub.video;
   bringUp(first, b.runTimers);
   return { ...b, scrub, first, failed: () => failed };

@@ -1,6 +1,6 @@
-// Shared video handling for the scrubbed videos (hero and swipe section): a
-// muted, inline video whose frame glides toward a progress value (0..1) that
-// the caller supplies, instead of playing on its own.
+// Video handling for the scroll-scrubbed hero: a muted, inline video whose frame
+// glides toward a progress value (0..1) that the caller supplies, instead of
+// playing on its own.
 //
 // For smooth *reverse* scrubbing the video should be encoded with every frame
 // a keyframe (see README: ffmpeg … -g 1).
@@ -15,7 +15,7 @@ export const END_MARGIN = 0.005;
 
 /**
  * Creates the video and starts following `progress()`. Call `schedule()` whenever
- * the progress may have changed (scroll, swipe, resize…).
+ * the progress may have changed (scroll, resize…).
  *
  * After the visitor leaves the tab and comes back, iOS can leave a video element that no
  * longer redraws when seeked (only a page refresh used to fix it). So on return a fresh video
@@ -187,11 +187,11 @@ function createPlayer({ src, poster = null, win, progress, onMeta, onFail, onSho
     win.removeEventListener('touchstart', onFirstTouch);
   };
 
-  // Stop playback and put the frame back where scroll/swipe says it should be.
+  // Stop playback and put the frame back where the scroll position says it should be.
   const stopPlayback = (why) => {
     log(`stop (${why})`);
     video.pause();
-    lastTime = -1; // re-seek to the scroll/swipe position on the next update
+    lastTime = -1; // re-seek to the scroll position on the next update
     shown = -1;
     schedule();
   };

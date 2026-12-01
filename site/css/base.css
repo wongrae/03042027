@@ -21,8 +21,10 @@ a:hover{color:var(--clay-dark);}
 .serif{font-family:"Cormorant Garamond", serif;}
 
 /* ============ MAIN PAGE ============ */
-/* overflow-x:clip (not hidden) so the hero's sticky stage can pin; hidden stays as the fallback. */
-.page{width:100%; max-width:1280px; margin:0 auto; overflow-x:hidden; overflow-x:clip; position:relative;}
+/* .page wraps the whole home page. Every section but the panorama sits in a .column, which keeps it to
+   1280px. overflow-x:clip (not hidden) so the hero's sticky stage can pin; hidden stays as the fallback. */
+.page{width:100%; overflow-x:hidden; overflow-x:clip; position:relative;}
+.column{max-width:1280px; margin:0 auto; overflow-x:hidden; overflow-x:clip; position:relative;}
 
 .photo{
   border:1px solid var(--line);
@@ -82,13 +84,18 @@ div.float-pill{cursor:default;}
    on iPhone a video's edge row can otherwise show as a faint line against the next section. */
 #hero-still, .hero-stage > .scrub-video{position:absolute; top:-1px; bottom:auto; left:0; right:0; margin:0 auto; height:calc(100% + 2px); width:min(100%, max(var(--hero-vh, 100vh), 560px) * 2 / 3); object-fit:cover; object-position:50% 83%;}
 
-/* ---- swipe video: full bleed, twice as tall as the clip's shape with the sides cropped (capped at the screen height) ---- */
-.swipe-shell{display:block; width:100vw; margin-left:calc(50% - 50vw); position:relative; overflow:hidden;}
-.swipe-shell > img{display:block; width:100%; height:auto; aspect-ratio:848 / 928; /* twice the clip's height (848x464): the sides are cropped */ max-height:100vh; max-height:100svh; object-fit:cover;}
-/* Only once swipe.js is running: the browser keeps vertical pans (page scroll), JS gets horizontal ones. */
-.swipe-active{touch-action:pan-y; overscroll-behavior-x:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
-.swipe-active.dragging{cursor:grabbing;}
-.swipe-active:focus-visible{outline:2px solid var(--clay-dark); outline-offset:-4px;}
+/* ---- panorama: the full window width (it sits outside the .column wrappers), 928/848 as tall as it is wide (capped at the screen height); the picture
+   fills that height, and panorama.js repeats it sideways and moves the row ---- */
+.panorama-shell{display:block; position:relative; overflow:hidden; background:var(--bg); height:min(calc(100vw * 928 / 848), 100vh); height:min(calc(100vw * 928 / 848), 100svh);}
+.panorama-track{display:flex; align-items:flex-start; height:100%;}
+.panorama-track > img{display:block; flex:none; height:100%; width:auto; max-width:none;}
+/* Only once panorama.js is running: the browser keeps vertical pans (page scroll), JS gets horizontal ones. */
+.panorama-active{touch-action:pan-y; overscroll-behavior-x:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
+.panorama-active .panorama-track{will-change:transform;}
+.panorama-active.dragging{cursor:grabbing;}
+/* Focus ring: drawn as a box over the picture, which sits in its own layer and could cover an outline. */
+.panorama-active:focus-visible{outline:none;}
+.panorama-active:focus-visible::after{content:""; position:absolute; inset:2px; border:2px solid var(--clay-dark); pointer-events:none;}
 
 /* ---- photo field (used by the intro below): photos placed and moved by photo-field.js ---- */
 .photo-field-layer{position:absolute; inset:0;}

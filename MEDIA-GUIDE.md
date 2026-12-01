@@ -1,6 +1,6 @@
-# Media guide: hero video and info image
+# Media guide: hero video, info image and panorama
 
-How to prepare the two pieces of media that replace the placeholders on the main page. These are phone-first: most guests will open the site on a phone.
+How to prepare the three pieces of media that replace the placeholders on the main page. These are phone-first: most guests will open the site on a phone.
 
 ---
 
@@ -83,12 +83,45 @@ The whole info section (the text with the date, time and venue) gets replaced by
 
 ---
 
+## 3. Panorama (the looping picture below the info section)
+
+### How the site shows it
+- It spans the **full screen width**. The section is about **1.09 times as tall as the screen is wide** (928/848), and never taller than the screen.
+- Your picture **fills that height**. Nothing is cut off the top or bottom, and it isn't stretched.
+- The page background is **`#F3F3F5`**. Use it around your photos if the picture should blend into the page.
+- Guests swipe sideways to see the rest, and it **loops**: after the right edge comes the left edge again.
+- It **opens at the left edge**, so put what guests should see first there.
+
+### Size
+| Setting | Value |
+|---|---|
+| Height | about **1800 px** |
+| Width | as long as you like, from about **4000 px** (narrower repeats on screen on a wide desktop) |
+| Total pixels | at most about **16 million**, for example **8800 × 1800** |
+| File | **JPEG**, sRGB, about **2 MB** |
+
+The upper limits are cautious guidelines, not measured ones: very large images can load slowly or look blurry on phones. If your picture needs to be longer, ask Claude.
+
+### What guests see at once
+At 1800 px tall, a phone held upright shows about **1650 px** of the width at a time. A 1920 × 950 desktop window shows about **3600 px**.
+
+### Make the loop join invisible
+- The **right edge must continue into the left edge**.
+- **To check it:** in Photoshop, **Filter → Other → Offset**, move it horizontally by half the width with **Wrap Around** on. The join is now in the middle, where you can see and fix it. Undo the offset (or don't save it) before exporting. In any other app, put two copies side by side and look where they meet.
+- **A row of separate photos:** combine them into one file, and make the margin at each end **half** the gap between photos, so the gap across the join matches the others. The placeholder does this (450 px at each end, 900 px between 900 px boxes).
+
+### Handing it over
+Keep the original in `source-media/panorama/`. The site uses `site/img/panorama.jpg`.
+
+---
+
 ## Handing over
 Put the files anywhere in this project folder (originals go in `source-media/`, which isn't published) and tell Claude. Claude will then:
 1. Encode the hero video: re-time it to ~8s with no frames dropped, every frame a keyframe, under ~10 MB.
 2. Make the hero still from the video's first frame.
 3. Swap in the info image (slicing it if needed), adding the tap area for directions and the alt text.
-4. Test both, then you check on a real iPhone and Android phone.
+4. Compress the panorama if needed and save it as `site/img/panorama.jpg`.
+5. Test them, then you check on a real iPhone and Android phone.
 
 <details>
 <summary>Encoding notes (for Claude)</summary>

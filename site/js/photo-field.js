@@ -1,4 +1,4 @@
-// Drag-around photo field (the section below the swipe video): a dense wall of
+// Drag-around photo field (the home page's full-screen intro): a dense wall of
 // photos that visitors push around in any direction, repeating endlessly.
 // After a flick it glides and slows to a stop; photos trail the drag by
 // slightly different amounts for a subtle sense of depth, then settle back
@@ -19,7 +19,7 @@
 // photos (the page is scrolled by swiping above or below the section, which is
 // only ~75% of the screen tall). Vertical mouse-wheel scrolling is left to the page.
 import { prefersReducedMotion } from './video-scrub.js';
-import { releaseVelocity, decayVelocity, wheelPixels } from './swipe.js';
+import { releaseVelocity, decayVelocity, wheelPixels } from './gesture.js';
 
 // Seed for the small per-photo depth lag (the arrangement itself is fixed).
 export const SEED = 20270403;
@@ -54,7 +54,7 @@ export const BLOCK = {
 };
 // Depth: each photo trails the drag by up to this many ms, then catches up.
 const LAG_MAX_MS = 90;
-// Glide after a flick: speed decays with this time constant (ms), like the swipe video.
+// Glide after a flick: speed decays with this time constant (ms), like the panorama.
 const MOMENTUM_MS = 250;
 const MIN_SPEED = 0.02; // px/ms
 // One arrow-key press moves the field by this many u.

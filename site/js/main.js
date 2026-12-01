@@ -7,7 +7,7 @@ import { syncClock } from './clock.js';
 import { pageNowMs } from './page-now.js';
 import { setupMarquee } from './marquee.js';
 import { initHero } from './hero.js';
-import { initSwipe } from './swipe.js';
+import { initPanorama } from './panorama.js';
 import { initIntro } from './intro.js';
 import { photoLayout } from './photo-layout.js';
 import { initReveal } from './reveal.js';
@@ -62,8 +62,8 @@ function tick() {
 initIntro({ photos: config.photoField, layout: photoLayout });
 // Hero scroll-scrub (no-op until config.heroVideo is set, or for reduced-motion visitors).
 initHero({ src: config.heroVideo });
-// Swipe-scrubbed video below the info section (all phases; the still stays for reduced-motion visitors).
-initSwipe({ src: config.swipeVideo });
+// Looping panorama below the info section (all phases).
+initPanorama();
 initReveal();
 
 (async () => {
