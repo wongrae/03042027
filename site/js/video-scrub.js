@@ -7,6 +7,11 @@
 
 // How quickly the shown frame catches up with the target (0..1 per animation frame).
 const GLIDE = 0.15;
+// Never seek to the very end: at currentTime == duration iOS treats the video as "ended", then
+// draws the last frame ignoring object-fit (shrunk to fit instead of cropped to fill) and is slow
+// to follow seeks back. Stopping this far short (in seconds) is still inside the last frame for
+// clips up to 100fps.
+export const END_MARGIN = 0.005;
 
 /**
  * Creates the video and starts following `progress()`. Call `schedule()` whenever
@@ -140,7 +145,7 @@ function createPlayer({ src, poster = null, win, progress, onMeta, onFail, onSho
     if (destroyed) return;
     const d = video.duration;
     if (!Number.isFinite(d) || d <= 0) return; // metadata not ready yet
-    const target = progress() * d;
+    const target = Math.min(progress() * d, d - END_MARGIN);
     // Glide toward the target so a quick flick doesn't jump the video.
     if (shown < 0 || Math.abs(target - shown) < 0.02) shown = target;
     else shown += (target - shown) * GLIDE;

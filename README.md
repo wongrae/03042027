@@ -51,7 +51,7 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 
 | Folder | What's in it | Published? |
 |---|---|---|
-| `source-media/hero/` | The Premiere master of the hero clip (`hero-master-50p.mp4`, 50 fps, 53 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
+| `source-media/hero/` | The Premiere master of the hero clip (`hero-master-50p-v2.mp4`, 50 fps, 62 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
 | `source-media/swipe/` | The real swipe clip's master, once supplied | No (git-ignored) |
 | `site/video/` | Web encodes the site plays: `hero.mp4`, `swipe.mp4` (placeholder) | Yes |
 | `site/img/` | Stills shown while videos load (`hero-still.jpg`, `swipe-still.jpg`), the gallery-teaser placeholders (`photo-*.jpg`) and the photo-field photos (`photo-field/`) | Yes |
@@ -66,7 +66,7 @@ To use a different clip:
 1. Make it **short, silent and all-keyframe**: every frame a keyframe is what lets it scrub smoothly *backwards* as well as forwards (especially on iPhones). With [ffmpeg](https://ffmpeg.org/):
 
    ```bash
-   ffmpeg -i source-media/hero/hero-master-50p.mp4 -an \
+   ffmpeg -i source-media/hero/hero-master-50p-v2.mp4 -an \
      -c:v libx264 -preset slow -crf 21 -g 1 -pix_fmt yuv420p -movflags +faststart \
      site/video/hero.mp4
    ffmpeg -i site/video/hero.mp4 -frames:v 1 -q:v 2 site/img/hero-still.jpg
@@ -80,9 +80,9 @@ To use a different clip:
 2. If the file name changes, update `heroVideo` in `site/js/config.js`, then commit and push.
 3. Test on a real iPhone and an Android phone: scroll down and back up; the frame should follow your finger in both directions.
 
-How long the scroll takes is set automatically from the clip length (100vh plus 40vh per second of video, between 250vh and 700vh). To change the pace, edit `SCROLL_VH_PER_SECOND` in `site/js/hero.js`. Very short clips (under ~2.5 s) always get the minimum, so for those change `MIN_TRACK_VH` instead. The video handling shared with the swipe video (iPhone priming, smooth gliding between frames) is in `site/js/video-scrub.js`.
+How long the scroll takes is set automatically from the clip length (in screen heights, locked in px by `hero.js` so in-app browsers like the Google app, which resize the page as their toolbars show and hide, don't re-crop or jump the video mid-scroll; 100vh plus 40vh per second of video, between 250vh and 700vh), plus a 25vh hold at the end where the last frame stays pinned before the next section comes up (`HOLD_VH` in `site/js/hero.js`). To change the pace, edit `SCROLL_VH_PER_SECOND` in `site/js/hero.js`. Very short clips (under ~2.5 s) always get the minimum, so for those change `MIN_TRACK_VH` instead. The video handling shared with the swipe video (iPhone priming, smooth gliding between frames) is in `site/js/video-scrub.js`.
 
-Scrubbing is skipped (the still image stays) for visitors who ask their device for reduced motion, and on browsers that cannot pin the hero; if the video fails to load it retries once, then falls back to the still. When a visitor leaves the tab and comes back, iOS can leave the video unable to redraw when scrubbed, so a fresh video element is swapped in on top of the old one and the old one is removed once the new one shows the right frame (`site/js/video-scrub.js`). An error while the tab is hidden is ignored for the same reason. If iPhone seeking is still jerky with your clip, the fallback is to draw an image sequence onto a `<canvas>` using the same scroll progress: ask Claude to add that.
+Scrubbing is skipped (the still image stays) for visitors who ask their device for reduced motion, and on browsers that cannot pin the hero; if the video fails to load it retries once, then falls back to the still. When a visitor leaves the tab and comes back, iOS can leave the video unable to redraw when scrubbed, so a fresh video element is swapped in on top of the old one and the old one is removed once the new one shows the right frame (`site/js/video-scrub.js`). An error while the tab is hidden is ignored for the same reason. Scrubbing never seeks to the exact end of the clip (it stops 5 ms short, still inside the last frame): on iPhone a video at its very end counts as "ended", is drawn shrunk instead of cropped to fill, and jumps when scrolled back (`END_MARGIN` in `site/js/video-scrub.js`). If iPhone seeking is still jerky with your clip, the fallback is to draw an image sequence onto a `<canvas>` using the same scroll progress: ask Claude to add that.
 
 ## Swipe video (below the info section)
 

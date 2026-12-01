@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createScrubVideo } from '../site/js/video-scrub.js';
+import { createScrubVideo, END_MARGIN } from '../site/js/video-scrub.js';
 
 // A minimal fake browser: just enough of window, document and <video> for createScrubVideo.
 class FakeVideo extends EventTarget {
@@ -177,4 +177,25 @@ test('after destroy, visibility changes are ignored and every video is removed',
   setVisibility('hidden');
   setVisibility('visible');
   assert.equal(created.length, 2);
+});
+
+test('scrolling to the very end stops just short of the last instant (iOS would treat it as ended)', () => {
+  const b = fakeBrowser();
+  const frames = [];
+  b.win.requestAnimationFrame = (fn) => frames.push(fn);
+  let p = 1;
+  const scrub = createScrubVideo({ src: 'x.mp4', win: b.win, progress: () => p });
+  const video = scrub.video;
+  video.duration = 1.24;
+  const flush = () => {
+    for (let i = 0; i < 200 && frames.length; i++) frames.shift()();
+  };
+  scrub.schedule();
+  flush();
+  assert.equal(video.currentTime, 1.24 - END_MARGIN);
+  assert.ok(1.24 - video.currentTime < 1 / 100, 'still inside the last frame of a 100fps clip');
+  p = 0.5;
+  scrub.schedule();
+  flush();
+  assert.ok(Math.abs(video.currentTime - 0.62) < 0.02, 'other positions are unchanged');
 });

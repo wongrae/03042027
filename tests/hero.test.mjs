@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scrollProgress, canScrub, initHero, trackVh } from '../site/js/hero.js';
+import { scrollProgress, canScrub, initHero, trackVh, HOLD_VH, lockedViewportHeight } from '../site/js/hero.js';
 
 test('progress is 0 at the top of the hero and 1 once the pinned stage has been scrolled through', () => {
   // track 2250px tall, stage 900px → 1350px of scrubbing
@@ -59,10 +59,34 @@ test('without a video, or when scrubbing is not allowed, the hero is left untouc
   assert.equal(touched, false, 'inactive hero must not be modified');
 });
 
-test('the scroll track grows with the video length, within bounds', () => {
-  assert.equal(trackVh(14), 660); // 100 + 14 * 40
-  assert.equal(trackVh(2), 250); // short clips still get a usable minimum
-  assert.equal(trackVh(60), 700); // long clips are capped
-  assert.equal(trackVh(NaN), 250);
-  assert.equal(trackVh(0), 250);
+test('the scroll track grows with the video length, within bounds, plus the end hold', () => {
+  assert.equal(HOLD_VH, 25);
+  assert.equal(trackVh(14), 660 + HOLD_VH); // 100 + 14 * 40
+  assert.equal(trackVh(2), 250 + HOLD_VH); // short clips still get a usable minimum
+  assert.equal(trackVh(60), 700 + HOLD_VH); // long clips are capped
+  assert.equal(trackVh(NaN), 250 + HOLD_VH);
+  assert.equal(trackVh(0), 250 + HOLD_VH);
+});
+
+test('with a hold, progress reaches the last frame early and stays there', () => {
+  // track 2475px, stage 900px, hold 225px → 1350px of scrubbing, then 225px on the last frame
+  assert.equal(scrollProgress(0, 2475, 900, 225), 0);
+  assert.equal(scrollProgress(-675, 2475, 900, 225), 0.5);
+  assert.equal(scrollProgress(-1350, 2475, 900, 225), 1);
+  assert.equal(scrollProgress(-1500, 2475, 900, 225), 1); // inside the hold
+  assert.equal(scrollProgress(-1575, 2475, 900, 225), 1); // end of the track
+  assert.equal(scrollProgress(-675, 2475, 900, NaN), scrollProgress(-675, 2475, 900)); // bad hold = none
+});
+
+test('the hero height is locked: toolbars showing never shrink it, hiding them can grow it', () => {
+  let h = lockedViewportHeight(0, 0, 430, 760); // first measurement
+  assert.equal(h, 760);
+  h = lockedViewportHeight(h, 430, 430, 860); // toolbars hide: page grows
+  assert.equal(h, 860);
+  h = lockedViewportHeight(h, 430, 430, 760); // toolbars come back: ignored
+  assert.equal(h, 860);
+  h = lockedViewportHeight(h, 430, 932, 380); // rotated: start over
+  assert.equal(h, 380);
+  assert.equal(lockedViewportHeight(500, 430, 430, 0), 500); // bad reading: keep
+  assert.equal(lockedViewportHeight(0, 0, 430, NaN), 0);
 });

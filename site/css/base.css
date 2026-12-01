@@ -3,9 +3,7 @@
    Fonts are loaded via <link> tags in each page's <head>. */
 
 :root{
-  --bg:#F6F1E6;
-  --bg-blush:#EDE1D3;
-  --bg-sage:#E7E6D9;
+  --bg:#F3F3F5;
   --ink:#332A22;
   --ink-muted:#8F8275;
   --clay:#A9695A;
@@ -71,9 +69,18 @@ div.float-pill{cursor:default;}
 
 /* ---- hero scroll-scrub (only applied by hero.js when a video is configured) ---- */
 .hero-scrub{height:250vh; min-height:0 !important; overflow:visible !important;}
-.hero-scrub > .hero-stage{position:sticky; top:0; height:100vh; min-height:560px; overflow:hidden;}
+.hero-scrub > .hero-stage{position:sticky; top:0; height:var(--hero-vh, 100vh); min-height:560px; overflow:hidden;} /* --hero-vh: px height locked by hero.js */
 .scrub-video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .4s;}
 .scrub-video.ready{opacity:1;}
+/* Hero still and video: full height, but never wider than 2:3, so on wide screens the clip isn't
+   blown up and cropped top and bottom (its last frame's polaroid spans rows ~283-1837 of 1920).
+   The page background (same colour as the clip's last-frame background) fills the sides. Any crop
+   comes off the top first (object-position 83%), keeping the polaroid's bottom edge. Phones are
+   narrower than 2:3, so there it's full width as before. The width follows the stage height
+   (100vh, at least 560px), centred with margins rather than a transform, which could put it on a
+   half pixel. It also runs 1px past the stage's top and bottom, so its edges are clipped off:
+   on iPhone a video's edge row can otherwise show as a faint line against the next section. */
+#hero-still, .hero-stage > .scrub-video{position:absolute; top:-1px; bottom:auto; left:0; right:0; margin:0 auto; height:calc(100% + 2px); width:min(100%, max(var(--hero-vh, 100vh), 560px) * 2 / 3); object-fit:cover; object-position:50% 83%;}
 
 /* ---- swipe video: full bleed, twice as tall as the clip's shape with the sides cropped (capped at the screen height) ---- */
 .swipe-shell{display:block; width:100vw; margin-left:calc(50% - 50vw); position:relative; overflow:hidden;}
@@ -157,7 +164,7 @@ textarea.field.invalid{border-color:var(--clay-dark);}
 }
 .link-button:hover{color:var(--clay-dark);}
 
-.card{background:var(--bg-blush); border:1px solid var(--line); border-radius:4px;}
+.card{background:var(--bg); border:1px solid var(--line); border-radius:4px;}
 .note{font-family:"Jost",sans-serif; font-size:12.5px; line-height:1.6; color:var(--ink-muted);}
 
 .stepper{display:inline-flex; align-items:center; gap:14px;}
