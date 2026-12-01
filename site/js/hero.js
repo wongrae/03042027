@@ -5,22 +5,40 @@
 // for reduced motion, or the browser can't pin the stage / play the video.
 import { createScrubVideo, prefersReducedMotion } from './video-scrub.js';
 
-// How much scrolling each second of video gets (in viewport heights, as a %), and the
-// bounds on the whole scroll track. 14s of video -> 100 + 14*40 = 660vh, so one swipe
-// moves the video a second or two instead of the whole clip.
-const SCROLL_VH_PER_SECOND = 40;
-const MIN_TRACK_VH = 250;
-const MAX_TRACK_VH = 700;
+// The hero clip has two parts, scrubbed at different paces: the couple running, then the
+// polaroid. Each pace is how much scrolling one second of video gets, in viewport heights
+// as a % (lower = faster). If the clip changes, check where its polaroid starts.
+export const POLAROID_START_S = 1; // frame 50 of the 50fps clip
+export const RUN_VH_PER_SECOND = 121;
+export const POLAROID_VH_PER_SECOND = RUN_VH_PER_SECOND / 6; // six times as fast as the running
 // Extra scrolling at the end where the last frame (the polaroid) stays pinned before the next
 // section slides up, on top of the scrubbing above, so guests get a moment to see it finished.
-export const HOLD_VH = 25;
+export const HOLD_VH = 12.5;
+// The track used until the video's length is known.
+const DEFAULT_TRACK_VH = 250;
+
+/** Scrolling (vh) it takes to scrub from the start of the clip to its end. */
+function scrubVh(duration) {
+  const run = Math.min(duration, POLAROID_START_S);
+  return run * RUN_VH_PER_SECOND + (duration - run) * POLAROID_VH_PER_SECOND;
+}
 
 /** Height of the hero's scroll track, in vh, for a video of this length (including the hold). */
 export function trackVh(duration) {
-  const scrub = duration > 0
-    ? Math.min(MAX_TRACK_VH, Math.max(MIN_TRACK_VH, Math.round(100 + duration * SCROLL_VH_PER_SECOND)))
-    : MIN_TRACK_VH;
-  return scrub + HOLD_VH;
+  const track = duration > 0 ? Math.round(100 + scrubVh(duration)) : DEFAULT_TRACK_VH;
+  return track + HOLD_VH;
+}
+
+/**
+ * How far through the video (0..1 of its length) to be, given how far through the scrubbing
+ * scroll the visitor is (0..1): slower through the running, faster through the polaroid.
+ */
+export function videoProgress(scrolled, duration) {
+  if (!(duration > 0)) return scrolled;
+  const vh = scrolled * scrubVh(duration);
+  const runVh = Math.min(duration, POLAROID_START_S) * RUN_VH_PER_SECOND;
+  const time = vh <= runVh ? vh / RUN_VH_PER_SECOND : POLAROID_START_S + (vh - runVh) / POLAROID_VH_PER_SECOND;
+  return Math.min(1, time / duration);
 }
 
 /**
@@ -128,7 +146,10 @@ export function initHero({ src, hero = document.getElementById('hero'), win = wi
   };
 
   const progress = () =>
-    scrollProgress(hero.getBoundingClientRect().top, hero.offsetHeight, stage.offsetHeight, (lockedH * HOLD_VH) / 100);
+    videoProgress(
+      scrollProgress(hero.getBoundingClientRect().top, hero.offsetHeight, stage.offsetHeight, (lockedH * HOLD_VH) / 100),
+      duration,
+    );
 
   const scrub = createScrubVideo({
     src,

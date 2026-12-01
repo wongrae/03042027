@@ -51,7 +51,7 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 
 | Folder | What's in it | Published? |
 |---|---|---|
-| `source-media/hero/` | The Premiere master of the hero clip (`hero-master-50p-v2.mp4`, 50 fps, 62 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
+| `source-media/hero/` | The Premiere master of the hero clip (`Sequence 02_3.mp4`, 50 fps, 94 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
 | `source-media/swipe/` | The real swipe clip's master, once supplied | No (git-ignored) |
 | `site/video/` | Web encodes the site plays: `hero.mp4`, `swipe.mp4` (placeholder) | Yes |
 | `site/img/` | Stills shown while videos load (`hero-still.jpg`, `swipe-still.jpg`), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
@@ -66,7 +66,7 @@ To use a different clip:
 1. Make it **short, silent and all-keyframe**: every frame a keyframe is what lets it scrub smoothly *backwards* as well as forwards (especially on iPhones). With [ffmpeg](https://ffmpeg.org/):
 
    ```bash
-   ffmpeg -i source-media/hero/hero-master-50p-v2.mp4 -an \
+   ffmpeg -i "source-media/hero/Sequence 02_3.mp4" -an \
      -c:v libx264 -preset slow -crf 21 -g 1 -pix_fmt yuv420p -movflags +faststart \
      site/video/hero.mp4
    ffmpeg -i site/video/hero.mp4 -frames:v 1 -q:v 2 site/img/hero-still.jpg
@@ -74,13 +74,13 @@ To use a different clip:
 
    - **Full quality:** keep the full 1080 × 1920 (no `scale`) at `-crf 21`. That looks almost identical to the export. Don't go back to 720 px or `-crf 28`, which look visibly soft. `-g 1` makes the file bigger than the master, and over ~10 MB is acceptable.
    - **Never trim the clip** (no `-t` or `-ss`): its timing is curated in Premiere. All frames are kept, and only the scroll pace changes.
-   - **Scroll pace:** the current hero is encoded at its real length (above). To give the same frames more scroll, add `-vf "setpts=<factor>*PTS" -r <source fps ÷ factor>` (for example, 50 fps × 2.5 → `-r 20`). That spreads the frames over a longer file without dropping or duplicating any. Check that the encoded frame count matches the source.
+   - **Scroll pace:** the hero is encoded at its real length (above), and the pace is set on the page, not in the encode (see below).
    - **No ghosting:** export from Premiere with Time Interpolation set to *Frame Sampling*, not Frame Blending or Optical Flow (see `MEDIA-GUIDE.md`).
    - The second command makes the still from the first frame so there is no flash when the video appears. Keep original clips in `source-media/` (not published).
 2. If the file name changes, update `heroVideo` in `site/js/config.js`, then commit and push.
 3. Test on a real iPhone and an Android phone: scroll down and back up; the frame should follow your finger in both directions.
 
-How long the scroll takes is set automatically from the clip length (in screen heights, locked in px by `hero.js` so in-app browsers like the Google app, which resize the page as their toolbars show and hide, don't re-crop or jump the video mid-scroll; 100vh plus 40vh per second of video, between 250vh and 700vh), plus a 25vh hold at the end where the last frame stays pinned before the next section comes up (`HOLD_VH` in `site/js/hero.js`). To change the pace, edit `SCROLL_VH_PER_SECOND` in `site/js/hero.js`. Very short clips (under ~2.5 s) always get the minimum, so for those change `MIN_TRACK_VH` instead. The video handling shared with the swipe video (iPhone priming, smooth gliding between frames) is in `site/js/video-scrub.js`.
+The hero is one video scrubbed at **two paces**: the couple running (the first second of the clip), then the polaroid, which goes six times as fast. In `site/js/hero.js`, `RUN_VH_PER_SECOND` (121) and `POLAROID_VH_PER_SECOND` (a sixth of that) set how much scrolling each second of video gets, in screen heights as a % (lower = faster), and `POLAROID_START_S` is where the polaroid starts. **A new clip needs `POLAROID_START_S` checked.** The scroll length follows from these (about 100vh + 139vh for the current clip), plus a 12.5vh hold at the end where the last frame stays pinned before the next section comes up (`HOLD_VH`). All heights are locked in px by `hero.js`, so in-app browsers like the Google app, which resize the page as their toolbars show and hide, don't re-crop or jump the video mid-scroll. The video handling shared with the swipe video (iPhone priming, smooth gliding between frames) is in `site/js/video-scrub.js`.
 
 Scrubbing is skipped (the still image stays) for visitors who ask their device for reduced motion, and on browsers that cannot pin the hero; if the video fails to load it retries once, then falls back to the still. When a visitor leaves the tab and comes back, iOS can leave the video unable to redraw when scrubbed, so a fresh video element is swapped in on top of the old one and the old one is removed once the new one shows the right frame (`site/js/video-scrub.js`). An error while the tab is hidden is ignored for the same reason. Scrubbing never seeks to the exact end of the clip (it stops 5 ms short, still inside the last frame): on iPhone a video at its very end counts as "ended", is drawn shrunk instead of cropped to fill, and jumps when scrolled back (`END_MARGIN` in `site/js/video-scrub.js`). If iPhone seeking is still jerky with your clip, the fallback is to draw an image sequence onto a `<canvas>` using the same scroll progress: ask Claude to add that.
 

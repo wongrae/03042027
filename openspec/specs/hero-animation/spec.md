@@ -7,11 +7,19 @@ Make the landing page hero play a short animation of the couple whose progress i
 ## Requirements
 
 ### Requirement: Hero playback follows scroll position
-While the visitor scrolls through the hero section, the animation's visible frame SHALL advance in proportion to scroll progress through that section. It SHALL NOT play independently of scrolling.
+While the visitor scrolls through the hero section, the animation's visible frame SHALL follow scroll position through that section, at one pace through the couple running and a faster pace through the closing polaroid. It SHALL NOT play independently of scrolling. After the last frame, that frame SHALL stay pinned for a short stretch of scrolling before the next section comes up.
 
 #### Scenario: Scrolling down through the hero
 - **WHEN** a visitor scrolls from the top to the end of the hero section
-- **THEN** the animation advances from its first frame to its last, in step with scroll progress
+- **THEN** the animation advances from its first frame to its last, in step with scroll position
+
+#### Scenario: Reaching the polaroid
+- **WHEN** the animation reaches the part where the footage becomes a polaroid
+- **THEN** each further bit of scrolling advances it several times further than during the running part, with no jump between the two
+
+#### Scenario: Reaching the last frame
+- **WHEN** the animation reaches its last frame
+- **THEN** the frame stays on screen briefly as the visitor keeps scrolling, before the next section slides up
 
 #### Scenario: Not scrolling
 - **WHEN** the visitor stops scrolling partway through the hero

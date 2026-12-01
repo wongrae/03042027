@@ -44,9 +44,9 @@ How to prepare the two pieces of media that replace the placeholders on the main
 ### Smoothness and scroll feel
 - 50p footage means each frame is only 1/50 s after the last, so every step is tiny. That's what makes it read as slow motion rather than stutter.
 - With ~200 frames over ~3 screen-heights of scrolling, the frame changes about every 13 px of scrolling. On a very slow scroll, guests see small frame steps a few times a second. Every scroll-scrubbed site works like this.
-- **Scroll length:** set from the encoded length: 1 screen + 0.4 screens per second of video, capped at 7 screens. An 8s encode is about 3 screens, or 3–5 thumb flicks.
+- **Scroll length:** the running part gets about 1.2 screens of scrolling per second of video, and the polaroid part a sixth of that (six times as fast). The current clip takes about 2.4 screens plus a short hold on the last frame. If a new clip's polaroid starts at a different time, `POLAROID_START_S` in `site/js/hero.js` has to change too.
 - If it doesn't feel dreamy enough on a real phone:
-  - **shorten the scroll** (one number: `SCROLL_VH_PER_SECOND` in `site/js/hero.js`)
+  - **change the pace** (`RUN_VH_PER_SECOND` and `POLAROID_VH_PER_SECOND` in `site/js/hero.js`)
   - Don't trim the clip or blend frames to fix it: the timing is curated, and blended frames look like ghosting.
 
 ### Export from Premiere (high-quality master)

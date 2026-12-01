@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scrollProgress, canScrub, initHero, trackVh, HOLD_VH, lockedViewportHeight } from '../site/js/hero.js';
+import {
+  scrollProgress, canScrub, initHero, trackVh, videoProgress, lockedViewportHeight,
+  HOLD_VH, POLAROID_START_S, RUN_VH_PER_SECOND, POLAROID_VH_PER_SECOND,
+} from '../site/js/hero.js';
 
 test('progress is 0 at the top of the hero and 1 once the pinned stage has been scrolled through', () => {
   // track 2250px tall, stage 900px → 1350px of scrubbing
@@ -59,13 +62,30 @@ test('without a video, or when scrubbing is not allowed, the hero is left untouc
   assert.equal(touched, false, 'inactive hero must not be modified');
 });
 
-test('the scroll track grows with the video length, within bounds, plus the end hold', () => {
-  assert.equal(HOLD_VH, 25);
-  assert.equal(trackVh(14), 660 + HOLD_VH); // 100 + 14 * 40
-  assert.equal(trackVh(2), 250 + HOLD_VH); // short clips still get a usable minimum
-  assert.equal(trackVh(60), 700 + HOLD_VH); // long clips are capped
+test('the scroll track fits both paces, plus the end hold', () => {
+  assert.equal(HOLD_VH, 12.5);
+  assert.equal(POLAROID_START_S, 1);
+  assert.equal(RUN_VH_PER_SECOND, 121);
+  assert.equal(POLAROID_VH_PER_SECOND, 121 / 6);
+  assert.equal(trackVh(1.88), 239 + HOLD_VH); // 100 + 1s * 121 + 0.88s * 121/6
+  assert.equal(trackVh(0.5), 161 + HOLD_VH); // ends before the polaroid: running pace only
   assert.equal(trackVh(NaN), 250 + HOLD_VH);
   assert.equal(trackVh(0), 250 + HOLD_VH);
+});
+
+test('the polaroid scrubs six times as fast as the running part, with no jump between them', () => {
+  const d = 1.88;
+  const total = RUN_VH_PER_SECOND + (d - 1) * POLAROID_VH_PER_SECOND; // vh of scrubbing
+  const timeAt = (vh) => videoProgress(vh / total, d) * d;
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  near(timeAt(0), 0);
+  near(timeAt(60.5), 0.5);
+  near(timeAt(121), 1); // the polaroid starts
+  near(timeAt(121 + 121 / 12), 1.5); // a sixth of the scrolling for the same half second
+  near(timeAt(total), d);
+  assert.equal(videoProgress(1, d), 1);
+  assert.equal(videoProgress(0.5, 0.8), 0.5); // no polaroid: one even pace
+  assert.equal(videoProgress(0.5, NaN), 0.5);
 });
 
 test('with a hold, progress reaches the last frame early and stays there', () => {
