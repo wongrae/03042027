@@ -8,7 +8,7 @@ import { layoutField, BLOCK } from '/js/photo-field.js';
 
 const M = 240; // stage margin around the pattern frame, px (shows the repeats around it)
 const MIN_W = 20;
-const DEFAULT_W = 160; // a new photo's width, about an average afterdusk photo on a phone
+const DEFAULT_W = 160; // a new photo's width if none of its shape is placed yet
 const PHONE = { w: 375, h: 667 }; // a full phone screen (the photo field fills the screen in the intro)
 const LOW_VISIBLE = 0.4;
 
@@ -271,7 +271,12 @@ function viewCentre() {
 
 function addPhoto(src) {
   const c = viewCentre();
-  const p = { id: nextId++, src, x: c.x, y: c.y, w: DEFAULT_W, z: Math.max(0, ...state.photos.map((q) => q.z)) + 1 };
+  // Start at the width of the photos already placed with the same shape, so a new
+  // print matches the others of its format.
+  const shape = aspectOf({ src });
+  const alike = state.photos.filter((q) => Math.abs(aspectOf(q) - shape) < 0.03).map((q) => q.w).sort((a, b) => a - b);
+  const w = alike.length ? alike[alike.length >> 1] : DEFAULT_W;
+  const p = { id: nextId++, src, x: c.x, y: c.y, w, z: Math.max(0, ...state.photos.map((q) => q.z)) + 1 };
   state.photos.push(p);
   selected = p.id;
   commit();

@@ -18,15 +18,18 @@ export const config = {
   // keep the static still image until the real asset is supplied.
   heroVideo: './video/hero.mp4',
 
-  // Photos for the drag-around photo field in the full-screen intro. PLACEHOLDERS:
-  // replace a file in site/img/photo-field/ with a real photo of the same name
-  // (any shape; resize to ~1200px on the long side first). To show more or fewer
-  // photos, add or remove lines here. An empty list hides the section.
+  // Photos for the drag-around photo field in the full-screen intro: scanned
+  // Instax prints (mini, square and wide), as WebP with everything around the print
+  // transparent. To add some, put the scans in source-media/polaroids/ and run
+  // `npm run photos` (see README). The hand-made layout in photo-layout.js decides
+  // where each goes and how big it is. An empty list here and no hand layout means
+  // no intro.
   photoField: [
-    './img/photo-field/01.jpg', './img/photo-field/02.jpg', './img/photo-field/03.jpg', './img/photo-field/04.jpg',
-    './img/photo-field/05.jpg', './img/photo-field/06.jpg', './img/photo-field/07.jpg', './img/photo-field/08.jpg',
-    './img/photo-field/09.jpg', './img/photo-field/10.jpg', './img/photo-field/11.jpg', './img/photo-field/12.jpg',
-    './img/photo-field/13.jpg', './img/photo-field/14.jpg', './img/photo-field/15.jpg', './img/photo-field/16.jpg',
-    './img/photo-field/17.jpg', './img/photo-field/18.jpg', './img/photo-field/19.jpg', './img/photo-field/20.jpg',
+    './img/photo-field/01.webp', './img/photo-field/02.webp', './img/photo-field/03.webp', './img/photo-field/04.webp',
+    './img/photo-field/05.webp', './img/photo-field/06.webp', './img/photo-field/07.webp', './img/photo-field/08.webp',
+    './img/photo-field/09.webp', './img/photo-field/10.webp', './img/photo-field/11.webp', './img/photo-field/12.webp',
+    './img/photo-field/13.webp', './img/photo-field/14.webp', './img/photo-field/15.webp', './img/photo-field/16.webp',
+    './img/photo-field/17.webp', './img/photo-field/18.webp', './img/photo-field/19.webp', './img/photo-field/20.webp',
+    './img/photo-field/21.webp', './img/photo-field/22.webp', './img/photo-field/23.webp',
   ],
 };
