@@ -455,6 +455,22 @@ test('vertical wheel is left to the page; sideways wheel and arrow keys move the
   assert.equal(page.section.dispatch('keydown', { key: 'Tab' }).prevented, undefined);
 });
 
+test('with panWheel, every wheel direction moves the field and is kept from the page; label sets the aria-label', async () => {
+  const page = fakePage();
+  const r = initPhotoField({ photos: PHOTOS, section: page.section, win: page.win, panWheel: true, label: 'Intro photos' });
+  await r.ready;
+  assert.equal(page.section.attrs['aria-label'], 'Intro photos');
+  const down = page.section.dispatch('wheel', { deltaX: 0, deltaY: 100, deltaMode: 0 });
+  assert.equal(down.prevented, true);
+  assert.deepEqual(r.offset(), { x: 0, y: -100 }); // wheel down = photos move up
+  const diagonal = page.section.dispatch('wheel', { deltaX: 30, deltaY: -20, deltaMode: 0 });
+  assert.equal(diagonal.prevented, true);
+  const o = r.offset();
+  assert.ok(Math.abs(o.x + 30) < 1e-9 && Math.abs(o.y + 80) < 1e-9, 'both axes move');
+  page.section.dispatch('wheel', { deltaX: 0, deltaY: 1, deltaMode: 2 }); // one page = the section's height
+  assert.ok(Math.abs(r.offset().y - (-80 - 600)) < 1e-9);
+});
+
 test('with a hand-made layout, the field shows exactly the photos placed in it', async () => {
   const page = fakePage();
   const layout = {

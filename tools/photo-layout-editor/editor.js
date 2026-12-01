@@ -9,7 +9,7 @@ import { layoutField, BLOCK } from '/js/photo-field.js';
 const M = 240; // stage margin around the pattern frame, px (shows the repeats around it)
 const MIN_W = 20;
 const DEFAULT_W = 160; // a new photo's width, about an average afterdusk photo on a phone
-const PHONE = { w: 375, h: 500 }; // the section on a typical phone (75% of the screen height)
+const PHONE = { w: 375, h: 667 }; // a full phone screen (the photo field fills the screen in the intro)
 const LOW_VISIBLE = 0.4;
 
 const $ = (id) => document.getElementById(id);

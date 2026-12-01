@@ -14,7 +14,7 @@ The plan lives in `openspec/changes/initial-site-build/` (proposal, specs, desig
 | `tests/` | Unit tests (`node --test`) |
 | `scripts/serve.mjs` | Dependency-free local preview server |
 | `scripts/mock-backend.mjs` | Local stand-in for the Google backend (runs the real `Code.gs` on a fake sheet) |
-| `tools/photo-layout-editor/` | Local-only editor for arranging the photo field by hand (not published) |
+| `tools/photo-layout-editor/` | Local-only editor for arranging the intro's photo field by hand (not published) |
 | `design-reference/` | Read-only snapshot of the approved mockup — see [`design-reference/README.md`](design-reference/README.md) |
 
 ## Run locally
@@ -54,7 +54,7 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 | `source-media/hero/` | The Premiere master of the hero clip (`hero-master-50p-v2.mp4`, 50 fps, 62 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
 | `source-media/swipe/` | The real swipe clip's master, once supplied | No (git-ignored) |
 | `site/video/` | Web encodes the site plays: `hero.mp4`, `swipe.mp4` (placeholder) | Yes |
-| `site/img/` | Stills shown while videos load (`hero-still.jpg`, `swipe-still.jpg`), the gallery-teaser placeholders (`photo-*.jpg`) and the photo-field photos (`photo-field/`) | Yes |
+| `site/img/` | Stills shown while videos load (`hero-still.jpg`, `swipe-still.jpg`), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
 | `design-reference/placeholder-images/` | Original mockup placeholders, kept as reference only; the site doesn't load them | Committed, not served |
 
 ## Hero video (scroll-scrubbing)
@@ -99,9 +99,14 @@ ffmpeg -i site/video/swipe.mp4 -frames:v 1 -q:v 4 site/img/swipe-still.jpg
 
 `-crf 22` is gentler than the hero's 28: detailed landscapes break up into blotches at 28. For a large source (1080p or more), add `-vf "scale=1280:-2"` after `-an` and check the file is under ~10 MB. The section is full width and twice as tall as the clip's shape, so the sides of the video are cropped (`aspect-ratio` on `.swipe-shell > img` in `site/css/base.css`, set from the clip's 848x464; update it if the real clip has a different shape). It is never taller than the screen. How far you swipe to get through the whole clip is set by `SWIPE_WIDTHS_PER_CLIP` in `site/js/swipe.js` (default 2.25 section-widths; lower is faster). Reduced-motion visitors, and browsers where the video fails to load, see the still.
 
-## Photo field (below the swipe video)
+## Intro: the photo field and the Enter button
 
-The section under the swipe video is a wall of photos copied from the phone layout of afterduskmedia.com that guests drag around in any direction, with a finger or a mouse. It repeats endlessly, keeps gliding briefly after a flick, and the photos trail the drag by slightly different amounts for a sense of depth (settling back into place when it stops). It is about three quarters of the screen tall, so guests can always scroll the page by swiping just above or below it. A mouse wheel scrolls the page as usual. A sideways trackpad swipe, or the arrow keys (after clicking or tabbing to it), also move the photos.
+When guests open the site, the first thing they see is a full-screen wall of photos, copied from the phone layout of afterduskmedia.com, that they drag around in any direction with a finger or a mouse. It repeats endlessly, keeps gliding briefly after a flick, and the photos trail the drag by slightly different amounts for a sense of depth (settling back into place when it stops). A mouse wheel or trackpad scroll in any direction, or the arrow keys (after clicking or tabbing to it), also move the photos. The page behind can't be scrolled while the intro is up.
+
+An **Enter** button sits in the middle of the screen. Pressing it fades the intro away and shows the home page at the top of the hero video. The button's look is a **placeholder**: restyle it in `.intro-enter` in `site/css/base.css`, and change its wording in `site/index.html` (`#intro`).
+
+- **When it shows:** on every visit and reload, except when a guest comes back from another page of the site (e.g. "Back" from the RSVP or gallery page), who goes straight to the home page. The rule is in the small script in `<head>` of `site/index.html`, and the intro itself is in `site/js/intro.js`.
+- **Turning it off:** an empty `photoField` list (with no hand-made layout) skips the intro, but that also removes the photos.
 
 The photos are currently **placeholders**: `site/img/photo-field/01.jpg` … `20.jpg`, listed in `photoField` in `site/js/config.js`.
 
@@ -111,15 +116,15 @@ The photos are currently **placeholders**: `site/img/photo-field/01.jpg` … `20
   - **Landscape 5:4** (e.g. 1200 × 960): 03, 10, 14
 
   Other shapes work too, but then gaps and overlaps shift a little from the original.
-- **More or fewer photos:** add or remove lines in `photoField` (e.g. add `'./img/photo-field/21.jpg'`). Every 11 photos fill one copy of the arrangement, and spare slots show a second copy of another photo (so 22 photos fill two copies exactly). An empty list hides the section.
-- **Arrange the photos by hand:** run `npm run serve` and open **http://localhost:8080/__layout-editor/** on this computer. It starts from the current arrangement. Drag photos to move them, drag the round handle to resize, and use the buttons (or `[` `]`) to bring a photo forward or send it back. Click a photo in the list on the left to add it, and press Delete to remove the selected one. The dashed box is one copy of the pattern, which repeats in every direction; the faded photos around it show how its edges join up, and the dark-edged box shows what a phone screen sees (drag its label to move it). The *Check* panel shows how much of the area is covered and warns if a photo is mostly hidden. **Save to site** writes `site/js/photo-layout.js`; open the site preview to see it, then commit and push to publish. **Switch site back to automatic** returns to the afterdusk arrangement. While a hand layout is saved, the site shows exactly the photos placed in it, so add new photos in the editor too (after adding them to `photoField`).
+- **More or fewer photos:** add or remove lines in `photoField` (e.g. add `'./img/photo-field/21.jpg'`). Every 11 photos fill one copy of the arrangement, and spare slots show a second copy of another photo (so 22 photos fill two copies exactly). An empty list means no intro.
+- **Arrange the photos by hand:** run `npm run serve` and open **http://localhost:8080/__layout-editor/** on this computer. It starts from the current arrangement. Drag photos to move them, drag the round handle to resize, and use the buttons (or `[` `]`) to bring a photo forward or send it back. Click a photo in the list on the left to add it, and press Delete to remove the selected one. The dashed box is one copy of the pattern, which repeats in every direction; the faded photos around it show how its edges join up, and the dark-edged box shows what a phone screen sees in the intro (375 × 667; drag its label to move it). The *Check* panel shows how much of the area is covered and warns if a photo is mostly hidden. **Save to site** writes `site/js/photo-layout.js`; open the site preview to see it, then commit and push to publish. **Switch site back to automatic** returns to the afterdusk arrangement. While a hand layout is saved, the site shows exactly the photos placed in it, so add new photos in the editor too (after adding them to `photoField`).
 - **Remake the placeholders** (overwrites files of the same name, so move real photos out first):
 
   ```bash
   FFMPEG=/path/to/ffmpeg node scripts/gen-photo-field-placeholders.mjs
   ```
 
-Tuning, in `site/js/photo-field.js`: `BLOCK` (the arrangement: each slot's position, size and stacking layer, in px of afterdusk's 400 × 800 phone frame); `DENSITY`, `U_MIN` and `U_MAX` (overall size: a lower `DENSITY` means bigger photos); `LAG_MAX_MS` (strength of the depth effect); and `MOMENTUM_MS` (how far a flick glides). `tests/photo-field.test.mjs` checks the arrangement, how full it is, and that every photo stays at least 40% visible, so run `npm test` after changing any of these. The section height (`75svh`) is in `.photo-field-shell` in `site/css/base.css`. Reduced-motion visitors can still drag, but get no glide or depth effect.
+Tuning, in `site/js/photo-field.js`: `BLOCK` (the arrangement: each slot's position, size and stacking layer, in px of afterdusk's 400 × 800 phone frame); `DENSITY`, `U_MIN` and `U_MAX` (overall size: a lower `DENSITY` means bigger photos); `LAG_MAX_MS` (strength of the depth effect); and `MOMENTUM_MS` (how far a flick glides). `tests/photo-field.test.mjs` checks the arrangement, how full it is, and that every photo stays at least 40% visible, so run `npm test` after changing any of these. The intro's fade-out length is `FADE_MS` in `site/js/intro.js` (keep it equal to the `.intro` transition in `site/css/base.css`). Reduced-motion visitors can still drag, but get no glide or depth effect, and the intro disappears without a fade.
 
 ## Deploying (GitHub Pages)
 

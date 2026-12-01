@@ -8,7 +8,7 @@ import { pageNowMs } from './page-now.js';
 import { setupMarquee } from './marquee.js';
 import { initHero } from './hero.js';
 import { initSwipe } from './swipe.js';
-import { initPhotoField } from './photo-field.js';
+import { initIntro } from './intro.js';
 import { photoLayout } from './photo-layout.js';
 import { initReveal } from './reveal.js';
 
@@ -56,13 +56,14 @@ function tick() {
   setTimeout(tick, msToNextMinute + 50);
 }
 
+// Full-screen photo intro with the Enter button (all phases; skipped when arriving from another page of
+// the site, or if config.photoField is empty). Uses the hand-made layout from the layout editor when there
+// is one. First, so nothing set up below can leave a visitor stuck behind it.
+initIntro({ photos: config.photoField, layout: photoLayout });
 // Hero scroll-scrub (no-op until config.heroVideo is set, or for reduced-motion visitors).
 initHero({ src: config.heroVideo });
 // Swipe-scrubbed video below the info section (all phases; the still stays for reduced-motion visitors).
 initSwipe({ src: config.swipeVideo });
-// Drag-around photo field below the swipe video (all phases; stays hidden if config.photoField is empty).
-// Uses the hand-made layout from the layout editor when there is one.
-initPhotoField({ photos: config.photoField, layout: photoLayout });
 initReveal();
 
 (async () => {

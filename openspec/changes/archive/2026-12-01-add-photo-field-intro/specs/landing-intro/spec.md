@@ -1,0 +1,69 @@
+# Spec Delta
+
+## Purpose
+
+A full-screen opening for the home page, like afterduskmedia.com: the drag-around photo field fills the screen, and an Enter button takes the visitor into the site.
+
+## ADDED Requirements
+
+### Requirement: Intro fills the screen on arrival
+When a visitor opens the home page, the site SHALL first show the photo field (per `photo-field`) filling the whole visible screen, in every site phase, above all other page content including the floating RSVP or countdown pill. The home page SHALL NOT be visible before the intro appears, even briefly.
+
+#### Scenario: Opening the site
+- **WHEN** a visitor opens the home page from a link, a bookmark or by typing the address
+- **THEN** the screen is filled edge to edge with the photo field, with no hero, info text or floating pill showing, and the hero never flashes up first
+
+#### Scenario: Reload
+- **WHEN** a visitor reloads the home page
+- **THEN** the intro shows again
+
+### Requirement: Enter button
+The intro SHALL show an "Enter" button fixed in the middle of the screen, on top of the photos, that stays in place while the photos are dragged. It SHALL be reachable and usable with the keyboard. Its styling is a placeholder.
+
+#### Scenario: Dragging around the button
+- **WHEN** a visitor drags the photos
+- **THEN** the photos move underneath and the Enter button stays centred
+
+#### Scenario: Keyboard
+- **WHEN** a keyboard user tabs through the intro
+- **THEN** they reach the Enter button and can activate it with Enter or Space
+
+### Requirement: Entering the site
+Activating the Enter button SHALL fade the intro out and leave the home page showing at the top of the hero, ready to scroll as it does today. Once entered, the intro SHALL NOT come back until the page is loaded again. For visitors with `prefers-reduced-motion: reduce` the intro SHALL disappear without a fade.
+
+#### Scenario: Pressing Enter
+- **WHEN** a visitor presses the Enter button
+- **THEN** the intro fades away, the hero video is showing from its start, and scrolling scrubs the hero as before
+
+#### Scenario: Reduced motion
+- **WHEN** a visitor with reduced motion enabled presses Enter
+- **THEN** the intro disappears at once and the home page shows
+
+### Requirement: The page behind is locked
+While the intro is showing, the home page behind it SHALL NOT scroll by any means (touch, wheel, trackpad, keyboard), and keyboard focus SHALL NOT move into it.
+
+#### Scenario: Scroll attempt during the intro
+- **WHEN** a visitor scrolls the mouse wheel or swipes up on the intro
+- **THEN** the photos move and, after pressing Enter, the page is still at the top of the hero
+
+#### Scenario: Tabbing during the intro
+- **WHEN** a keyboard user presses Tab repeatedly during the intro
+- **THEN** focus stays on the intro's photo field and Enter button, never the RSVP pill or links behind it
+
+### Requirement: Returning guests skip the intro
+When a visitor arrives at the home page from another page of this site (for example the "Back" link on the RSVP or gallery page), the home page SHALL show directly with no intro.
+
+#### Scenario: Back from RSVP
+- **WHEN** a guest on the RSVP page clicks "Back to the website"
+- **THEN** the home page shows at the hero with no intro
+
+#### Scenario: Arriving from elsewhere
+- **WHEN** a visitor opens the home page from a message, another website or a bookmark
+- **THEN** the intro shows
+
+### Requirement: Works without the photos
+If JavaScript is unavailable or no photos are configured, the home page SHALL show directly with no intro and no blank screen.
+
+#### Scenario: Empty photo list
+- **WHEN** `config.photoField` is empty and there is no hand-made layout
+- **THEN** the home page shows at the hero with no intro

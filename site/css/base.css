@@ -90,14 +90,38 @@ div.float-pill{cursor:default;}
 .swipe-active.dragging{cursor:grabbing;}
 .swipe-active:focus-visible{outline:2px solid var(--clay-dark); outline-offset:-4px;}
 
-/* ---- photo field: full bleed, ~3/4 of the screen tall so the page above/below stays swipeable ---- */
-.photo-field-shell{display:block; width:100vw; margin-left:calc(50% - 50vw); position:relative; overflow:hidden; background:var(--bg); height:75vh; height:75svh; min-height:280px;}
+/* ---- photo field (used by the intro below): photos placed and moved by photo-field.js ---- */
 .photo-field-layer{position:absolute; inset:0;}
 .photo-field-photo{position:absolute; left:0; top:0; height:auto; display:block; will-change:transform; pointer-events:none; user-select:none; -webkit-user-select:none;}
 /* Only once photo-field.js is running: every drag on the section moves the photos. */
 .photo-field-active{touch-action:none; overscroll-behavior:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
 .photo-field-active.dragging{cursor:grabbing;}
 .photo-field-active:focus-visible{outline:2px solid var(--clay-dark); outline-offset:-4px;}
+
+/* ---- intro: the photo field full screen with an Enter button, over everything (intro.js).
+   Shown only while <html> has .intro-open (set by the inline script in index.html's <head>,
+   so without JS there's no intro), and kept during its fade-out (.intro-leaving).
+   inset:0 on a fixed box follows a phone's visible area as its toolbars slide in and out. ---- */
+.intro{display:none; position:fixed; inset:0; z-index:100; overflow:hidden; background:var(--bg); touch-action:none; overscroll-behavior:none; transition:opacity .6s ease;} /* .6s = FADE_MS in intro.js */
+html.intro-open .intro, .intro.intro-leaving{display:block;}
+.intro.intro-leaving{opacity:0; pointer-events:none;}
+/* While it's up, the page behind can't scroll. */
+html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;}
+/* z-index:0 keeps the photos' own stacking inside the field, so the button stays on top. */
+.intro-field{position:absolute; inset:0; z-index:0; display:block;}
+/* PLACEHOLDER button look: an outline pill like the floating RSVP pill, a bit larger. */
+.intro-enter{
+  position:absolute; left:50%; top:50%; z-index:1; transform:translate(-50%, -50%);
+  margin:0; padding:14px 36px; border:1px solid var(--clay); border-radius:999px;
+  background:var(--bg); color:var(--clay); cursor:pointer;
+  font-family:'Jost',sans-serif; font-size:13px; font-weight:500; letter-spacing:.16em; text-transform:uppercase;
+  box-shadow:0 4px 14px rgba(40,30,20,.12); transition:background-color .2s, color .2s;
+}
+.intro-enter:hover{background:var(--clay); color:var(--bg);}
+.intro-enter:focus-visible{outline:2px solid var(--clay-dark); outline-offset:3px;}
+@media (prefers-reduced-motion: reduce){
+  .intro, .intro-enter{transition:none;}
+}
 
 /* ---- responsive sizing (desktop defaults, phone overrides below) ---- */
 .hero-shell{min-height:560px;}

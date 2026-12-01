@@ -6,11 +6,15 @@ A second landing-page video, below the info section, whose frame follows horizon
 ## Requirements
 
 ### Requirement: Section placement and visibility
-The landing page SHALL show the swipe video section directly below the info section, in every site phase. The photo field section (per `photo-field`) SHALL render directly below it, and in Phase 3 the gallery teaser SHALL follow the photo field.
+The landing page SHALL show the swipe video section directly below the info section, in every site phase. In Phase 3 the gallery teaser SHALL render directly below it.
 
 #### Scenario: Any phase
-- **WHEN** a visitor opens the landing page in Phase 1, 2 or 3
-- **THEN** the swipe video section appears directly below the info section, with the photo field directly below it
+- **WHEN** a visitor opens the landing page in Phase 1, 2 or 3 and enters the site
+- **THEN** the swipe video section appears directly below the info section
+
+#### Scenario: Wedding day
+- **WHEN** a visitor views the landing page in Phase 3
+- **THEN** the gallery teaser appears directly below the swipe video
 
 ### Requirement: Horizontal swipe scrubs the video
 Swiping left over the section SHALL advance the video, and swiping right SHALL move it backward, in proportion to swipe distance. The video SHALL NOT play on its own, and SHALL hold its first frame at the start and its last frame at the end (no looping).

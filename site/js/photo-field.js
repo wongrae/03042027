@@ -307,11 +307,16 @@ function whenNear(section, win) {
 /**
  * `layout` is an optional hand-made layout (see handLayout); when it places any
  * photos, the field shows exactly those, arranged by hand, instead of `photos`
- * in the automatic arrangement.
- * @param {{ photos?: string[]|null, layout?: object|null, section?: HTMLElement|null, win?: Window }} options
+ * in the automatic arrangement. With `panWheel`, every wheel/trackpad scroll over the
+ * section moves the field (for the full-screen intro, where the page can't scroll);
+ * by default only sideways ones do. `label` is the section's accessible label.
+ * @param {{ photos?: string[]|null, layout?: object|null, section?: HTMLElement|null, win?: Window, panWheel?: boolean, label?: string }} options
  * @returns {{ active: boolean, ready: Promise<void>, offset: () => {x:number, y:number}, destroy: () => void }}
  */
-export function initPhotoField({ photos, layout: hand = null, section = globalThis.document?.getElementById('photo-field'), win = globalThis.window } = {}) {
+export function initPhotoField({
+  photos, layout: hand = null, section = globalThis.document?.getElementById('photo-field'), win = globalThis.window,
+  panWheel = false, label = 'Photos. Drag, or use the arrow keys, to move around.',
+} = {}) {
   const inactive = { active: false, ready: Promise.resolve(), offset: () => ({ x: 0, y: 0 }), destroy() {} };
   const byHand = handLayoutPhotos(hand).length > 0;
   const all = byHand ? handLayoutPhotos(hand) : (Array.isArray(photos) ? photos.filter(Boolean) : []);
@@ -455,11 +460,15 @@ export function initPhotoField({ photos, layout: hand = null, section = globalTh
     startCoast(v);
   };
   const onWheel = (e) => {
-    // Only mostly-sideways wheel/trackpad gestures move the field; vertical ones scroll the page.
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    e.preventDefault(); // stops the trackpad back/forward history swipe
+    // Unless panWheel is set, only mostly-sideways wheel/trackpad gestures move the
+    // field; vertical ones scroll the page.
+    if (!panWheel && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault(); // stops the trackpad back/forward history swipe (and page scroll)
     stopCoast(); // trackpads send their own momentum
-    moveBy(-wheelPixels(e.deltaX, e.deltaMode, section.clientWidth), 0);
+    moveBy(
+      -wheelPixels(e.deltaX, e.deltaMode, section.clientWidth),
+      panWheel ? -wheelPixels(e.deltaY, e.deltaMode, section.clientHeight) : 0,
+    );
   };
   const onKey = (e) => {
     const step = keyStep(e.key, u);
@@ -474,7 +483,7 @@ export function initPhotoField({ photos, layout: hand = null, section = globalTh
   section.classList.add('photo-field-active');
   section.tabIndex = 0;
   section.setAttribute('role', 'group');
-  section.setAttribute('aria-label', 'Photos. Drag, or use the arrow keys, to move around.');
+  section.setAttribute('aria-label', label);
   section.addEventListener('pointerdown', onPointerDown);
   section.addEventListener('pointermove', onPointerMove);
   section.addEventListener('pointerup', onPointerEnd);

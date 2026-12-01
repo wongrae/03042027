@@ -2,20 +2,20 @@
 
 ## Purpose
 
-A landing-page section below the swipe video that shows a scattered wall of photos. Visitors drag it around in any direction, and it repeats endlessly.
+The scattered wall of photos that fills the screen in the home page's full-screen intro (per `landing-intro`). Visitors drag it around in any direction, and it repeats endlessly.
 
 ## Requirements
 
 ### Requirement: Section placement and visibility
-The landing page SHALL show the photo field section directly below the swipe video section, in every site phase. In Phase 3 the gallery teaser SHALL render below it.
+The photo field SHALL appear only in the full-screen intro (per `landing-intro`), in every site phase. The home page SHALL NOT have a photo field section of its own below the swipe video.
 
 #### Scenario: Any phase
-- **WHEN** a visitor opens the landing page in Phase 1, 2 or 3
-- **THEN** the photo field appears directly below the swipe video section
+- **WHEN** a visitor opens the home page in Phase 1, 2 or 3
+- **THEN** the photo field fills the intro, and after entering there is no photo field section further down the page
 
 #### Scenario: Wedding day
-- **WHEN** a visitor opens the landing page in Phase 3
-- **THEN** the gallery teaser appears directly below the photo field
+- **WHEN** a visitor enters the home page in Phase 3
+- **THEN** the gallery teaser appears directly below the swipe video, with no photo field between them
 
 ### Requirement: Afterdusk's arrangement, with no overlay
 The section SHALL arrange the photos in the same composition as the narrow-screen field of afterduskmedia.com: its block of 11 photo slots, with their measured positions, sizes, gaps and overlaps, repeated once per 11 photos. Each photo SHALL keep its own aspect ratio (no cropping) and have no added frame, border, caption, heading or wordmark.
@@ -25,18 +25,11 @@ The section SHALL arrange the photos in the same composition as the narrow-scree
 - **THEN** it shows the same arrangement as the afterdusk phone layout, at about the same size relative to the screen, with only photos on the page background, each uncropped
 
 ### Requirement: Densely filled, with overlapped photos still visible
-The photos SHALL cover about as much of the section as the reference (about 92% with photos shaped like their slots), and every photo SHALL remain at least 40% visible where photos overlap. A photo SHALL NOT appear twice on a phone screen when there are at least 12 photos.
+The photos SHALL cover about as much of the screen as the reference (about 92% with photos shaped like their slots), and every photo SHALL remain at least 40% visible where photos overlap. The same photo MAY appear more than once on screen; how much it repeats is left to the arrangement Rae fine-tunes in the layout editor.
 
 #### Scenario: Phone screen
-- **WHEN** a visitor on a phone looks at the section at any drag position
-- **THEN** it is filled like the reference, no photo is mostly hidden behind another, and no photo shows twice
-
-### Requirement: Section height leaves room to scroll
-The section SHALL be full-bleed and shorter than the screen (about three quarters of the visible screen height), so that on any screen part of the page above or below it is always visible while it is centred.
-
-#### Scenario: Phone in portrait
-- **WHEN** a visitor on a phone scrolls the section to the middle of the screen
-- **THEN** some page content or background is visible above and below it, and swiping there scrolls the page
+- **WHEN** a visitor on a phone looks at the intro at any drag position
+- **THEN** it is filled like the reference and no photo is mostly hidden behind another (a photo may show twice)
 
 ### Requirement: Drag moves the field in any direction
 Dragging over the section with a finger or a mouse SHALL move the photos with the pointer, horizontally, vertically or diagonally. While dragging, the page SHALL NOT scroll.
@@ -79,33 +72,37 @@ While the field is moving, groups of photos SHALL trail the drag by slightly dif
 - **THEN** during the drag some photos lag slightly behind others, and once stopped the layout is exactly as before, just moved
 
 ### Requirement: Every screen size
-The section SHALL work on phones, tablets and desktops in any orientation. Photo sizes SHALL scale with the screen so that a phone and a desktop show a comparably dense field, and resizing or rotating the screen SHALL keep the field filled with no gaps.
+The field SHALL work on phones, tablets and desktops in any orientation, filling the whole visible screen. Photo sizes SHALL scale with the screen so that a phone and a desktop show a comparably dense field, and resizing or rotating the screen, or a phone's browser toolbars sliding in and out, SHALL keep the field filled with no gaps.
 
 #### Scenario: Rotating a phone
-- **WHEN** a visitor rotates their phone while the section is on screen
-- **THEN** the field still fills the section with photos and remains draggable
+- **WHEN** a visitor rotates their phone during the intro
+- **THEN** the field still fills the screen with photos and remains draggable
 
 #### Scenario: Wide desktop
-- **WHEN** a visitor views the section in a 1920px-wide window
-- **THEN** the section is filled with photos with no empty bands, and mouse dragging works in every direction
+- **WHEN** a visitor views the intro in a 1920px-wide window
+- **THEN** the screen is filled with photos with no empty bands, and mouse dragging works in every direction
+
+#### Scenario: Phone toolbars
+- **WHEN** a phone browser's address bar hides or shows during the intro
+- **THEN** no empty band appears at the top or bottom of the screen
 
 ### Requirement: Page scrolling outside a drag
-Vertical mouse-wheel scrolling over the section SHALL scroll the page and SHALL NOT move the field. A sideways trackpad swipe over the section SHALL move the field sideways without triggering browser back/forward navigation.
+Because the page behind the intro cannot scroll, a mouse wheel or trackpad scroll in any direction over the field SHALL move the field in that direction, and SHALL NOT trigger browser back/forward navigation.
 
 #### Scenario: Mouse wheel over the section
-- **WHEN** a desktop visitor scrolls the mouse wheel down with the pointer over the section
-- **THEN** the page scrolls past the section and the photos do not move relative to it
+- **WHEN** a desktop visitor scrolls the mouse wheel down over the intro
+- **THEN** the photos move up, as if dragged up
 
 #### Scenario: Trackpad sideways swipe
-- **WHEN** a visitor two-finger swipes left on a trackpad over the section
+- **WHEN** a visitor two-finger swipes left on a trackpad over the intro
 - **THEN** the field moves left and the browser does not navigate
 
 ### Requirement: Keyboard access
-The section SHALL be keyboard-focusable with an accessible label explaining how to move it, and the arrow keys SHALL move the field in the matching direction while it has focus.
+The field SHALL be keyboard-focusable with an accessible label explaining how to move it (dragging, scrolling or the arrow keys), and the arrow keys SHALL move the field in the matching direction while it has focus.
 
 #### Scenario: Arrow key
-- **WHEN** the section has focus and the visitor presses the Down arrow
-- **THEN** the field moves and the page does not scroll
+- **WHEN** the field has focus and the visitor presses the Down arrow
+- **THEN** the field moves
 
 ### Requirement: Reduced motion
 For visitors with `prefers-reduced-motion: reduce`, the field SHALL still follow a drag directly but SHALL NOT glide after release and SHALL NOT use the depth effect.

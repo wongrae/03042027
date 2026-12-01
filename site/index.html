@@ -9,8 +9,27 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./css/base.css">
+<script>
+  // Full-screen photo intro (site/js/intro.js). Decided here, before the first paint, so the home page never
+  // flashes up first: shown unless the visitor came from another page of this site (e.g. "Back" from RSVP).
+  // Same rule as cameFromSite() in intro.js; tests/intro.test.mjs checks they agree.
+  (function () {
+    var show = true;
+    try {
+      var from = document.referrer && new URL(document.referrer);
+      if (from && from.origin === location.origin && from.pathname !== location.pathname) show = false;
+    } catch (e) {}
+    if (show) document.documentElement.classList.add('intro-open');
+  })();
+</script>
 </head>
 <body>
+
+<!-- ============ INTRO (full screen: drag the photos around, then Enter; mounted by intro.js, shown only while <html> has .intro-open) ============ -->
+<div class="intro" id="intro">
+  <section class="intro-field"></section>
+  <button class="intro-enter" type="button">Enter</button>
+</div>
 
 <div class="page">
 
@@ -52,9 +71,6 @@
     <img id="swipe-still" src="./img/swipe-still.jpg" alt="" draggable="false">
   </section>
 
-  <!-- ============ PHOTO FIELD (drag the scattered photos around in any direction; repeats endlessly; photos from config.photoField, mounted by photo-field.js) ============ -->
-  <section class="photo-field-shell" id="photo-field" hidden></section>
-
   <!-- ============ GALLERY (wedding day only — mounted by main.js in Phase 3) ============ -->
   <div id="gallery-slot"></div>
 
@@ -94,5 +110,7 @@
 </template>
 
 <script type="module" src="./js/main.js"></script>
+<!-- Browsers too old for the scripts above: no intro, just the page. -->
+<script nomodule>document.documentElement.classList.remove('intro-open');</script>
 </body>
 </html>
