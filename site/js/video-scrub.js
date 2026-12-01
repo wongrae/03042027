@@ -11,12 +11,111 @@ const GLIDE = 0.15;
 /**
  * Creates the video and starts following `progress()`. Call `schedule()` whenever
  * the progress may have changed (scroll, swipe, resize…).
+ *
+ * After the visitor leaves the tab and comes back, iOS can leave a video element that no
+ * longer redraws when seeked (only a page refresh used to fix it). So on return a fresh video
+ * element is swapped in over the old one, which is removed once the new one shows the frame.
  * @param {{ src: string, poster?: string|null, win: Window, progress: () => number,
  *           onMeta?: (video: HTMLVideoElement) => void, onFail?: () => void }} options
  * @returns {{ video: HTMLVideoElement, schedule: () => void, destroy: () => void }}
  */
-export function createScrubVideo({ src, poster = null, win, progress, onMeta, onFail, name = 'video' }) {
+export function createScrubVideo(options) {
+  const { win, name = 'video', onFail } = options;
   const log = debugLogger(win, name);
+  let destroyed = false;
+  let current = null; // the player whose video is showing
+  let incoming = null; // a fresh player getting ready to replace it (after a return to the tab)
+
+  const make = (extra) => {
+    let player = null;
+    player = createPlayer({ ...options, log, onFail: () => handleFail(player), ...extra });
+    return player;
+  };
+  function handleFail(player) {
+    if (destroyed) return;
+    if (player === incoming) {
+      // The replacement didn't work out: keep the old video rather than lose the hero.
+      log('fresh video failed; keeping the old one');
+      incoming.destroy();
+      incoming = null;
+    } else if (player === current && !incoming) {
+      onFail?.();
+    }
+  }
+
+  function renew(why) {
+    if (destroyed) return;
+    log(`${why}: swapping in a fresh video`);
+    incoming?.destroy();
+    const fresh = make({
+      poster: null, // the poster is the first frame, which would flash over the current one
+      revealWhenShown: true,
+      onShown: () => {
+        if (fresh !== incoming) return;
+        // Wait until it has moved to the scroll position, then fade it in over the old video
+        // and remove the old one once the fade (0.4s, see .scrub-video in base.css) is done.
+        let revealed = false;
+        const reveal = () => {
+          if (revealed || fresh !== incoming) return;
+          revealed = true;
+          fresh.video.removeEventListener('seeked', reveal);
+          const old = current;
+          current = fresh;
+          incoming = null;
+          fresh.video.classList.add('ready');
+          win.setTimeout(() => old.destroy(), 450);
+          log('fresh video in place');
+        };
+        fresh.video.addEventListener('seeked', reveal);
+        win.setTimeout(reveal, 400);
+      },
+    });
+    incoming = fresh;
+    current.video.after(fresh.video);
+  }
+
+  let wasHidden = false;
+  const onVisibility = () => {
+    if (win.document.visibilityState === 'hidden') {
+      wasHidden = true;
+      return;
+    }
+    if (!wasHidden) return;
+    wasHidden = false;
+    renew('visible again');
+  };
+  const onPageShow = (e) => {
+    if (e.persisted) renew('back/forward cache');
+  };
+  win.document.addEventListener('visibilitychange', onVisibility);
+  win.addEventListener('pageshow', onPageShow);
+
+  current = make({});
+
+  const schedule = () => {
+    current?.schedule();
+    incoming?.schedule();
+  };
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
+    win.document.removeEventListener('visibilitychange', onVisibility);
+    win.removeEventListener('pageshow', onPageShow);
+    incoming?.destroy();
+    current.destroy();
+  }
+
+  return {
+    get video() {
+      return current.video;
+    },
+    schedule,
+    destroy,
+  };
+}
+
+/** One video element following `progress()`. `onShown` runs once it has really shown a frame. */
+function createPlayer({ src, poster = null, win, progress, onMeta, onFail, onShown, revealWhenShown = false, log }) {
   const video = win.document.createElement('video');
   video.className = 'scrub-video';
   video.muted = true;
@@ -75,7 +174,7 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
     schedule();
   };
   const onReady = () => {
-    video.classList.add('ready');
+    if (!revealWhenShown) video.classList.add('ready');
     schedule();
   };
   const onFirstTouch = () => {
@@ -106,11 +205,16 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
     }
     win.setTimeout(go, 150);
   };
+  let announced = false;
   const onPlaying = () => {
     log('playing');
     afterAFrame(() => {
       primed = true;
       stopPlayback('playing');
+      if (!announced) {
+        announced = true;
+        onShown?.();
+      }
     });
   };
 
@@ -119,8 +223,9 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
   // fall back to the still image rather than let it keep playing).
   const MAX_RESTARTS = 3;
   let restarts = 0;
+  const isHidden = () => win.document.visibilityState === 'hidden';
   const watchdog = win.setInterval(() => {
-    if (!primed || destroyed || !video.paused || video.seeking || lastTime < 0) return;
+    if (!primed || destroyed || isHidden() || !video.paused || video.seeking || lastTime < 0) return;
     if (Math.abs(video.currentTime - lastTime) <= 0.25) return;
     log(`drifted ${lastTime.toFixed(2)}→${video.currentTime.toFixed(2)} (paused, yet moving)`);
     if (++restarts > MAX_RESTARTS) {
@@ -131,7 +236,25 @@ export function createScrubVideo({ src, poster = null, win, progress, onMeta, on
     lastTime = -1;
     prime();
   }, 250);
-  const onError = () => onFail?.();
+  // A media error while the tab is in the background is iOS reclaiming the video, not a broken
+  // file: ignore it (a fresh video replaces this one on return). Otherwise reload once, then give up.
+  let reloaded = false;
+  const onError = () => {
+    if (destroyed) return;
+    log(`error ${video.error?.code ?? ''}`);
+    if (isHidden()) return;
+    if (reloaded) {
+      onFail?.();
+      return;
+    }
+    log('reloading');
+    reloaded = true;
+    primed = false;
+    lastTime = -1;
+    shown = -1;
+    win.addEventListener('touchstart', onFirstTouch, { passive: true }); // if autoplay is blocked
+    video.load(); // loadedmetadata primes it again
+  };
 
   video.addEventListener('playing', onPlaying);
   video.addEventListener('timeupdate', () => {
