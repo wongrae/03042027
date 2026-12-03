@@ -8,6 +8,7 @@
 // another page of this site, using the same rule as cameFromSite() below; a test
 // checks the two agree. Without JS the class is never added, so there's no intro.
 import { initPhotoField } from './photo-field.js';
+import { initGlass } from './glass.js';
 import { prefersReducedMotion } from './video-scrub.js';
 
 // Fade-out length; matches the .intro opacity transition in base.css.
@@ -54,10 +55,14 @@ export function initIntro({
     return inactive;
   }
 
+  const section = intro.querySelector('.intro-field');
+  const button = intro.querySelector('.intro-enter');
+  // The Enter button's glass redraws whenever the photos move (falls back to CSS glass).
+  let glass = null;
   const field = initPhotoField({
-    photos, layout, win, panWheel: true,
-    section: intro.querySelector('.intro-field'),
+    photos, layout, win, panWheel: true, section,
     label: 'Photos. Drag, scroll, or use the arrow keys, to move around.',
+    onRender: (drawn) => glass?.update(drawn),
   });
   if (!field.active) {
     // No photos configured: show the home page rather than an empty screen.
@@ -67,8 +72,8 @@ export function initIntro({
   }
 
   if (page) page.inert = true; // keeps Tab focus out of the page behind the intro
+  glass = initGlass({ button, section, win });
 
-  const button = intro.querySelector('.intro-enter');
   let resolveEntered;
   const entered = new Promise((resolve) => { resolveEntered = resolve; });
   let leaving = false;
@@ -82,6 +87,7 @@ export function initIntro({
     intro.classList.add(LEAVING_CLASS); // fades out; clicks pass through to the page
     const finish = () => {
       field.destroy();
+      glass.destroy();
       intro.remove(); // focus (if on the button) falls back to the page
       resolveEntered();
     };

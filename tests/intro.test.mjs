@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cameFromSite, initIntro, FADE_MS, OPEN_CLASS, LEAVING_CLASS } from '../site/js/intro.js';
+import { GLASS_CLASS } from '../site/js/glass.js';
+import { fakeGL, fake2D } from './fake-gl.mjs';
 
 const HOME = { origin: 'https://example.github.io', pathname: '/site/' };
 
@@ -53,6 +55,7 @@ function fakeEl(tag) {
     removeEventListener: (t, fn) => { listeners[t]?.delete(fn); },
     dispatch: (t, e = {}) => { for (const fn of [...(listeners[t] || [])]) fn({ type: t, preventDefault() { e.prevented = true; }, ...e }); return e; },
     append: (...kids) => kids.forEach((k) => { k.parent = el; el.children.push(k); }),
+    prepend: (...kids) => kids.forEach((k) => { k.parent = el; el.children.unshift(k); }),
     replaceChildren: () => { el.children = []; },
     remove: () => { if (el.parent) el.parent.children = el.parent.children.filter((k) => k !== el); el.removed = true; },
     setPointerCapture() {},
@@ -69,8 +72,17 @@ class FakeImage {
   }
 }
 
-function fakePage({ open = true, reduce = false } = {}) {
-  const doc = { createElement: fakeEl, documentElement: fakeEl('html') };
+// glass: give canvases a (fake) WebGL and 2D context, so the Enter button's glass can run.
+function fakePage({ open = true, reduce = false, glass = false, search = '' } = {}) {
+  const gls = [];
+  const createElement = (tag) => {
+    const el = fakeEl(tag);
+    if (glass && tag === 'canvas') {
+      el.getContext = (kind) => (kind === '2d' ? (el.ctx ||= fake2D()) : (el.gl ||= (gls.push(fakeGL()), gls.at(-1))));
+    }
+    return el;
+  };
+  const doc = { createElement, documentElement: fakeEl('html') };
   if (open) doc.documentElement.classList.add(OPEN_CLASS);
   const body = fakeEl('body');
   const intro = fakeEl('div');
@@ -80,6 +92,10 @@ function fakePage({ open = true, reduce = false } = {}) {
   for (const el of [intro, field, button, page]) el.ownerDocument = doc;
   field.clientWidth = 390;
   field.clientHeight = 844;
+  field.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 });
+  button.offsetWidth = 140;
+  button.offsetHeight = 46;
+  button.getBoundingClientRect = () => ({ left: 125, top: 399, width: 140, height: 46 });
   intro.append(field, button);
   body.append(intro, page);
   intro.querySelector = (sel) => ({ '.intro-field': field, '.intro-enter': button })[sel] || null;
@@ -94,11 +110,13 @@ function fakePage({ open = true, reduce = false } = {}) {
     addEventListener() {},
     removeEventListener() {},
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    location: { search },
+    devicePixelRatio: 2,
     scrollTo: (x, y) => scrolls.push([x, y]),
   };
   const runTimers = () => timers.splice(0).forEach((t) => t.fn());
   const isOpen = () => doc.documentElement.classList.contains(OPEN_CLASS);
-  return { doc, intro, field, button, page, win, timers, scrolls, runTimers, isOpen };
+  return { doc, intro, field, button, page, win, timers, scrolls, runTimers, isOpen, gls };
 }
 
 const PHOTOS = Array.from({ length: 20 }, (_, i) => `./img/photo-field/${String(i + 1).padStart(2, '0')}.jpg`);
@@ -168,4 +186,39 @@ test('with reduced motion, Enter removes the intro at once with no fade', async 
   assert.equal(p.intro.removed, true);
   assert.equal(p.isOpen(), false);
   await r.entered;
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0)); // photos measured and placed
+
+test('where it can run, the Enter button gets the bending glass, drawn as the photos are placed; Enter removes it with the field', async () => {
+  const p = fakePage({ glass: true });
+  const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
+  await settle();
+  const canvas = p.button.children.find((c) => c.tag === 'canvas');
+  assert.ok(canvas, 'glass canvas in the button');
+  assert.ok(p.gls[0].draws() >= 1, 'drawn once the photos were placed');
+  assert.equal(p.button.classList.contains(GLASS_CLASS), true);
+  p.button.dispatch('click');
+  assert.equal(p.button.classList.contains(GLASS_CLASS), true, 'still shown during the fade');
+  p.runTimers();
+  await r.entered;
+  assert.equal(p.button.classList.contains(GLASS_CLASS), false);
+  assert.equal(p.button.children.some((c) => c.tag === 'canvas'), false, 'canvas removed');
+  assert.equal(p.gls[0].released, true, 'graphics context released');
+  assert.equal(p.field.listeners.pointerdown.size, 0, 'field destroyed too');
+});
+
+test('without graphics support, or with ?glass=css, the button keeps the CSS glass and still enters', async () => {
+  for (const opts of [{ glass: false }, { glass: true, search: '?glass=css' }]) {
+    const p = fakePage(opts);
+    const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
+    await settle();
+    assert.equal(p.button.classList.contains(GLASS_CLASS), false);
+    assert.equal(p.button.children.some((c) => c.tag === 'canvas'), false, 'no blank canvas left behind');
+    p.button.dispatch('click');
+    p.runTimers();
+    await r.entered;
+    assert.equal(p.intro.removed, true);
+    assert.equal(p.isOpen(), false);
+  }
 });

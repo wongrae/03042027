@@ -495,3 +495,39 @@ test('with a hand-made layout, the field shows exactly the photos placed in it',
   await r2.ready;
   assert.equal(new Set(page2.photos().map((i) => i.src)).size, 20);
 });
+
+test('onRender reports where each photo copy is drawn, matching its transform, after layout and after a move', async () => {
+  const page = fakePage();
+  const reports = [];
+  const r = initPhotoField({ photos: PHOTOS, section: page.section, win: page.win, onRender: (p) => reports.push(p) });
+  await r.ready;
+  const check = () => {
+    const last = reports.at(-1);
+    const imgs = page.photos();
+    assert.equal(last.length, imgs.length, 'every copy reported');
+    for (const p of last) {
+      assert.ok(imgs.includes(p.img));
+      const [x, y] = xy(p.img);
+      assert.equal(p.x, x);
+      assert.equal(p.y, y);
+      assert.equal(p.w.toFixed(1), parseFloat(p.img.style.width).toFixed(1));
+      assert.equal(String(p.z), p.img.style.zIndex);
+      assert.ok(p.h > 0);
+    }
+    // the height follows the photo's own shape (FakeImage sizes: 640×800, 800×534 or 720×720)
+    const shapes = [800 / 640, 534 / 800, 1];
+    for (const p of last) assert.ok(shapes.some((a) => Math.abs(p.h / p.w - a) < 1e-9), `shape ${p.h / p.w}`);
+  };
+  assert.ok(reports.length >= 1, 'reported after layout');
+  check();
+  const n = reports.length;
+  page.section.dispatch('keydown', { key: 'ArrowRight' });
+  page.flush();
+  assert.ok(reports.length > n, 'reported again while moving');
+  check();
+  // without onRender nothing else changes
+  const plain = fakePage();
+  const r2 = initPhotoField({ photos: PHOTOS, section: plain.section, win: plain.win });
+  await r2.ready;
+  assert.ok(plain.photos().length >= 20);
+});

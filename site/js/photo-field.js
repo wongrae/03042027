@@ -311,12 +311,15 @@ function whenNear(section, win) {
  * in the automatic arrangement. With `panWheel`, every wheel/trackpad scroll over the
  * section moves the field (for the full-screen intro, where the page can't scroll);
  * by default only sideways ones do. `label` is the section's accessible label.
- * @param {{ photos?: string[]|null, layout?: object|null, section?: HTMLElement|null, win?: Window, panWheel?: boolean, label?: string }} options
+ * `onRender`, if given, is called each time the photos are placed, with where each
+ * photo copy now is: [{ img, x, y, w, h, z }] (centre, width and height in px of the
+ * section, and stacking layer; higher is on top). The Enter button's glass uses it.
+ * @param {{ photos?: string[]|null, layout?: object|null, section?: HTMLElement|null, win?: Window, panWheel?: boolean, label?: string, onRender?: (photos: object[]) => void }} options
  * @returns {{ active: boolean, ready: Promise<void>, offset: () => {x:number, y:number}, destroy: () => void }}
  */
 export function initPhotoField({
   photos, layout: hand = null, section = globalThis.document?.getElementById('photo-field'), win = globalThis.window,
-  panWheel = false, label = 'Photos. Drag, or use the arrow keys, to move around.',
+  panWheel = false, label = 'Photos. Drag, or use the arrow keys, to move around.', onRender = null,
 } = {}) {
   const inactive = { active: false, ready: Promise.resolve(), offset: () => ({ x: 0, y: 0 }), destroy() {} };
   const byHand = handLayoutPhotos(hand).length > 0;
@@ -372,10 +375,17 @@ export function initPhotoField({
 
   const render = () => {
     const margin = margins();
+    const drawn = onRender ? [] : null;
     for (const { img, item, cx, cy } of instances) {
       const { x, y } = tilePosition(item, cx, cy, layout, u, shown[item.key] || target, copies, margin);
-      img.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      const px = x.toFixed(1), py = y.toFixed(1);
+      img.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+      if (drawn) {
+        const w = Number((item.w * u).toFixed(1)); // the width set in measure(); the height follows the photo's shape
+        drawn.push({ img, x: Number(px), y: Number(py), w, h: (w * item.h) / item.w, z: item.z });
+      }
     }
+    onRender?.(drawn);
   };
 
   const measure = () => {
