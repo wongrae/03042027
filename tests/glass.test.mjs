@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   glassPatch, photosUnder, wantsGlass, glassScale, buttonBox, initGlass, heartFit, heartDistance, heartPath, rgb,
-  rippleAt, GLASS_CLASS, RIPPLE_CLASS, RIPPLE_MS, CANVAS_PAD_PX, MAX_SCALE, PATCH_MARGIN_PX, BEND_PX, BLUR_PX, WRAP_PX,
+  rippleAt, ARRIVAL_RIPPLE, IDLE_RIPPLE, GLASS_CLASS, RIPPLE_CLASS, RIPPLE_MS, CANVAS_PAD_PX, MAX_SCALE, PATCH_MARGIN_PX, BEND_PX, BLUR_PX, WRAP_PX,
 } from '../site/js/glass.js';
 import { fakeGlassPage, photo } from './fake-gl.mjs';
 
@@ -342,7 +342,35 @@ test('the ripple starts small, overshoots, wobbles, and is exactly at rest by 2s
     const r = rippleAt(t);
     assert.deepEqual([r.scale, r.wobble, r.wave, r.done], [1, 0, 0, true]);
   }
-  assert.equal(rippleAt(300, 0.5).wobble, rippleAt(300).wobble / 2);
+  assert.equal(rippleAt(300, { ...ARRIVAL_RIPPLE, strength: 0.5 }).wobble, rippleAt(300).wobble / 2);
+});
+
+test('the idle beat is one soft lub-dub in place, at rest by 1.2s', () => {
+  const at = (t) => rippleAt(t, IDLE_RIPPLE);
+  const times = Array.from({ length: IDLE_RIPPLE.ms / 5 }, (_, i) => i * 5);
+  const peaks = times.filter((t, i) => i && at(t).scale > 1.02 && at(t).scale > at(t - 5).scale && at(t).scale >= at(t + 5).scale);
+  assert.equal(peaks.length, 2, 'lub-dub');
+  assert.ok(times.every((t) => at(t).scale >= 1), 'never shrinks or grows in again');
+  const arrivalTimes = Array.from({ length: RIPPLE_MS / 5 }, (_, i) => i * 5);
+  const most = (list, f, key) => Math.max(...list.map((t) => f(t)[key]));
+  for (const key of ['wobble', 'wave']) assert.ok(most(times, at, key) <= most(arrivalTimes, rippleAt, key) * 0.6, `softer ${key}`);
+  assert.ok(most(times, at, 'scale') - 1 <= (most(arrivalTimes, rippleAt, 'scale') - 1) * 0.6);
+  assert.ok(IDLE_RIPPLE.ms <= 1200);
+  assert.equal(at(IDLE_RIPPLE.ms).done, true);
+  assert.equal(at(IDLE_RIPPLE.ms).scale, 1);
+});
+
+test('ripple(IDLE_RIPPLE) draws only until at rest and leaves the rim glint showing', () => {
+  const p = fakeGlassPage();
+  const g = initGlass({ button: p.button, section: p.section, win: p.win });
+  g.update(PHOTOS());
+  assert.equal(g.ripple(IDLE_RIPPLE), true);
+  assert.equal(p.heart.classList.contains(RIPPLE_CLASS), false);
+  assert.equal(p.heart.style.transform, 'scale(1.0000)');
+  let frames = 0;
+  while (p.step(1000 + frames * 100)) frames += 1;
+  assert.equal(frames, IDLE_RIPPLE.ms / 100 + 1);
+  assert.equal(p.heart.style.transform, '');
 });
 
 test('ripple() redraws every frame until at rest, then stops', () => {

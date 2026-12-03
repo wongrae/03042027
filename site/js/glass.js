@@ -57,6 +57,11 @@ export const WOBBLE_PERIOD_MS = 330;
 export const WAVE_PX = 7; // how far the waves from each strong beat bend the picture
 export const WAVE_LENGTH_PX = 30; // from one ring to the next
 export const WAVE_PERIOD_MS = 420; // time for a ring to move on to the next one's place
+// The two kinds of ripple: how long until at rest, its beats, how strong the beating is
+// (scales the swelling, wobble and waves), and whether the heart grows in first.
+export const ARRIVAL_RIPPLE = { ms: RIPPLE_MS, beats: BEATS, strength: 1, grow: true };
+// While waiting on the intro: one soft "lub-dub" in place (intro.js says how often).
+export const IDLE_RIPPLE = { ms: 1200, beats: [{ at: 0, size: 0.17 }, { at: 260, size: 0.1 }], strength: 0.5, grow: false };
 // The glass canvas reaches this far past the button on every side, so the wobble isn't cut off.
 export const CANVAS_PAD_PX = 14; // matches .intro-enter-glass in base.css
 export const RIPPLE_CLASS = 'rippling';
@@ -108,23 +113,24 @@ export function glassScale(dpr) {
 
 /**
  * The ripple `t` ms after it starts: the heart's size (1 = resting), how far its outline
- * wobbles and its surface waves bend (px), and their phases (radians). It grows in, then
- * beats (BEATS); each beat swells quickly, relaxes more slowly and sends a shake through
- * the glass. `strength` scales the beating. Exactly at rest from RIPPLE_MS.
+ * wobbles and its surface waves bend (px), and their phases (radians). `kind` is
+ * ARRIVAL_RIPPLE or IDLE_RIPPLE. If it grows, it does so first; each beat swells quickly,
+ * relaxes more slowly and sends a shake through the glass. Exactly at rest from kind.ms.
  */
-export function rippleAt(t, strength = 1) {
+export function rippleAt(t, kind = ARRIVAL_RIPPLE) {
+  const { ms, beats, strength, grow } = kind;
   const rest = { scale: 1, wobble: 0, wobblePhase: 0, wave: 0, wavePhase: 0, done: true };
-  if (!(t < RIPPLE_MS)) return rest;
+  if (!(t < ms)) return rest;
   const at = Math.max(0, t);
   // eases everything to exactly nothing over the last 15%
-  const x = Math.min(1, Math.max(0, (at / RIPPLE_MS - 0.85) / 0.15));
+  const x = Math.min(1, Math.max(0, (at / ms - 0.85) / 0.15));
   const fade = strength * (1 - x * x * (3 - 2 * x));
   const turn = (period) => (2 * Math.PI * at) / period;
-  const grown = 1 - (1 - POP_FROM) * (1 - Math.min(1, at / GROW_MS)) ** 3;
-  const strongest = Math.max(...BEATS.map((b) => b.size));
+  const grown = grow ? 1 - (1 - POP_FROM) * (1 - Math.min(1, at / GROW_MS)) ** 3 : 1;
+  const strongest = Math.max(...beats.map((b) => b.size));
   let swell = 0;
   let shake = 0;
-  for (const beat of BEATS) {
+  for (const beat of beats) {
     const since = at - beat.at;
     if (since <= 0) continue;
     const k = since / BEAT_ATTACK_MS;
@@ -516,10 +522,10 @@ function sizeTarget(gl, t, w, h) {
 /**
  * Starts the glass on `button`, which sits over `section` (the photo field). The canvas
  * goes in the button's parent, behind it, so the button's heart-shaped clip doesn't cut
- * off the wobble. Call update(photos) with each onRender report; ripple() plays the
- * arrival ripple (false if the glass isn't showing); destroy() removes it.
+ * off the wobble. Call update(photos) with each onRender report; ripple(kind) plays a
+ * ripple, the arrival one by default (false if the glass isn't showing); destroy() removes it.
  * @param {{ button?: HTMLElement|null, section?: HTMLElement|null, win?: Window }} options
- * @returns {{ active: boolean, update: (photos: object[]) => void, ripple: () => boolean, destroy: () => void }}
+ * @returns {{ active: boolean, update: (photos: object[]) => void, ripple: (kind?: object) => boolean, destroy: () => void }}
  */
 export function initGlass({ button, section, win = globalThis.window } = {}) {
   const inactive = { active: false, update() {}, ripple: () => false, destroy() {} };
@@ -542,6 +548,7 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
   let rip = rippleAt(Infinity); // the ripple as it is now
   let raf = 0;
   let rippleStart = null;
+  let playing = ARRIVAL_RIPPLE;
   // Each photo shrunk once, in halving steps, to about the size it is drawn at, so that
   // drawing it each frame scales it only a little (shrinking a big photo a lot in one
   // step skips pixels, which flickers as it moves).
@@ -587,7 +594,7 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
     raf = 0;
     if (failed) return;
     rippleStart ??= now; // from the first frame shown, e.g. after a hidden tab
-    const state = rippleAt(now - rippleStart);
+    const state = rippleAt(now - rippleStart, playing);
     if (state.done) {
       endRipple();
       draw(last); // the resting heart
@@ -755,12 +762,15 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
       last = photos;
       draw(photos);
     },
-    ripple() {
+    ripple(kind = ARRIVAL_RIPPLE) {
       if (failed || !button.classList.contains(GLASS_CLASS)) return false;
       endRipple();
       rippleStart = null;
-      host.classList.add(RIPPLE_CLASS);
-      showRipple(rippleAt(0));
+      playing = kind;
+      // The static rim glint is hidden only for the big arrival wobble; hiding it for
+      // each soft beat would make it blink.
+      if (kind === ARRIVAL_RIPPLE) host.classList.add(RIPPLE_CLASS);
+      showRipple(rippleAt(0, kind));
       if (failed) return false;
       raf = win.requestAnimationFrame(step);
       return true;

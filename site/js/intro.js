@@ -8,7 +8,7 @@
 // another page of this site, using the same rule as cameFromSite() below; a test
 // checks the two agree. Without JS the class is never added, so there's no intro.
 import { initPhotoField } from './photo-field.js';
-import { initGlass } from './glass.js';
+import { initGlass, IDLE_RIPPLE } from './glass.js';
 import { prefersReducedMotion } from './video-scrub.js';
 
 // Fade-out length; matches the .intro opacity transition in base.css.
@@ -17,6 +17,9 @@ export const FADE_MS = 600;
 export const ARRIVE_LIMIT_MS = 4000;
 export const ARRIVED_CLASS = 'arrived'; // on the button's wrapper: show it
 export const BOUNCE_CLASS = 'bounce'; // a simple CSS bounce, where the glass can't ripple
+export const SOFT_BEAT_CLASS = 'soft-beat'; // the same for the idle heartbeat
+// While the intro is up, the heart beats softly this often (from the start of one beat to the next).
+export const IDLE_MS = 3000;
 export const OPEN_CLASS = 'intro-open';
 export const LEAVING_CLASS = 'intro-leaving';
 
@@ -63,17 +66,42 @@ export function initIntro({
   const button = intro.querySelector('.intro-enter');
   // The Enter button's glass redraws whenever the photos move (falls back to CSS glass).
   let glass = null;
+  // After arriving, the heart gives a soft "lub-dub" every IDLE_MS, whatever the visitor
+  // is doing. One timer; none while the page is hidden.
+  const heart = button?.parentElement;
+  const now = () => win.performance?.now?.() ?? 0;
+  let idleTimer = null;
+  let arrived = false;
+  let leaving = false;
+  const stopIdle = () => {
+    if (idleTimer !== null) win.clearTimeout(idleTimer);
+    idleTimer = null;
+  };
+  const scheduleIdle = () => {
+    stopIdle();
+    if (!arrived || leaving || doc.hidden || prefersReducedMotion(win)) return;
+    idleTimer = win.setTimeout(idleBeat, IDLE_MS);
+  };
+  function idleBeat() {
+    idleTimer = null;
+    if (leaving || doc.hidden || prefersReducedMotion(win)) return;
+    heart.classList.remove(BOUNCE_CLASS, SOFT_BEAT_CLASS);
+    if (!glass?.ripple(IDLE_RIPPLE)) {
+      void heart.offsetWidth; // lets the CSS animation play again
+      heart.classList.add(SOFT_BEAT_CLASS);
+    }
+    scheduleIdle();
+  }
+
   // The heart arrives once, when the photos are first placed: it pops up and ripples (or
   // just bounces without the glass). If that takes too long, CSS has already shown it.
-  let arrived = false;
   const arrive = () => {
-    const heart = button?.parentElement;
     if (arrived || !heart) return;
     arrived = true;
-    const late = (win.performance?.now?.() ?? 0) >= ARRIVE_LIMIT_MS;
+    const late = now() >= ARRIVE_LIMIT_MS;
     heart.classList.add(ARRIVED_CLASS);
-    if (late || prefersReducedMotion(win)) return;
-    if (!glass?.ripple()) heart.classList.add(BOUNCE_CLASS);
+    if (!late && !prefersReducedMotion(win) && !glass?.ripple()) heart.classList.add(BOUNCE_CLASS);
+    scheduleIdle();
   };
   const field = initPhotoField({
     photos, layout, win, panWheel: true, section,
@@ -92,14 +120,16 @@ export function initIntro({
 
   if (page) page.inert = true; // keeps Tab focus out of the page behind the intro
   glass = initGlass({ button, section, win });
+  doc.addEventListener?.('visibilitychange', scheduleIdle);
 
   let resolveEntered;
   const entered = new Promise((resolve) => { resolveEntered = resolve; });
-  let leaving = false;
 
   function enter() {
     if (leaving) return;
     leaving = true;
+    stopIdle();
+    doc.removeEventListener?.('visibilitychange', scheduleIdle);
     button?.removeEventListener('click', enter);
     unlock();
     win.scrollTo?.(0, 0); // start at the top of the hero

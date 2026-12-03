@@ -135,8 +135,11 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 }
 .intro-heart.arrived{visibility:visible; animation:none;}
 .intro-heart.arrived.bounce{animation:heart-beat 2s ease-out;}
+/* the soft idle "lub-dub", where the glass can't ripple (as long as IDLE_RIPPLE.ms) */
+.intro-heart.arrived.soft-beat{animation:heart-soft-beat 1.2s ease-out;}
 .intro-heart:active{transform:scale(.95);}
 @keyframes heart-reveal{to{visibility:visible;}}
+@keyframes heart-soft-beat{0%{transform:scale(1);} 6%{transform:scale(1.085);} 20%{transform:scale(1.015);} 28%{transform:scale(1.055);} 55%, 100%{transform:scale(1);}}
 @keyframes heart-beat{0%{transform:scale(.25);} 12%{transform:scale(1);} 16%{transform:scale(1.17);} 25%{transform:scale(1.02);} 29%{transform:scale(1.1);} 42%, 55%{transform:scale(1);} 59%{transform:scale(1.15);} 68%{transform:scale(1.02);} 72%{transform:scale(1.09);} 86%, 100%{transform:scale(1);}}
 .intro-enter{
   position:absolute; left:0; top:0; z-index:1; pointer-events:auto;
@@ -184,7 +187,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 }
 @media (prefers-reduced-motion: reduce){
   .intro, .intro-enter{transition:none;}
-  .intro-heart, .intro-heart.arrived.bounce{visibility:visible; animation:none;}
+  .intro-heart, .intro-heart.arrived.bounce, .intro-heart.arrived.soft-beat{visibility:visible; animation:none;}
 }
 
 /* ---- responsive sizing (desktop defaults, phone overrides below) ---- */

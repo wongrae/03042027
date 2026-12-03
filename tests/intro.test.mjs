@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cameFromSite, initIntro, FADE_MS, OPEN_CLASS, LEAVING_CLASS, ARRIVE_LIMIT_MS, ARRIVED_CLASS, BOUNCE_CLASS } from '../site/js/intro.js';
-import { GLASS_CLASS, RIPPLE_CLASS } from '../site/js/glass.js';
+import { cameFromSite, initIntro, FADE_MS, OPEN_CLASS, LEAVING_CLASS, ARRIVE_LIMIT_MS, ARRIVED_CLASS, BOUNCE_CLASS, SOFT_BEAT_CLASS, IDLE_MS } from '../site/js/intro.js';
+import { GLASS_CLASS, RIPPLE_CLASS, RIPPLE_MS, IDLE_RIPPLE } from '../site/js/glass.js';
 import { fakeGL, fake2D } from './fake-gl.mjs';
 
 const HOME = { origin: 'https://example.github.io', pathname: '/site/' };
@@ -103,23 +103,49 @@ function fakePage({ open = true, reduce = false, glass = false, search = '' } = 
   body.append(intro, page);
   intro.querySelector = (sel) => ({ '.intro-field': field, '.intro-enter': button })[sel] || null;
   const timers = [];
+  let timerId = 0;
+  let time = 0;
+  const winListeners = {};
+  let frame = null;
+  const docListeners = {};
+  doc.addEventListener = (t, fn) => { (docListeners[t] ||= new Set()).add(fn); };
+  doc.removeEventListener = (t, fn) => { docListeners[t]?.delete(fn); };
   const scrolls = [];
   const win = {
     Image: FakeImage,
     matchMedia: (q) => ({ matches: reduce && q.includes('prefers-reduced-motion') }),
-    requestAnimationFrame: () => 1,
-    cancelAnimationFrame() {},
-    performance: { now: () => 0 },
-    addEventListener() {},
-    removeEventListener() {},
-    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    requestAnimationFrame: (fn) => { frame = fn; return 1; },
+    cancelAnimationFrame() { frame = null; },
+    performance: { now: () => time },
+    addEventListener: (t, fn) => { (winListeners[t] ||= new Set()).add(fn); },
+    removeEventListener: (t, fn) => { winListeners[t]?.delete(fn); },
+    setTimeout: (fn, ms) => { timers.push({ fn, ms, due: time + ms, id: ++timerId }); return timerId; },
+    clearTimeout: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); },
     location: { search },
     devicePixelRatio: 2,
     scrollTo: (x, y) => scrolls.push([x, y]),
   };
   const runTimers = () => timers.splice(0).forEach((t) => t.fn());
   const isOpen = () => doc.documentElement.classList.contains(OPEN_CLASS);
-  return { doc, intro, field, button, heart, page, win, timers, scrolls, runTimers, isOpen, gls };
+  // moves the clock on, running timers as they fall due
+  const advance = (ms) => {
+    const end = time + ms;
+    for (;;) {
+      const next = timers.filter((t) => t.due <= end).sort((a, b) => a.due - b.due)[0];
+      if (!next) break;
+      timers.splice(timers.indexOf(next), 1);
+      time = next.due;
+      next.fn();
+    }
+    time = end;
+  };
+  const fire = (map, type, e = {}) => { for (const fn of [...(map[type] || [])]) fn({ type, ...e }); };
+  const fireWin = (type, e) => fire(winListeners, type, e);
+  const setHidden = (hidden) => { doc.hidden = hidden; fire(docListeners, 'visibilitychange'); };
+  const hasFrame = () => !!frame;
+  const endFrames = () => { for (let t = 0; frame; t += 500) { const fn = frame; frame = null; fn(t); } };
+  const listening = () => [winListeners, docListeners].flatMap((m) => Object.values(m)).reduce((n, s) => n + s.size, 0);
+  return { doc, intro, field, button, heart, page, win, timers, scrolls, runTimers, isOpen, gls, advance, fireWin, setHidden, hasFrame, endFrames, listening };
 }
 
 const PHOTOS = Array.from({ length: 20 }, (_, i) => `./img/photo-field/${String(i + 1).padStart(2, '0')}.jpg`);
@@ -230,7 +256,7 @@ test('without graphics support, or with ?glass=css, the button keeps the CSS gla
 
 const arrival = async (opts, now = 0) => {
   const p = fakePage(opts);
-  p.win.performance.now = () => now;
+  if (now) p.win.performance.now = () => now; // otherwise the fake clock
   const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
   assert.equal(p.heart.classList.contains(ARRIVED_CLASS), false, 'not before the photos are placed');
   await settle();
@@ -261,4 +287,99 @@ test('without the glass the heart bounces; reduced motion or a very late arrival
   }
   const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
   assert.match(css, new RegExp(`animation:heart-reveal 0s ${ARRIVE_LIMIT_MS / 1000}s forwards`));
+});
+
+// ---------- the idle heartbeat ----------
+
+// Waits on the intro without the glass; beats() counts the soft beats started.
+const waiting = async (opts = {}) => {
+  const w = await arrival(opts);
+  let count = 0;
+  const { add } = w.p.heart.classList;
+  w.p.heart.classList.add = (...c) => { if (c.includes(SOFT_BEAT_CLASS)) count += 1; add(...c); };
+  return { ...w, beats: () => count };
+};
+
+test('after arriving, the heart beats softly every 3s', async () => {
+  assert.equal(IDLE_MS, 3000);
+  assert.ok(RIPPLE_MS < IDLE_MS && IDLE_RIPPLE.ms < IDLE_MS, 'one beat is over before the next');
+  const { p, has, beats } = await waiting();
+  p.advance(IDLE_MS - 1);
+  assert.equal(beats(), 0);
+  p.advance(1);
+  assert.equal(beats(), 1);
+  assert.equal(has(BOUNCE_CLASS), false, 'the arrival bounce cannot replay');
+  p.advance(IDLE_MS - 1);
+  assert.equal(beats(), 1);
+  p.advance(1);
+  assert.equal(beats(), 2, 'plays again each time');
+  assert.equal(p.timers.length, 1);
+});
+
+test('touching, dragging, scrolling, keys and moving photos do not delay the beat', async () => {
+  const { p, beats } = await waiting();
+  p.intro.dispatch('pointerdown', { pointerId: 1 });
+  p.field.dispatch('pointerdown', { pointerId: 1, button: 0, clientX: 10, clientY: 10, timeStamp: 0 });
+  for (let i = 1; i <= 4; i++) {
+    p.advance(IDLE_MS - 1);
+    p.field.dispatch('pointermove', { pointerId: 1, clientX: 10 + i * 20, clientY: 10, timeStamp: i });
+    p.field.dispatch('wheel', { deltaX: 5, deltaY: 5, deltaMode: 0 });
+    p.field.dispatch('keydown', { key: 'ArrowLeft' });
+    p.endFrames();
+    p.advance(1);
+    assert.equal(beats(), i);
+  }
+});
+
+test('a hidden page has no beat; returning gives one after 3s, not several', async () => {
+  const { p, beats } = await waiting();
+  p.advance(1000);
+  p.setHidden(true);
+  assert.equal(p.timers.length, 0);
+  p.advance(300000);
+  p.setHidden(false);
+  p.advance(IDLE_MS - 1);
+  assert.equal(beats(), 0);
+  p.advance(1);
+  assert.equal(beats(), 1);
+});
+
+test('reduced motion never beats, and entering leaves no timer or listener behind', async () => {
+  const still = await waiting({ reduce: true });
+  still.p.advance(60000);
+  assert.equal(still.beats(), 0);
+  assert.equal(still.p.timers.length, 0);
+
+  const { p, r, beats } = await waiting();
+  p.button.dispatch('click');
+  assert.deepEqual(p.timers.map((t) => t.ms), [FADE_MS]);
+  p.advance(60000);
+  await r.entered;
+  assert.equal(p.listening(), 0);
+  assert.equal(beats(), 0);
+  assert.equal(p.timers.length, 0);
+});
+
+test('with the glass, the idle beat ripples it, drawing nothing between beats', async () => {
+  const { p, has } = await arrival({ glass: true });
+  p.endFrames();
+  const drawn = p.gls[0].draws();
+  p.advance(IDLE_MS - 1);
+  assert.equal(p.gls[0].draws(), drawn, 'nothing drawn while waiting');
+  assert.equal(p.hasFrame(), false);
+  p.advance(1);
+  assert.equal(p.hasFrame(), true);
+  assert.equal(has(SOFT_BEAT_CLASS), false);
+  p.endFrames();
+  const after = p.gls[0].draws();
+  assert.ok(after > drawn);
+  p.advance(IDLE_MS - 1);
+  assert.equal(p.gls[0].draws(), after);
+  assert.equal(p.hasFrame(), false);
+});
+
+test('the CSS soft beat is as long as the idle ripple, and off with reduced motion', () => {
+  const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
+  assert.match(css, new RegExp(`\\.${SOFT_BEAT_CLASS}\\{animation:heart-soft-beat ${IDLE_RIPPLE.ms / 1000}s`));
+  assert.match(css.slice(css.lastIndexOf('prefers-reduced-motion: reduce', css.indexOf('responsive sizing'))), new RegExp(SOFT_BEAT_CLASS));
 });
