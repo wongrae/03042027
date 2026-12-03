@@ -53,7 +53,7 @@ export const BLOCK = {
   ],
 };
 // Depth: each photo trails the drag by its own time in this range (ms), then catches up.
-const LAG_MIN_MS = 10;
+const LAG_MIN_MS = 15;
 const LAG_MAX_MS = 40;
 // Glide after a flick: speed decays with this time constant (ms), like the panorama.
 const MOMENTUM_MS = 250;
