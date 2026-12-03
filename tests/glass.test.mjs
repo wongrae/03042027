@@ -391,6 +391,25 @@ test('ripple() redraws every frame until at rest, then stops', () => {
   assert.equal(gl.calls.filter((c) => c[1] === 'u_wobble').at(-1)[2], 0, 'the last drawing is the resting heart');
 });
 
+test('while the photos move during a ripple, the heart is drawn once a frame', () => {
+  const p = fakeGlassPage();
+  const g = initGlass({ button: p.button, section: p.section, win: p.win });
+  g.update(PHOTOS());
+  const gl = p.glassCanvas().gl;
+  g.ripple(IDLE_RIPPLE);
+  const before = gl.draws();
+  for (let i = 0; i < 5; i++) {
+    g.update(PHOTOS());
+    p.step(1000 + i * 16);
+  }
+  assert.equal(gl.draws(), before + 5, 'only the photo reports draw');
+  assert.notEqual(p.heart.style.transform, 'scale(1.0000)', 'the beat carries on');
+  // the photos stop: the ripple draws again
+  p.step(1096);
+  assert.equal(gl.draws(), before + 6);
+  g.destroy();
+});
+
 test('destroy() and a lost context stop the ripple', () => {
   for (const stop of [(p, g) => g.destroy(), (p) => p.glassCanvas().dispatch('webglcontextlost')]) {
     const p = fakeGlassPage();

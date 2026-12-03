@@ -112,6 +112,13 @@ div.float-pill{cursor:default;}
 .intro{display:none; position:fixed; inset:0; z-index:100; overflow:hidden; background:var(--bg); touch-action:none; overscroll-behavior:none; transition:opacity .6s ease;} /* .6s = FADE_MS in intro.js */
 html.intro-open .intro, .intro.intro-leaving{display:block;}
 .intro.intro-leaving{opacity:0; pointer-events:none;}
+/* Entering: intro.js cuts a growing heart out of .intro-field (clip-path), so the background
+   moves onto it, and draws a glassy rim along the hole's edge. */
+.intro.intro-opening{background:transparent;}
+.intro-opening .intro-field{background:var(--bg);}
+.intro-rim{position:absolute; inset:0; z-index:2; width:100%; height:100%; pointer-events:none; fill:none; stroke-linejoin:round;}
+.intro-rim-rose{stroke:rgba(255,134,174,.55); stroke-width:8;}
+.intro-rim-light{stroke:rgba(255,255,255,.9); stroke-width:2;}
 /* While it's up, the page behind can't scroll. */
 html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;}
 /* z-index:0 keeps the photos' own stacking inside the field, so the button stays on top. */

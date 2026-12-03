@@ -62,6 +62,9 @@ export const WAVE_PERIOD_MS = 420; // time for a ring to move on to the next one
 export const ARRIVAL_RIPPLE = { ms: RIPPLE_MS, beats: BEATS, strength: 1, grow: true };
 // While waiting on the intro: one soft "lub-dub" in place (intro.js says how often).
 export const IDLE_RIPPLE = { ms: 1200, beats: [{ at: 0, size: 0.17 }, { at: 260, size: 0.1 }], strength: 0.5, grow: false };
+// On pressing Enter: a fresh "lub-dub" in place. Where the heart-shaped window can be drawn it
+// takes over during the "dub" (intro.js); otherwise the beat plays out over `ms`, then the fade.
+export const PRESS_RIPPLE = { ms: 600, beats: IDLE_RIPPLE.beats, strength: IDLE_RIPPLE.strength, grow: false };
 // The glass canvas reaches this far past the button on every side, so the wobble isn't cut off.
 export const CANVAS_PAD_PX = 14; // matches .intro-enter-glass in base.css
 export const RIPPLE_CLASS = 'rippling';
@@ -523,12 +526,15 @@ function sizeTarget(gl, t, w, h) {
  * Starts the glass on `button`, which sits over `section` (the photo field). The canvas
  * goes in the button's parent, behind it, so the button's heart-shaped clip doesn't cut
  * off the wobble. Call update(photos) with each onRender report; ripple(kind) plays a
- * ripple, the arrival one by default (false if the glass isn't showing); destroy() removes it.
+ * ripple, the arrival one by default (false if the glass isn't showing). hold() stops a
+ * running ripple and returns how the heart was just then (a rippleAt() state); show(state)
+ * draws it in a given state; destroy() removes it.
  * @param {{ button?: HTMLElement|null, section?: HTMLElement|null, win?: Window }} options
- * @returns {{ active: boolean, update: (photos: object[]) => void, ripple: (kind?: object) => boolean, destroy: () => void }}
+ * @returns {{ active: boolean, update: (photos: object[]) => void, ripple: (kind?: object) => boolean,
+ *   hold: () => object, show: (state: object) => void, destroy: () => void }}
  */
 export function initGlass({ button, section, win = globalThis.window } = {}) {
-  const inactive = { active: false, update() {}, ripple: () => false, destroy() {} };
+  const inactive = { active: false, update() {}, ripple: () => false, hold: () => rippleAt(Infinity), show() {}, destroy() {} };
   const host = button?.parentElement;
   if (!button || !host || !section || !win) return inactive;
   const reducedTransparency = !!win.matchMedia?.('(prefers-reduced-transparency: reduce)')?.matches;
@@ -549,6 +555,9 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
   let raf = 0;
   let rippleStart = null;
   let playing = ARRIVAL_RIPPLE;
+  // Set by each photo report, cleared by each ripple frame. While the photos are moving
+  // their reports draw the heart, so the ripple doesn't draw it a second time.
+  let reported = false;
   // Each photo shrunk once, in halving steps, to about the size it is drawn at, so that
   // drawing it each frame scales it only a little (shrinking a big photo a lot in one
   // step skips pixels, which flickers as it moves).
@@ -585,9 +594,12 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
     host.classList.remove(RIPPLE_CLASS);
     host.style.transform = '';
   }
-  function showRipple(state) {
+  function poseRipple(state) {
     rip = state;
     host.style.transform = `scale(${state.scale.toFixed(4)})`;
+  }
+  function showRipple(state) {
+    poseRipple(state);
     draw(last);
   }
   function step(now) {
@@ -600,7 +612,11 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
       draw(last); // the resting heart
       return;
     }
-    showRipple(state);
+    // Whichever of the two runs first in a frame, the heart is drawn once; if the photos'
+    // report came first, this ripple state shows with their next one, a frame later.
+    if (reported) poseRipple(state);
+    else showRipple(state);
+    reported = false;
     if (!failed) raf = win.requestAnimationFrame(step);
   }
 
@@ -760,12 +776,14 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
     update(photos) {
       if (failed) return;
       last = photos;
+      reported = true;
       draw(photos);
     },
     ripple(kind = ARRIVAL_RIPPLE) {
       if (failed || !button.classList.contains(GLASS_CLASS)) return false;
       endRipple();
       rippleStart = null;
+      reported = false;
       playing = kind;
       // The static rim glint is hidden only for the big arrival wobble; hiding it for
       // each soft beat would make it blink.
@@ -774,6 +792,17 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
       if (failed) return false;
       raf = win.requestAnimationFrame(step);
       return true;
+    },
+    hold() {
+      const now = rip;
+      if (raf) win.cancelAnimationFrame(raf);
+      raf = 0;
+      host.classList.remove(RIPPLE_CLASS);
+      return now;
+    },
+    show(state) {
+      if (failed || !button.classList.contains(GLASS_CLASS)) return;
+      showRipple(state);
     },
     destroy() {
       if (failed) return;
