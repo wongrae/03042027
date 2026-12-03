@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cameFromSite, initIntro, FADE_MS, OPEN_CLASS, LEAVING_CLASS, ARRIVE_LIMIT_MS, ARRIVED_CLASS, BOUNCE_CLASS, SOFT_BEAT_CLASS, IDLE_MS,
   PEAK_MS, LOW_MS, COVER_MS, SQUEEZE_TO, SQUEEZE_MS, LENS_REACH, PREPARE_MS, RELEASE_MS, PRESSED_CLASS, OPENING_CLASS, RIM_CLASS,
-  entranceSize, pressStateAt, windowEndScale, heartPoints, holePaths } from '../site/js/intro.js';
+  entranceSize, pressStateAt, windowEndScale, heartPoints, holePaths, HOVER_CLASS } from '../site/js/intro.js';
 import { GLASS_CLASS, RIPPLE_CLASS, RIPPLE_MS, IDLE_RIPPLE, rippleAt, heartFit, heartDistance } from '../site/js/glass.js';
+import { REVEAL_MS } from '../site/js/photo-field.js';
 import { LENS_CLASS, LENS_COVERED_MS, LENS_END_MS, FIELD_SIZE, FIELD_HALF_PX, FIELD_RANGE_PX, curve, lensAt, distanceField, coverCrop } from '../site/js/lens.js';
 import { fakeGL, fake2D } from './fake-gl.mjs';
 
@@ -207,6 +208,7 @@ const ready = async (opts) => {
   const p = fakePage(opts);
   const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
   await settle();
+  p.advance(REVEAL_MS); // the photos have faded in, so the heart arrives
   p.endFrames();
   return { p, r };
 };
@@ -249,6 +251,7 @@ test('pressing at rest, mid-arrival or mid-idle beat plays the entrance from the
       p.win.getComputedStyle = (el) => (el === p.heart ? { transform: css } : {});
       const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
       await settle();
+      p.advance(REVEAL_MS); // the heart arrives
       let size = 1;
       if (when !== 'arrival') p.endFrames();
       if (when === 'idle') p.advance(IDLE_MS);
@@ -592,11 +595,14 @@ const arrival = async (opts, now = 0) => {
   const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
   assert.equal(p.heart.classList.contains(ARRIVED_CLASS), false, 'not before the photos are placed');
   await settle();
+  // with reduced motion there is no fade to wait for
+  assert.equal(p.heart.classList.contains(ARRIVED_CLASS), !!opts?.reduce, 'not while the photos fade in');
+  p.advance(REVEAL_MS);
   assert.equal(p.heart.classList.contains(ARRIVED_CLASS), true);
   return { p, r, has: (c) => p.heart.classList.contains(c) };
 };
 
-test('the heart ripples once the photos are placed, and can be pressed mid-ripple', async () => {
+test('the heart ripples once the photos have faded in, and can be pressed mid-ripple', async () => {
   const { p, r, has } = await arrival({ glass: true });
   assert.equal(has(RIPPLE_CLASS), true);
   assert.equal(has(BOUNCE_CLASS), false);
@@ -715,4 +721,54 @@ test('the CSS soft beat is as long as the idle ripple, and off with reduced moti
   const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
   assert.match(css, new RegExp(`\\.${SOFT_BEAT_CLASS}\\{animation:heart-soft-beat ${IDLE_RIPPLE.ms / 1000}s`));
   assert.match(css.slice(css.lastIndexOf('prefers-reduced-motion: reduce', css.indexOf('responsive sizing'))), new RegExp(SOFT_BEAT_CLASS));
+});
+
+test('a mouse over the heart swells it and gives one beat, never on top of one still playing', async () => {
+  const { p, has, beats } = await waiting();
+  const over = (pointerType = 'mouse') => p.button.dispatch('pointerenter', { pointerType });
+  over('touch');
+  assert.equal(has(HOVER_CLASS), false);
+  over();
+  assert.equal(has(HOVER_CLASS), true);
+  assert.equal(beats(), 0, 'still arriving');
+  p.button.dispatch('pointerleave');
+  assert.equal(has(HOVER_CLASS), false);
+  p.advance(RIPPLE_MS);
+  const before = beats();
+  over();
+  assert.equal(beats(), before + 1);
+  over();
+  assert.equal(beats(), before + 1, 'the beat is still playing');
+});
+
+test('reduced motion has no swell', async () => {
+  const { p, has } = await arrival({ reduce: true });
+  p.button.dispatch('pointerenter', { pointerType: 'mouse' });
+  assert.equal(has(HOVER_CLASS), false);
+});
+
+test('pressing a swollen heart starts the entrance from its size, with no jump', async () => {
+  for (const opts of [{ glass: true }, {}]) {
+    const { p, has } = await arrival(opts);
+    p.endFrames();
+    p.win.getComputedStyle = (el) => (el === p.heart ? { transform: 'none', scale: '1.08' } : {});
+    p.button.dispatch('pointerenter', { pointerType: 'mouse' });
+    p.button.dispatch('click');
+    assert.equal(has(HOVER_CLASS), false);
+    assert.equal(p.heart.style.transition, 'none');
+    assert.ok(Math.abs(scaleOf(p.heart) - 1.08) < 1e-3, `${scaleOf(p.heart)}`);
+  }
+});
+
+test('hovering restarts the idle wait: there is only ever one heartbeat timer', async () => {
+  const { p, beats } = await waiting();
+  for (let i = 0; i < 3; i++) {
+    p.advance(RIPPLE_MS);
+    p.button.dispatch('pointerenter', { pointerType: 'mouse' });
+    p.button.dispatch('pointerleave');
+    assert.equal(p.timers.filter((t) => t.ms === IDLE_MS).length, 1, `after hover ${i + 1}`);
+  }
+  const before = beats();
+  p.advance(IDLE_MS * 4);
+  assert.equal(beats(), before + 4);
 });

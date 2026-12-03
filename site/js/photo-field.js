@@ -64,6 +64,9 @@ const KEY_STEP = 0.5;
 const WRAP_PAD = 0.5;
 // Shape assumed for a photo whose size can't be read.
 const DEFAULT_ASPECT = 1.25; // height / width
+// The wall fades in once all its photos are ready; matches .photo-field-layer in base.css.
+export const REVEAL_MS = 800;
+export const SHOWN_CLASS = 'shown'; // on the layer: fade it in
 
 /** Small seeded random number generator (returns 0 ≤ n < 1). */
 export function mulberry32(seed) {
@@ -314,12 +317,14 @@ function whenNear(section, win) {
  * `onRender`, if given, is called each time the photos are placed, with where each
  * photo copy now is: [{ img, x, y, w, h, z }] (centre, width and height in px of the
  * section, and stacking layer; higher is on top). The Enter button's glass uses it.
- * @param {{ photos?: string[]|null, layout?: object|null, section?: HTMLElement|null, win?: Window, panWheel?: boolean, label?: string, onRender?: (photos: object[]) => void }} options
+ * The photos stay invisible until every copy is decoded, then fade in together;
+ * `onShown`, if given, is called once that fade has finished.
+ * @param {{ photos?: string[]|null, layout?: object|null, section?: HTMLElement|null, win?: Window, panWheel?: boolean, label?: string, onRender?: (photos: object[]) => void, onShown?: () => void }} options
  * @returns {{ active: boolean, ready: Promise<void>, offset: () => {x:number, y:number}, destroy: () => void }}
  */
 export function initPhotoField({
   photos, layout: hand = null, section = globalThis.document?.getElementById('photo-field'), win = globalThis.window,
-  panWheel = false, label = 'Photos. Drag, or use the arrow keys, to move around.', onRender = null,
+  panWheel = false, label = 'Photos. Drag, or use the arrow keys, to move around.', onRender = null, onShown = null,
 } = {}) {
   const inactive = { active: false, ready: Promise.resolve(), offset: () => ({ x: 0, y: 0 }), destroy() {} };
   const byHand = handLayoutPhotos(hand).length > 0;
@@ -338,6 +343,7 @@ export function initPhotoField({
   let copies = { x: 0, y: 0 };
   let instances = []; // { img, item, cx, cy }
   let destroyed = false;
+  let shownTimer = null;
 
   const layer = doc.createElement('div');
   layer.className = 'photo-field-layer';
@@ -525,11 +531,23 @@ export function initPhotoField({
       }
       shown = layout.items.map(() => ({ x: target.x, y: target.y }));
       measure();
+      // wait for the copies on screen, so they don't appear one by one (a failed decode doesn't hold up the rest)
+      return Promise.allSettled(instances.map(({ img }) => img.decode?.())).then(reveal);
     });
+
+  function reveal() {
+    if (destroyed) return;
+    void layer.offsetWidth; // makes sure the invisible state is applied, so the fade runs
+    layer.classList.add(SHOWN_CLASS);
+    if (!onShown) return;
+    if (reduced) onShown();
+    else shownTimer = win.setTimeout(onShown, REVEAL_MS);
+  }
 
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    if (shownTimer !== null) win.clearTimeout(shownTimer);
     if (raf) win.cancelAnimationFrame(raf);
     raf = 0;
     section.removeEventListener('pointerdown', onPointerDown);

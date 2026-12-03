@@ -1,9 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mulberry32, layoutField, blockSlots, BLOCK, photoUnit, copiesNeeded, wrap, instancePosition, tilePosition,
-  releaseVelocity2D, keyStep, catchUp, initPhotoField, U_MIN, U_MAX,
-} from '../site/js/photo-field.js';
+  releaseVelocity2D, keyStep, catchUp, initPhotoField, U_MIN, U_MAX, REVEAL_MS, SHOWN_CLASS } from '../site/js/photo-field.js';
 
 // The placeholder shapes, made to match the block's slots: tall 2:3, portrait ~5:6, landscape ~5:4.
 const SHAPES = 'TPLTPPTTPLPTPLTPPTTP'.split('').map((c) => ({ T: 1.5, P: 774 / 640, L: 648 / 800 })[c]);
@@ -530,4 +530,33 @@ test('onRender reports where each photo copy is drawn, matching its transform, a
   const r2 = initPhotoField({ photos: PHOTOS, section: plain.section, win: plain.win });
   await r2.ready;
   assert.ok(plain.photos().length >= 20);
+});
+
+test('the wall stays hidden until every copy on screen is decoded, then fades in and reports it once', async () => {
+  const page = fakePage();
+  const waiting = [];
+  const make = page.section.ownerDocument.createElement;
+  page.section.ownerDocument.createElement = (tag) => {
+    const el = make(tag);
+    if (tag === 'img') el.decode = () => new Promise((resolve, reject) => waiting.push({ resolve, reject }));
+    return el;
+  };
+  const timers = [];
+  page.win.setTimeout = (fn, ms) => timers.push({ fn, ms });
+  let calls = 0;
+  const r = initPhotoField({ photos: PHOTOS, section: page.section, win: page.win, onShown: () => { calls += 1; } });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const layer = page.section.children[0];
+  assert.ok(waiting.length > 0);
+  assert.equal(layer.classList.contains(SHOWN_CLASS), false);
+  waiting[0].reject(new Error('broken')); // one failure doesn't hold up the others
+  waiting.slice(1).forEach((w) => w.resolve());
+  await r.ready;
+  assert.equal(layer.classList.contains(SHOWN_CLASS), true);
+  assert.equal(calls, 0, 'not until the fade has finished');
+  assert.deepEqual(timers.map((t) => t.ms), [REVEAL_MS]);
+  timers[0].fn();
+  assert.equal(calls, 1);
+  const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
+  assert.ok(css.includes(`transition:opacity ${REVEAL_MS / 1000}s ease`.replace('0.', '.')));
 });

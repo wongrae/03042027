@@ -51,6 +51,8 @@ export const BOUNCE_CLASS = 'bounce'; // a simple CSS bounce, where the glass ca
 export const SOFT_BEAT_CLASS = 'soft-beat'; // the same for the idle heartbeat
 // While the intro is up, the heart beats softly this often (from the start of one beat to the next).
 export const IDLE_MS = 3000;
+// A mouse over the heart swells it (base.css) and gives one beat.
+export const HOVER_CLASS = 'hover'; // on the button's wrapper
 export const OPEN_CLASS = 'intro-open';
 export const LEAVING_CLASS = 'intro-leaving';
 
@@ -208,14 +210,16 @@ export function initIntro({
     if (idleTimer !== null) win.clearTimeout(idleTimer);
     idleTimer = null;
   };
+  let calmAt = 0; // when the latest arrival or beat is over
   const scheduleIdle = () => {
     stopIdle();
     if (!arrived || leaving || doc.hidden || prefersReducedMotion(win)) return;
     idleTimer = win.setTimeout(idleBeat, IDLE_MS);
   };
   function idleBeat() {
-    idleTimer = null;
+    stopIdle(); // a hover calls this early: the beat it was waiting for must not also happen
     if (leaving || doc.hidden || prefersReducedMotion(win)) return;
+    calmAt = now() + IDLE_RIPPLE.ms;
     heart.classList.remove(BOUNCE_CLASS, SOFT_BEAT_CLASS);
     if (!glass?.ripple(IDLE_RIPPLE)) {
       void heart.offsetWidth; // lets the CSS animation play again
@@ -224,26 +228,42 @@ export function initIntro({
     scheduleIdle();
   }
 
-  // The heart arrives once, when the photos are first placed: it pops up and ripples (or
+  // The heart arrives once, when the photos have faded in: it pops up and ripples (or
   // just bounces without the glass). If that takes too long, CSS has already shown it.
   const arrive = () => {
     if (arrived || leaving || !heart) return;
     arrived = true;
     const late = now() >= ARRIVE_LIMIT_MS;
     heart.classList.add(ARRIVED_CLASS);
+    calmAt = now() + RIPPLE_MS;
     if (!late && !prefersReducedMotion(win) && !glass?.ripple()) heart.classList.add(BOUNCE_CLASS);
     scheduleIdle();
     if (!prefersReducedMotion(win) && button?.classList.contains(GLASS_CLASS)) {
       prepareTimer = win.setTimeout(prepareLens, PREPARE_MS);
     }
   };
+  // Touch has no hovering, so only a mouse counts. The beat also restarts the idle wait.
+  const hoverIn = (e) => {
+    if (e.pointerType !== 'mouse' || leaving || !heart || prefersReducedMotion(win)) return;
+    heart.classList.add(HOVER_CLASS);
+    if (arrived && now() >= calmAt) idleBeat(); // never on top of a beat still playing
+  };
+  const hoverOut = () => heart?.classList.remove(HOVER_CLASS);
+  /** Hands the swell over to the entrance: returns its size now and takes it off at once. */
+  const dropHover = () => {
+    if (!heart?.classList.contains(HOVER_CLASS)) return 1;
+    const swell = parseFloat(win.getComputedStyle?.(heart)?.scale) || 1;
+    heart.style.transition = 'none';
+    hoverOut();
+    return swell;
+  };
   const field = initPhotoField({
     photos, layout, win, panWheel: true, section,
     label: 'Photos. Drag, scroll, or use the arrow keys, to move around.',
     onRender: (drawn) => {
       if (!opening) glass?.update(drawn); // once the page starts to show, the button is only fading
-      arrive();
     },
+    onShown: arrive,
   });
   if (!field.active) {
     // No photos configured: show the home page rather than an empty screen.
@@ -345,6 +365,8 @@ export function initIntro({
     if (prepareTimer !== null) win.clearTimeout(prepareTimer);
     doc.removeEventListener?.('visibilitychange', scheduleIdle);
     button?.removeEventListener('click', enter);
+    button?.removeEventListener('pointerenter', hoverIn);
+    button?.removeEventListener('pointerleave', hoverOut);
     if (prefersReducedMotion(win)) {
       unlockToTop();
       finish();
@@ -359,6 +381,7 @@ export function initIntro({
       heart.classList.remove(BOUNCE_CLASS, SOFT_BEAT_CLASS);
       heart.classList.add(ARRIVED_CLASS);
     }
+    from.scale *= dropHover();
     const way = chooseEntrance();
     const size = entranceSize(way.end);
     let draw = null; // the flat window
@@ -431,6 +454,8 @@ export function initIntro({
     win.requestAnimationFrame(step);
   }
   button?.addEventListener('click', enter);
+  button?.addEventListener('pointerenter', hoverIn);
+  button?.addEventListener('pointerleave', hoverOut);
 
   return { active: true, entered, enter };
 }
