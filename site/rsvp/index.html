@@ -91,10 +91,25 @@
         </div>
 
         <div style="margin-bottom:28px;">
-          <label class="field-label" for="dietary">Dietary restrictions / meal preference</label>
-          <input class="field" id="dietary" type="text" maxlength="300" placeholder="e.g. vegetarian, no pork, nut allergy">
-          <p class="field-error" id="dietary-error" hidden></p>
+          <label class="field-label" for="chineseName">Full Chinese name of main guest <span style="opacity:.6;">(optional)</span></label>
+          <input class="field" id="chineseName" type="text" lang="zh" maxlength="20" autocomplete="off" placeholder="e.g. 陈大文">
+          <p class="field-error" id="chineseName-error" hidden></p>
         </div>
+
+        <fieldset style="border:0; padding:0; margin:0 0 28px;">
+          <legend class="field-label" style="padding:0;">Dietary restrictions <span style="opacity:.6;">(tick any that apply)</span></legend>
+          <div role="group" aria-label="Dietary restrictions" style="display:flex; gap:10px;" id="dietary-group">
+            <button type="button" class="pill-choice" role="checkbox" aria-checked="false" data-value="vegetarian" style="flex:1;">Vegetarian</button>
+            <button type="button" class="pill-choice" role="checkbox" aria-checked="false" data-value="halal" style="flex:1;">Halal</button>
+            <button type="button" class="pill-choice" role="checkbox" aria-checked="false" data-value="other" aria-controls="other-dietary-wrap" style="flex:1;">Others</button>
+          </div>
+          <p class="field-error" id="vegetarian-error" hidden></p>
+          <p class="field-error" id="halal-error" hidden></p>
+          <div id="other-dietary-wrap" style="margin-top:12px;" hidden>
+            <input class="field" id="otherDietary" aria-label="Other dietary restrictions" type="text" maxlength="300" placeholder="Please specify, e.g. no beef, nut allergy">
+            <p class="field-error" id="otherDietary-error" hidden></p>
+          </div>
+        </fieldset>
 
         <fieldset style="border:0; padding:0; margin:0 0 28px;">
           <legend class="field-label" style="padding:0;">Will you need parking?</legend>
@@ -104,12 +119,6 @@
           </div>
           <p class="field-error" id="parking-error" hidden></p>
         </fieldset>
-      </div>
-
-      <div style="margin-bottom:6px;">
-        <label class="field-label" for="wishes">Well wishes <span style="opacity:.6;">(optional)</span></label>
-        <textarea class="field" id="wishes" maxlength="1000" placeholder="Leave a note for Rae &amp; Rayven"></textarea>
-        <p class="field-error" id="wishes-error" hidden></p>
       </div>
 
       <p class="field-error" id="form-error" role="alert" hidden style="margin:18px 0 0;"></p>

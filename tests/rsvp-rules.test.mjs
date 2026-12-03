@@ -1,13 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateResponse, MAX_DIETARY, MAX_WISHES } from '../site/js/rsvp-rules.js';
+import { validateResponse, MAX_DIETARY, MAX_CHINESE_NAME } from '../site/js/rsvp-rules.js';
 
-const attending = { attending: true, partySize: 2, dietary: 'vegetarian', parking: true, wishes: 'Congrats!' };
+const attending = {
+  attending: true,
+  partySize: 2,
+  chineseName: '陈大文',
+  vegetarian: true,
+  halal: false,
+  otherDietary: 'no nuts',
+  parking: true,
+};
+
+const DECLINED = {
+  attending: false,
+  partySize: null,
+  chineseName: '',
+  vegetarian: false,
+  halal: false,
+  otherDietary: '',
+  parking: null,
+};
 
 test('a complete attending response is valid and normalised', () => {
   const r = validateResponse(attending, 4);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.value, { attending: true, partySize: 2, dietary: 'vegetarian', parking: true, wishes: 'Congrats!' });
+  assert.deepEqual(r.value, attending);
 });
 
 test('attendance must be chosen', () => {
@@ -38,25 +56,101 @@ test('party size is capped by the invitation seats', () => {
   assert.equal(validateResponse({ ...attending, partySize: 1 }, undefined).ok, true); // unknown seats → 1
 });
 
-test('declining clears party size, dietary and parking but keeps well wishes', () => {
-  const r = validateResponse({ attending: false, partySize: 3, dietary: 'nuts', parking: true, wishes: ' Sorry! ' }, 4);
+test('declining clears every attending-only field', () => {
+  const r = validateResponse(
+    { attending: false, partySize: 3, chineseName: '陈大文', vegetarian: true, halal: true, otherDietary: 'nuts', otherDietaryChecked: true, parking: true },
+    4,
+  );
   assert.equal(r.ok, true);
-  assert.deepEqual(r.value, { attending: false, partySize: null, dietary: '', parking: null, wishes: 'Sorry!' });
+  assert.deepEqual(r.value, DECLINED);
 });
 
-test('declining needs no party size', () => {
-  assert.equal(validateResponse({ attending: false }, 2).ok, true);
+test('declining needs nothing else, and ignores invalid attending-only fields', () => {
+  assert.deepEqual(validateResponse({ attending: false }, 2).value, DECLINED);
+  assert.equal(validateResponse({ attending: false, chineseName: 'Tan', vegetarian: 'yes' }, 2).ok, true);
 });
 
-test('dietary and wishes are optional and trimmed', () => {
-  const r = validateResponse({ attending: true, partySize: 1, parking: false, dietary: '  no pork ', wishes: '  hi  ' }, 2);
+test('Chinese name accepts simplified and traditional characters, trimmed', () => {
+  for (const name of ['陈大文', '陳大文', '欧阳娜娜', '林', '  李小龙  ']) {
+    const r = validateResponse({ ...attending, chineseName: name }, 4);
+    assert.equal(r.ok, true, `${name} should be valid`);
+    assert.equal(r.value.chineseName, name.trim());
+  }
+});
+
+test('Chinese name is optional', () => {
+  for (const blank of ['', '   ', undefined, null]) {
+    const r = validateResponse({ ...attending, chineseName: blank }, 4);
+    assert.equal(r.ok, true);
+    assert.equal(r.value.chineseName, '');
+  }
+});
+
+test('Chinese name rejects anything but Chinese characters', () => {
+  for (const bad of ['Tan', 'Tan Da Wen', '陈 Da Wen', '陈1', '陈 大文', '陈·大文', '陈大文!', 'ちん', '김']) {
+    const r = validateResponse({ ...attending, chineseName: bad }, 4);
+    assert.equal(r.ok, false, `${bad} should be invalid`);
+    assert.equal(r.fields.chineseName, 'Please use Chinese characters only.');
+  }
+});
+
+test('Chinese name is limited in length', () => {
+  assert.equal(validateResponse({ ...attending, chineseName: '陈'.repeat(MAX_CHINESE_NAME) }, 4).ok, true);
+  assert.ok(validateResponse({ ...attending, chineseName: '陈'.repeat(MAX_CHINESE_NAME + 1) }, 4).fields.chineseName);
+});
+
+test('several dietary boxes can be ticked together', () => {
+  const r = validateResponse({ ...attending, vegetarian: true, halal: true, otherDietary: 'no beef', otherDietaryChecked: true }, 4);
   assert.equal(r.ok, true);
-  assert.equal(r.value.dietary, 'no pork');
-  assert.equal(r.value.wishes, 'hi');
-  const blank = validateResponse({ attending: true, partySize: 1, parking: null }, 2);
-  assert.equal(blank.ok, true);
-  assert.equal(blank.value.dietary, '');
-  assert.equal(blank.value.wishes, '');
+  assert.equal(r.value.vegetarian, true);
+  assert.equal(r.value.halal, true);
+  assert.equal(r.value.otherDietary, 'no beef');
+});
+
+test('no dietary boxes ticked means no restrictions', () => {
+  const r = validateResponse({ attending: true, partySize: 1 }, 2);
+  assert.equal(r.ok, true);
+  assert.equal(r.value.vegetarian, false); // missing booleans count as unticked
+  assert.equal(r.value.halal, false);
+  assert.equal(r.value.otherDietary, '');
+});
+
+test('vegetarian and halal must be booleans when given', () => {
+  for (const bad of ['yes', 1, null, 'true']) {
+    assert.ok(validateResponse({ ...attending, vegetarian: bad }, 4).fields.vegetarian, `vegetarian ${String(bad)}`);
+    assert.ok(validateResponse({ ...attending, halal: bad }, 4).fields.halal, `halal ${String(bad)}`);
+  }
+});
+
+test('Others ticked needs its text', () => {
+  for (const blank of ['', '   ', undefined]) {
+    const r = validateResponse({ ...attending, otherDietary: blank, otherDietaryChecked: true }, 4);
+    assert.equal(r.ok, false);
+    assert.equal(r.fields.otherDietary, 'Please tell us about the other dietary restriction.');
+  }
+});
+
+test('Others unticked discards its text', () => {
+  const r = validateResponse({ ...attending, otherDietary: 'no nuts', otherDietaryChecked: false }, 4);
+  assert.equal(r.ok, true);
+  assert.equal(r.value.otherDietary, '');
+});
+
+test('without the page flag (backend), Others text is kept as given, trimmed', () => {
+  assert.equal(validateResponse({ ...attending, otherDietary: '  no pork ' }, 4).value.otherDietary, 'no pork');
+  assert.equal(validateResponse({ ...attending, otherDietary: '' }, 4).ok, true);
+});
+
+test('over-long Others text is rejected, not silently cut', () => {
+  assert.ok(validateResponse({ ...attending, otherDietary: 'x'.repeat(MAX_DIETARY + 1) }, 4).fields.otherDietary);
+  assert.equal(validateResponse({ ...attending, otherDietary: 'x'.repeat(MAX_DIETARY) }, 4).ok, true);
+});
+
+test('old fields (dietary, wishes) are ignored', () => {
+  const r = validateResponse({ ...attending, dietary: 'x'.repeat(5000), wishes: 'x'.repeat(5000) }, 4);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value, attending);
+  assert.equal(validateResponse({ attending: false, wishes: 'Sorry!' }, 2).value.wishes, undefined);
 });
 
 test('parking is yes/no/unanswered, nothing else', () => {
@@ -66,13 +160,7 @@ test('parking is yes/no/unanswered, nothing else', () => {
   assert.ok(validateResponse({ ...attending, parking: 'yes' }, 4).fields.parking);
 });
 
-test('over-long text is rejected, not silently cut', () => {
-  assert.ok(validateResponse({ ...attending, dietary: 'x'.repeat(MAX_DIETARY + 1) }, 4).fields.dietary);
-  assert.ok(validateResponse({ ...attending, wishes: 'x'.repeat(MAX_WISHES + 1) }, 4).fields.wishes);
-  assert.equal(validateResponse({ ...attending, dietary: 'x'.repeat(MAX_DIETARY) }, 4).ok, true);
-});
-
 test('several problems are all reported together', () => {
-  const r = validateResponse({ attending: true, partySize: 99, parking: 'maybe' }, 2);
-  assert.deepEqual(Object.keys(r.fields).sort(), ['parking', 'partySize']);
+  const r = validateResponse({ attending: true, partySize: 99, parking: 'maybe', chineseName: 'Tan', otherDietaryChecked: true }, 2);
+  assert.deepEqual(Object.keys(r.fields).sort(), ['chineseName', 'otherDietary', 'parking', 'partySize']);
 });

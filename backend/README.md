@@ -23,9 +23,11 @@ You and Rayven edit the Sheet like any spreadsheet. Changes show up on the live 
 | `Code` | auto | Hidden device code, created when the guest first verifies. Don't edit. |
 | `Attending` | auto | `Attending` / `Declined` once they reply |
 | `Party size` | auto | |
-| `Dietary` | auto | |
+| `Chinese name` | auto | Main guest's full Chinese name, if they gave one (Chinese characters only) |
+| `Vegetarian` | auto | `Yes` if ticked, blank otherwise. Count with `=COUNTIF(<column>, "Yes")` |
+| `Halal` | auto | `Yes` if ticked, blank otherwise |
+| `Other dietary` | auto | What the guest wrote after ticking **Others** |
 | `Parking` | auto | `Yes` / `No` |
-| `Well wishes` | auto | |
 | `Updated at` | auto | Singapore time of their latest save |
 | `Notes` | ✅ (optional) | Your own notes. Ignored by the site. |
 
@@ -64,6 +66,9 @@ Until this property is set, every request returns a `config` error.
 
 ### Changing the script later
 Use **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. This keeps the **same URL**. If you choose "New deployment" instead you get a *different* URL and the site would need updating.
+
+### Changing the columns
+If a new version of `Code.gs` expects new column headers, **add the headers to the `Guests` tab first, then deploy the script.** If the script can't find a header from the table above, every RSVP request fails until it's added. Columns the script no longer uses (for example the old `Dietary` and `Well wishes`) are simply ignored, so you can delete them whenever you like. Keep them until the new version is checked, though: rolling back to the old script needs them.
 
 ## 5. The "Wedding" menu
 
@@ -118,7 +123,9 @@ Error values: `not_found` (no/ambiguous match or unknown code), `closed` (past t
 | rsvp-flow: Access revoked | clearing a code revokes every device that held it |
 | rsvp-flow: New RSVP | submitting a new RSVP records it on the same row |
 | rsvp-flow: Guest edits their response (no second record) | editing overwrites the same record and creates no second one |
-| rsvp-flow: Declining guest | declining clears party size, dietary and parking but keeps well wishes |
+| rsvp-flow: Declining guest | declining clears party size, Chinese name, dietary and parking |
+| guest-list: Dietary choices in separate columns | submitting a new RSVP records it on the same row · editing overwrites the same record |
+| guest-list: Sheet missing a response column | an old sheet without the new response columns fails every request and changes nothing |
 | rsvp-flow: Invalid input | invalid responses are rejected with field messages and write nothing · party size is limited by the row seats |
 | rsvp-flow: Late write attempt | after the deadline the backend rejects verify and save · the deadline is judged by the backend clock · one millisecond before the deadline is still open |
 | Formula injection (design) | guest text starting with a formula character is stored as literal text |
@@ -136,5 +143,5 @@ Run `npm test` after any change to `Code.gs`.
 | Cross-origin GET and `text/plain` POST work from the local site | | |
 | A failed `verify` changes nothing in the Sheet | | |
 | A save updates that row only; row count unchanged | | |
-| A second save overwrites; `=1+1` in well wishes shows as text | | |
+| A second save overwrites; `=1+1` in Other dietary shows as text | | |
 | With `RSVP_DEADLINE` set in the past, a save returns `closed` and the row is unchanged | | |

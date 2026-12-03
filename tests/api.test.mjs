@@ -26,7 +26,7 @@ test('verify POSTs the surname and digits as simple text/plain JSON', async () =
 
 test('save POSTs the code and response', async () => {
   const { calls, fetchFn } = recorder({ ok: true });
-  const response = { attending: true, partySize: 2, dietary: '', parking: null, wishes: '' };
+  const response = { attending: true, partySize: 2, chineseName: '陈大文', vegetarian: true, halal: false, otherDietary: '', parking: null };
   await createApi({ apiUrl: URL_, fetchFn }).save('abcdefghijkl', response);
   assert.deepEqual(JSON.parse(calls[0].init.body), { action: 'save', k: 'abcdefghijkl', response });
 });

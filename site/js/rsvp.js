@@ -15,7 +15,7 @@ const STATES = ['loading', 'verify', 'notfound', 'error', 'form', 'submitted', '
 let api;
 let guest = null; // { k, name, seats, response } once verified
 let mode = 'new'; // 'new' | 'edit'
-const choice = { attending: null, parking: null, party: 1 };
+const choice = { attending: null, parking: null, party: 1, vegetarian: false, halal: false, other: false };
 
 // ---------------------------------------------------------------- helpers
 
@@ -172,12 +172,20 @@ document.querySelectorAll('[data-not-you]').forEach((b) => b.addEventListener('c
 
 // ---------------------------------------------------------------- the RSVP form
 
-const FIELD_INPUTS = { dietary: 'dietary', wishes: 'wishes' };
+const FIELD_INPUTS = { chineseName: 'chineseName', otherDietary: 'otherDietary' };
 
 function clearFormErrors() {
-  for (const f of ['attending', 'partySize', 'dietary', 'parking', 'wishes', 'form']) showError(`${f}-error`, '');
-  $('dietary').classList.remove('invalid');
-  $('wishes').classList.remove('invalid');
+  for (const f of ['attending', 'partySize', 'chineseName', 'vegetarian', 'halal', 'otherDietary', 'parking', 'form']) showError(`${f}-error`, '');
+  $('chineseName').classList.remove('invalid');
+  $('otherDietary').classList.remove('invalid');
+}
+
+/** Show the dietary checkbox pills, and the Others text box when Others is ticked. */
+function updateDietary() {
+  $('dietary-group')
+    .querySelectorAll('[role="checkbox"]')
+    .forEach((b) => b.setAttribute('aria-checked', String(choice[b.dataset.value])));
+  $('other-dietary-wrap').hidden = !choice.other;
 }
 
 function updateAttending() {
@@ -200,10 +208,14 @@ function resetForm() {
   choice.attending = null;
   choice.parking = null;
   choice.party = 1;
-  $('dietary').value = '';
-  $('wishes').value = '';
+  choice.vegetarian = false;
+  choice.halal = false;
+  choice.other = false;
+  $('chineseName').value = '';
+  $('otherDietary').value = '';
   clearFormErrors();
   updateAttending();
+  updateDietary();
   setRadio('parking-group', '');
 }
 
@@ -214,9 +226,13 @@ function showForm(response) {
     choice.attending = response.attending;
     choice.parking = response.parking;
     choice.party = response.partySize ?? 1;
-    $('dietary').value = response.dietary || '';
-    $('wishes').value = response.wishes || '';
+    choice.vegetarian = response.vegetarian === true;
+    choice.halal = response.halal === true;
+    choice.other = Boolean(response.otherDietary);
+    $('chineseName').value = response.chineseName || '';
+    $('otherDietary').value = response.otherDietary || '';
     updateAttending();
+    updateDietary();
     setRadio('parking-group', response.parking === null ? '' : response.parking ? 'yes' : 'no');
   }
   updateParty();
@@ -239,6 +255,20 @@ $('parking-group').addEventListener('click', (e) => {
   const value = b.dataset.value === 'yes';
   choice.parking = choice.parking === value ? null : value; // tap again to clear (it's optional)
   setRadio('parking-group', choice.parking === null ? '' : choice.parking ? 'yes' : 'no');
+});
+
+$('dietary-group').addEventListener('click', (e) => {
+  const b = e.target.closest('[role="checkbox"]');
+  if (!b) return;
+  const key = b.dataset.value;
+  choice[key] = !choice[key];
+  showError(`${key === 'other' ? 'otherDietary' : key}-error`, '');
+  if (key === 'other') {
+    $('otherDietary').classList.remove('invalid');
+    if (!choice.other) $('otherDietary').value = ''; // unticking Others discards its text
+  }
+  updateDietary();
+  if (key === 'other' && choice.other) $('otherDietary').focus();
 });
 
 $('party-minus').addEventListener('click', () => {
@@ -273,9 +303,12 @@ $('rsvp-form').addEventListener('submit', async (e) => {
     {
       attending,
       partySize: attending ? choice.party : undefined,
-      dietary: $('dietary').value,
+      chineseName: $('chineseName').value,
+      vegetarian: choice.vegetarian,
+      halal: choice.halal,
+      otherDietary: $('otherDietary').value,
+      otherDietaryChecked: choice.other,
       parking: choice.parking,
-      wishes: $('wishes').value,
     },
     guest.seats,
   );
@@ -330,15 +363,24 @@ function summaryRow(label, value, last) {
   return row;
 }
 
+/** "Vegetarian, Halal, Other: no nuts", or "None". */
+function dietarySummary(r) {
+  const parts = [];
+  if (r.vegetarian) parts.push('Vegetarian');
+  if (r.halal) parts.push('Halal');
+  if (r.otherDietary) parts.push(`Other: ${r.otherDietary}`);
+  return parts.length ? parts.join(', ') : 'None';
+}
+
 function showSummary() {
   const r = guest.response;
   const rows = [['Attending', r.attending ? 'Joyfully attending' : 'Regretfully declining']];
   if (r.attending) {
     rows.push(['Party size', `${r.partySize} ${r.partySize === 1 ? 'guest' : 'guests'}`]);
-    rows.push(['Meal', r.dietary || '—']);
+    rows.push(['Chinese name', r.chineseName || '—']);
+    rows.push(['Dietary', dietarySummary(r)]);
     rows.push(['Parking', r.parking === null ? '—' : r.parking ? 'Yes' : 'No']);
   }
-  if (r.wishes) rows.push(['Well wishes', r.wishes]);
 
   $('summary').replaceChildren(...rows.map(([l, v], i) => summaryRow(l, v, i === rows.length - 1)));
   $('submitted-message').textContent = r.attending

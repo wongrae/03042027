@@ -8,7 +8,8 @@ import { normaliseSurname, last4, isValidLast4, guestKey, findMatches } from '..
 import { validateResponse } from '../site/js/rsvp-rules.js';
 import { HEADER, guest, makeEnv, DEFAULT_GUESTS, BEFORE_DEADLINE, DEADLINE } from '../scripts/fake-google.mjs';
 
-const ATTENDING = { attending: true, partySize: 2, dietary: 'vegetarian', parking: true, wishes: 'Congrats!' };
+const ATTENDING = { attending: true, partySize: 2, chineseName: '陈大文', vegetarian: true, halal: false, otherDietary: 'no nuts', parking: true };
+const DECLINED = { attending: false, partySize: null, chineseName: '', vegetarian: false, halal: false, otherDietary: '', parking: null };
 
 // ---------------------------------------------------------------- guest-list: matching & privacy
 
@@ -159,9 +160,11 @@ test('submitting a new RSVP records it on the same row, with a timestamp, and ad
   assert.equal(env.dataRows().length, rowsBefore);
   assert.equal(env.cell(0, 'Attending'), 'Attending');
   assert.equal(env.cell(0, 'Party size'), 2);
-  assert.equal(env.cell(0, 'Dietary'), 'vegetarian');
+  assert.equal(env.cell(0, 'Chinese name'), '陈大文');
+  assert.equal(env.cell(0, 'Vegetarian'), 'Yes');
+  assert.equal(env.cell(0, 'Halal'), ''); // unticked is blank, so COUNTIF("Yes") just works
+  assert.equal(env.cell(0, 'Other dietary'), 'no nuts');
   assert.equal(env.cell(0, 'Parking'), 'Yes');
-  assert.equal(env.cell(0, 'Well wishes'), 'Congrats!');
   assert.equal(env.cell(0, 'Updated at'), '2027-02-01 12:00:00'); // Singapore time
   // the other invitations are untouched
   assert.equal(env.cell(1, 'Attending'), '');
@@ -182,27 +185,28 @@ test('editing overwrites the same record and creates no second one', () => {
   env.save(k, ATTENDING);
   env.now += 3600_000;
   const rowsBefore = env.dataRows().length;
-  const edited = env.save(k, { ...ATTENDING, partySize: 3, dietary: 'no nuts', parking: false, wishes: 'See you!' });
+  const edited = env.save(k, { ...ATTENDING, partySize: 3, chineseName: '陳大文', vegetarian: false, halal: true, otherDietary: '', parking: false });
   assert.equal(edited.ok, true);
   assert.equal(env.dataRows().length, rowsBefore);
   assert.equal(env.cell(0, 'Party size'), 3);
-  assert.equal(env.cell(0, 'Dietary'), 'no nuts');
+  assert.equal(env.cell(0, 'Chinese name'), '陳大文');
+  assert.equal(env.cell(0, 'Vegetarian'), '');
+  assert.equal(env.cell(0, 'Halal'), 'Yes');
+  assert.equal(env.cell(0, 'Other dietary'), '');
   assert.equal(env.cell(0, 'Parking'), 'No');
-  assert.equal(env.cell(0, 'Well wishes'), 'See you!');
   assert.equal(env.cell(0, 'Updated at'), '2027-02-01 13:00:00');
 });
 
-test('declining clears party size, dietary and parking but keeps well wishes', () => {
+test('declining clears party size, Chinese name, dietary and parking', () => {
   const env = makeEnv();
   const { k } = env.verify('Tan', '4567');
-  env.save(k, ATTENDING);
-  const r = env.save(k, { attending: false, partySize: 4, dietary: 'x', parking: true, wishes: 'Sorry!' });
-  assert.deepEqual(r.response, { attending: false, partySize: null, dietary: '', parking: null, wishes: 'Sorry!' });
+  env.save(k, { ...ATTENDING, halal: true });
+  const r = env.save(k, { ...ATTENDING, attending: false, halal: true, wishes: 'Sorry!' });
+  assert.deepEqual(r.response, DECLINED);
   assert.equal(env.cell(0, 'Attending'), 'Declined');
-  assert.equal(env.cell(0, 'Party size'), '');
-  assert.equal(env.cell(0, 'Dietary'), '');
-  assert.equal(env.cell(0, 'Parking'), '');
-  assert.equal(env.cell(0, 'Well wishes'), 'Sorry!');
+  for (const h of ['Party size', 'Chinese name', 'Vegetarian', 'Halal', 'Other dietary', 'Parking']) {
+    assert.equal(env.cell(0, h), '', `${h} cleared`);
+  }
   assert.deepEqual(env.get({ action: 'get', k }).response, r.response);
 });
 
@@ -218,8 +222,13 @@ test('invalid responses are rejected with field messages and write nothing', () 
   assert.ok(tooMany.fields.partySize);
   assert.equal(env.save(k, { ...ATTENDING, partySize: 0 }).error, 'invalid');
   assert.equal(env.save(k, { ...ATTENDING, partySize: 1.5 }).error, 'invalid');
-  assert.equal(env.save(k, { ...ATTENDING, dietary: 'x'.repeat(301) }).error, 'invalid');
-  assert.equal(env.save(k, { ...ATTENDING, wishes: 'x'.repeat(1001) }).error, 'invalid');
+  assert.equal(env.save(k, { ...ATTENDING, otherDietary: 'x'.repeat(301) }).error, 'invalid');
+  const latinName = env.save(k, { ...ATTENDING, chineseName: 'Tan Da Wen' });
+  assert.equal(latinName.error, 'invalid');
+  assert.equal(latinName.fields.chineseName, 'Please use Chinese characters only.');
+  assert.equal(env.save(k, { ...ATTENDING, chineseName: '陈'.repeat(21) }).error, 'invalid');
+  assert.equal(env.save(k, { ...ATTENDING, vegetarian: 'yes' }).error, 'invalid');
+  assert.equal(env.save(k, { ...ATTENDING, halal: 1 }).error, 'invalid');
   assert.equal(env.save(k, null).error, 'invalid');
   assert.equal(env.snapshot(), before);
 });
@@ -238,16 +247,18 @@ test('party size is limited by the row seats; blank seats means 1', () => {
 test('guest text starting with a formula character is stored as literal text', () => {
   const env = makeEnv();
   const { k } = env.verify('Tan', '4567');
-  for (const text of ['=1+1', '=IMPORTXML("http://evil","//a")', '+65 call me', '-- best wishes', '@mention']) {
-    env.save(k, { ...ATTENDING, wishes: text, dietary: text });
-    assert.equal(env.cell(0, 'Well wishes'), "'" + text, `stored guard for ${text}`);
-    assert.equal(env.cell(0, 'Dietary'), "'" + text);
-    assert.equal(env.sheet.formats.get(`2,${HEADER.indexOf('Well wishes') + 1}`), '@');
+  for (const text of ['=1+1', '=IMPORTXML("http://evil","//a")', '+65 call me', '-- no pork', '@mention']) {
+    assert.equal(env.save(k, { ...ATTENDING, otherDietary: text }).ok, true);
+    assert.equal(env.cell(0, 'Other dietary'), "'" + text, `stored guard for ${text}`);
+    assert.equal(env.sheet.formats.get(`2,${HEADER.indexOf('Other dietary') + 1}`), '@');
     // and the guest sees their own text back, without the guard
-    assert.equal(env.get({ action: 'get', k }).response.wishes, text);
+    assert.equal(env.get({ action: 'get', k }).response.otherDietary, text);
   }
-  env.save(k, { ...ATTENDING, wishes: 'Hello = world', dietary: 'plain' });
-  assert.equal(env.cell(0, 'Well wishes'), 'Hello = world'); // only a *leading* character is guarded
+  // the Chinese name can only hold Han characters, but it is still written as plain text
+  assert.equal(env.sheet.formats.get(`2,${HEADER.indexOf('Chinese name') + 1}`), '@');
+  assert.equal(env.save(k, { ...ATTENDING, chineseName: '=陈' }).error, 'invalid');
+  env.save(k, { ...ATTENDING, otherDietary: 'no = nuts' });
+  assert.equal(env.cell(0, 'Other dietary'), 'no = nuts'); // only a *leading* character is guarded
 });
 
 test('a save finds its row by code even after Rae sorts the sheet', () => {
@@ -255,11 +266,11 @@ test('a save finds its row by code even after Rae sorts the sheet', () => {
   const tan = env.verify('Tan', '4567').k;
   const lim = env.verify('Lim', '1111').k;
   env.sheet.data = [env.sheet.data[0], ...env.sheet.data.slice(1).reverse()]; // Rae sorts the rows
-  env.save(lim, { ...ATTENDING, wishes: 'from Lim' });
+  env.save(lim, { ...ATTENDING, otherDietary: 'from Lim' });
   const limRow = env.dataRows().find((r) => r[1] === 'Lim');
   const tanRow = env.dataRows().find((r) => r[1] === 'Tan');
-  assert.equal(limRow[HEADER.indexOf('Well wishes')], 'from Lim');
-  assert.equal(tanRow[HEADER.indexOf('Well wishes')], '');
+  assert.equal(limRow[HEADER.indexOf('Other dietary')], 'from Lim');
+  assert.equal(tanRow[HEADER.indexOf('Other dietary')], '');
   assert.equal(env.get({ action: 'get', k: tan }).response, null);
 });
 
@@ -292,6 +303,22 @@ test('a missing column is a server error, not a crash with details', () => {
   const r = env.verify('Tan', '4567');
   assert.deepEqual(r, { ok: false, error: 'server' });
   assert.ok(env.errors.join().includes('Surname'));
+});
+
+test('an old sheet without the new response columns fails every request and changes nothing', () => {
+  // Rae deploys the new script before adding the Chinese name / dietary headers
+  const old = ['Name', 'Surname', 'Phone', 'Seats', 'Code', 'Attending', 'Party size', 'Dietary', 'Parking', 'Well wishes', 'Updated at'];
+  const env = makeEnv({ header: old, guests: [['Alex Tan', 'Tan', '8123 4567', 2, 'AAAAAAAAAAAA', '', '', '', '', '', '']] });
+  const before = env.snapshot();
+  assert.deepEqual(env.verify('Tan', '4567'), { ok: false, error: 'server' });
+  assert.deepEqual(env.get({ action: 'get', k: 'AAAAAAAAAAAA' }), { ok: false, error: 'server' });
+  assert.deepEqual(env.save('AAAAAAAAAAAA', ATTENDING), { ok: false, error: 'server' });
+  assert.equal(env.snapshot(), before);
+  for (const h of ['Chinese name', 'Vegetarian', 'Halal', 'Other dietary']) {
+    const single = makeEnv({ header: HEADER.filter((x) => x !== h), guests: [] });
+    assert.deepEqual(single.verify('Tan', '4567'), { ok: false, error: 'server' }, h);
+    assert.ok(single.errors.join().includes(h), h);
+  }
 });
 
 test('a guest with no Name is greeted by surname', () => {
@@ -446,8 +473,21 @@ test('backend matching rules agree with site/js/verify-rules.js', () => {
 test('backend validation agrees with site/js/rsvp-rules.js', () => {
   const { ctx } = makeEnv();
   const responses = [
-    { attending: true, partySize: 2, dietary: 'veg', parking: true, wishes: 'hi' },
-    { attending: true, partySize: '3', dietary: ' x ', parking: false },
+    { attending: true, partySize: 2, chineseName: '陈大文', vegetarian: true, halal: true, otherDietary: 'no nuts', parking: true },
+    { attending: true, partySize: '3', chineseName: ' 陳大文 ', otherDietary: ' x ', parking: false },
+    { attending: true, partySize: 1, dietary: 'veg', wishes: 'hi' },
+    ...['陈大文', '陳大文', '林', '', '   ', 'Tan', '陈 Da Wen', '陈1', '陈 大文', '陈·大文', 'ちん', '𠀋𠀋', '陈'.repeat(20), '陈'.repeat(21), null, 42].map(
+      (chineseName) => ({ attending: true, partySize: 1, chineseName }),
+    ),
+    ...[true, false, undefined, null, 'yes', 1].map((b) => ({ attending: true, partySize: 1, vegetarian: b, halal: b })),
+    ...[true, false, undefined].flatMap((otherDietaryChecked) =>
+      ['', '  ', 'no beef', 'x'.repeat(300), 'x'.repeat(301), undefined].map((otherDietary) => ({
+        attending: true,
+        partySize: 1,
+        otherDietary,
+        otherDietaryChecked,
+      })),
+    ),
     { attending: true, partySize: 0, parking: true },
     { attending: true, partySize: 9 },
     { attending: true, partySize: 1.5 },
@@ -455,9 +495,7 @@ test('backend validation agrees with site/js/rsvp-rules.js', () => {
     { attending: true, partySize: null },
     { attending: true, partySize: 1, parking: 'yes' },
     { attending: true, partySize: 1, parking: null },
-    { attending: true, partySize: 1, dietary: 'x'.repeat(301) },
-    { attending: true, partySize: 1, wishes: 'x'.repeat(1001) },
-    { attending: false, partySize: 3, dietary: 'x', parking: true, wishes: ' bye ' },
+    { attending: false, partySize: 3, chineseName: 'Tan', vegetarian: 'yes', otherDietary: 'x', otherDietaryChecked: true, parking: true },
     { attending: false },
     { attending: 'yes' },
     { attending: undefined },

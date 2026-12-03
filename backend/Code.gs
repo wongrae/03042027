@@ -8,6 +8,7 @@
  *   POST {action:"verify", surname, last4}  -> {ok, k, name, seats, open, response}
  *   GET  ?action=get&k=<code>               -> {ok, name, seats, open, response}
  *   POST {action:"save", k, response}       -> {ok, response}
+ *   response: {attending, partySize, chineseName, vegetarian, halal, otherDietary, parking}
  *   errors: {ok:false, error: "not_found" | "closed" | "invalid" (+fields) |
  *            "bad_request" | "busy" | "config" | "server"}
  *
@@ -26,19 +27,25 @@ var HEADERS = {
   code: 'Code',
   attending: 'Attending',
   partySize: 'Party size',
-  dietary: 'Dietary',
+  chineseName: 'Chinese name',
+  vegetarian: 'Vegetarian',
+  halal: 'Halal',
+  otherDietary: 'Other dietary',
   parking: 'Parking',
-  wishes: 'Well wishes',
   updatedAt: 'Updated at',
 };
-var REQUIRED_HEADERS = ['name', 'surname', 'phone', 'seats', 'code', 'attending', 'partySize', 'dietary', 'parking', 'wishes', 'updatedAt'];
-var TEXT_COLUMNS = ['code', 'attending', 'dietary', 'parking', 'wishes', 'updatedAt'];
+var REQUIRED_HEADERS = [
+  'name', 'surname', 'phone', 'seats', 'code', 'attending', 'partySize',
+  'chineseName', 'vegetarian', 'halal', 'otherDietary', 'parking', 'updatedAt',
+];
+var TEXT_COLUMNS = ['code', 'attending', 'chineseName', 'vegetarian', 'halal', 'otherDietary', 'parking', 'updatedAt'];
 
 var CODE_LENGTH = 12;
 var CODE_PATTERN = /^[A-Za-z0-9]{12}$/;
 var BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 var MAX_DIETARY = 300;
-var MAX_WISHES = 1000;
+var MAX_CHINESE_NAME = 20;
+var HAN_ONLY = /^\p{Script=Han}+$/u;
 var MAX_BODY = 10000;
 var FLAG_COLOR = '#F4CCCC';
 
@@ -123,9 +130,11 @@ function handleSave_(k, response) {
     var v = check.value;
     writeText_(table, row, 'attending', v.attending ? 'Attending' : 'Declined');
     writeCell_(table, row, 'partySize', v.partySize === null ? '' : v.partySize);
-    writeText_(table, row, 'dietary', v.dietary);
+    writeText_(table, row, 'chineseName', v.chineseName);
+    writeText_(table, row, 'vegetarian', v.vegetarian ? 'Yes' : '');
+    writeText_(table, row, 'halal', v.halal ? 'Yes' : '');
+    writeText_(table, row, 'otherDietary', v.otherDietary);
     writeText_(table, row, 'parking', v.parking === null ? '' : v.parking ? 'Yes' : 'No');
-    writeText_(table, row, 'wishes', v.wishes);
     writeText_(table, row, 'updatedAt', Utilities.formatDate(new Date(now_()), 'Asia/Singapore', 'yyyy-MM-dd HH:mm:ss'));
     return { ok: true, response: v };
   });
@@ -186,9 +195,11 @@ function readTable_() {
       code: String(v[col.code] === undefined ? '' : v[col.code]).trim(),
       attending: String(v[col.attending] === undefined ? '' : v[col.attending]).trim(),
       partySize: v[col.partySize],
-      dietary: String(v[col.dietary] === undefined ? '' : v[col.dietary]),
+      chineseName: String(v[col.chineseName] === undefined ? '' : v[col.chineseName]).trim(),
+      vegetarian: String(v[col.vegetarian] === undefined ? '' : v[col.vegetarian]).trim(),
+      halal: String(v[col.halal] === undefined ? '' : v[col.halal]).trim(),
+      otherDietary: String(v[col.otherDietary] === undefined ? '' : v[col.otherDietary]),
       parking: String(v[col.parking] === undefined ? '' : v[col.parking]).trim(),
-      wishes: String(v[col.wishes] === undefined ? '' : v[col.wishes]),
     });
   }
   return { sheet: sheet, col: col, rows: rows };
@@ -215,9 +226,11 @@ function responseOf_(row) {
   return {
     attending: attending,
     partySize: attending && isFinite(n) && String(row.partySize) !== '' ? n : null,
-    dietary: unguard_(row.dietary),
+    chineseName: attending ? unguard_(row.chineseName) : '',
+    vegetarian: attending && row.vegetarian === 'Yes',
+    halal: attending && row.halal === 'Yes',
+    otherDietary: attending ? unguard_(row.otherDietary) : '',
     parking: row.parking === 'Yes' ? true : row.parking === 'No' ? false : null,
-    wishes: unguard_(row.wishes),
   };
 }
 
@@ -335,31 +348,58 @@ function validateResponse_(response, seats) {
 
   if (typeof r.attending !== 'boolean') fields.attending = 'Please let us know if you can make it.';
 
-  var wishes = typeof r.wishes === 'string' ? r.wishes.trim() : '';
-  if (wishes.length > MAX_WISHES) fields.wishes = 'Please keep this under ' + MAX_WISHES + ' characters.';
-
-  if (r.attending === false) {
-    return finish_(fields, { attending: false, partySize: null, dietary: '', parking: null, wishes: wishes });
+  if (r.attending !== true) {
+    return finish_(fields, {
+      attending: false,
+      partySize: null,
+      chineseName: '',
+      vegetarian: false,
+      halal: false,
+      otherDietary: '',
+      parking: null,
+    });
   }
 
   var partySize = null;
-  var dietary = '';
-  var parking = null;
-
-  if (r.attending === true) {
-    var n = typeof r.partySize === 'string' && r.partySize.trim() !== '' ? Number(r.partySize) : r.partySize;
-    if (typeof n !== 'number' || n % 1 !== 0 || n < 1 || n > maxParty) {
-      fields.partySize = maxParty === 1 ? 'Party size is 1 for this invitation.' : 'Please choose between 1 and ' + maxParty + '.';
-    } else {
-      partySize = n;
-    }
-    dietary = typeof r.dietary === 'string' ? r.dietary.trim() : '';
-    if (dietary.length > MAX_DIETARY) fields.dietary = 'Please keep this under ' + MAX_DIETARY + ' characters.';
-    if (r.parking === true || r.parking === false) parking = r.parking;
-    else if (r.parking !== null && r.parking !== undefined) fields.parking = 'Please choose yes or no.';
+  var n = typeof r.partySize === 'string' && r.partySize.trim() !== '' ? Number(r.partySize) : r.partySize;
+  if (typeof n !== 'number' || n % 1 !== 0 || n < 1 || n > maxParty) {
+    fields.partySize = maxParty === 1 ? 'Party size is 1 for this invitation.' : 'Please choose between 1 and ' + maxParty + '.';
+  } else {
+    partySize = n;
   }
 
-  return finish_(fields, { attending: r.attending === true, partySize: partySize, dietary: dietary, parking: parking, wishes: wishes });
+  var chineseName = typeof r.chineseName === 'string' ? r.chineseName.trim() : '';
+  if (chineseName && !HAN_ONLY.test(chineseName)) {
+    fields.chineseName = 'Please use Chinese characters only.';
+  } else if (Array.from(chineseName).length > MAX_CHINESE_NAME) {
+    fields.chineseName = 'Please keep this under ' + MAX_CHINESE_NAME + ' characters.';
+  }
+
+  var vegetarian = r.vegetarian === undefined ? false : r.vegetarian;
+  if (typeof vegetarian !== 'boolean') fields.vegetarian = 'Please tick or untick Vegetarian.';
+  var halal = r.halal === undefined ? false : r.halal;
+  if (typeof halal !== 'boolean') fields.halal = 'Please tick or untick Halal.';
+
+  var otherDietary = r.otherDietaryChecked === false ? '' : typeof r.otherDietary === 'string' ? r.otherDietary.trim() : '';
+  if (r.otherDietaryChecked === true && !otherDietary) {
+    fields.otherDietary = 'Please tell us about the other dietary restriction.';
+  } else if (otherDietary.length > MAX_DIETARY) {
+    fields.otherDietary = 'Please keep this under ' + MAX_DIETARY + ' characters.';
+  }
+
+  var parking = null;
+  if (r.parking === true || r.parking === false) parking = r.parking;
+  else if (r.parking !== null && r.parking !== undefined) fields.parking = 'Please choose yes or no.';
+
+  return finish_(fields, {
+    attending: true,
+    partySize: partySize,
+    chineseName: chineseName,
+    vegetarian: vegetarian,
+    halal: halal,
+    otherDietary: otherDietary,
+    parking: parking,
+  });
 }
 
 function finish_(fields, value) {

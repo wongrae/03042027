@@ -7,9 +7,9 @@ import { randomUUID } from 'node:crypto';
 
 const SOURCE = readFileSync(new URL('../backend/Code.gs', import.meta.url), 'utf8');
 
-export const HEADER = ['Name', 'Surname', 'Phone', 'Seats', 'Code', 'Attending', 'Party size', 'Dietary', 'Parking', 'Well wishes', 'Updated at', 'Notes'];
+export const HEADER = ['Name', 'Surname', 'Phone', 'Seats', 'Code', 'Attending', 'Party size', 'Chinese name', 'Vegetarian', 'Halal', 'Other dietary', 'Parking', 'Updated at', 'Notes'];
 export const guest = (name, surname, phone, seats, extra = {}) => {
-  const row = [name, surname, phone, seats, '', '', '', '', '', '', '', ''];
+  const row = [name, surname, phone, seats, ...new Array(HEADER.length - 4).fill('')];
   for (const [h, v] of Object.entries(extra)) row[HEADER.indexOf(h)] = v;
   return row;
 };
