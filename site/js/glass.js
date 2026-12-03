@@ -27,10 +27,9 @@ export const WRAP_PX = 28; // how far out it reaches for colour
 export const SATURATION = 1.9; // 1 = unchanged colour
 export const RIM_SATURATION = 2.6; // colour strength in the wrap band
 export const BRIGHTNESS = 1.06;
-// The heart's colour: a rose tint, pale blush at the top deepening to a candy pink at
-// the tip, mixed in by TINT (less toward the rim, so the clear edge and its wrapped
-// colours show). Light enough that the photos stay visible through it, like the pill.
-export const TINT = 0.42;
+// The heart is clear. To colour it, raise TINT (0 to 1): TINT_COLOR at the top deepening to
+// TINT_DEEP at the tip, less toward the rim.
+export const TINT = 0;
 export const TINT_COLOR = '#FFD3E1'; // top
 export const TINT_DEEP = '#FF86AE'; // tip
 export const SHINE = 0.75; // strength of the edge highlights (tinted by the colours at the rim)
@@ -62,9 +61,6 @@ export const WAVE_PERIOD_MS = 420; // time for a ring to move on to the next one
 export const ARRIVAL_RIPPLE = { ms: RIPPLE_MS, beats: BEATS, strength: 1, grow: true };
 // While waiting on the intro: one soft "lub-dub" in place (intro.js says how often).
 export const IDLE_RIPPLE = { ms: 1200, beats: [{ at: 0, size: 0.17 }, { at: 260, size: 0.1 }], strength: 0.5, grow: false };
-// On pressing Enter: a fresh "lub-dub" in place. Where the heart-shaped window can be drawn it
-// takes over during the "dub" (intro.js); otherwise the beat plays out over `ms`, then the fade.
-export const PRESS_RIPPLE = { ms: 600, beats: IDLE_RIPPLE.beats, strength: IDLE_RIPPLE.strength, grow: false };
 // The glass canvas reaches this far past the button on every side, so the wobble isn't cut off.
 export const CANVAS_PAD_PX = 14; // matches .intro-enter-glass in base.css
 export const RIPPLE_CLASS = 'rippling';
@@ -423,7 +419,7 @@ void main() {
   vec3 c = mix(blurred, texture2D(u_sharp, uv).rgb, u_clear * t * t * (1.0 - w));
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = clamp(mix(vec3(l), c, mix(u_sat, u_rimsat, w)) * u_bright, 0.0, 1.0);
-  // rose tint, blush at the top deepening toward the tip; lighter toward the rim, none in the band
+  // the tint (none while TINT is 0): deeper toward the tip, lighter toward the rim, none in the band
   float down = clamp(v_pos.y / u_size.y, 0.0, 1.0);
   c = mix(c, mix(u_pink, u_pinkdeep, down * down), u_tint * (1.0 - 0.45 * t) * (1.0 - w));
   // inner glow and the glint along the edge (top-left and bottom-right brightest),

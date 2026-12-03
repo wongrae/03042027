@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cameFromSite, initIntro, FADE_MS, OPEN_CLASS, LEAVING_CLASS, ARRIVE_LIMIT_MS, ARRIVED_CLASS, BOUNCE_CLASS, SOFT_BEAT_CLASS, IDLE_MS,
-  HANDOFF_MS, WINDOW_MS, HEART_FADE, OPENING_CLASS, RIM_CLASS, pressBeatAt, windowScale, windowEndScale, heartPoints, holePaths } from '../site/js/intro.js';
-import { GLASS_CLASS, RIPPLE_CLASS, RIPPLE_MS, IDLE_RIPPLE, PRESS_RIPPLE, rippleAt, heartFit, heartDistance } from '../site/js/glass.js';
+  PEAK_MS, LOW_MS, COVER_MS, SQUEEZE_TO, SQUEEZE_MS, LENS_REACH, PREPARE_MS, RELEASE_MS, PRESSED_CLASS, OPENING_CLASS, RIM_CLASS,
+  entranceSize, pressStateAt, windowEndScale, heartPoints, holePaths } from '../site/js/intro.js';
+import { GLASS_CLASS, RIPPLE_CLASS, RIPPLE_MS, IDLE_RIPPLE, rippleAt, heartFit, heartDistance } from '../site/js/glass.js';
+import { LENS_CLASS, LENS_COVERED_MS, LENS_END_MS, FIELD_SIZE, FIELD_HALF_PX, FIELD_RANGE_PX, curve, lensAt, distanceField, coverCrop } from '../site/js/lens.js';
 import { fakeGL, fake2D } from './fake-gl.mjs';
 
 const HOME = { origin: 'https://example.github.io', pathname: '/site/' };
@@ -75,12 +77,12 @@ class FakeImage {
 }
 
 // glass: give canvases a (fake) WebGL and 2D context, so the Enter button's glass can run.
-function fakePage({ open = true, reduce = false, glass = false, search = '', cut = true } = {}) {
+function fakePage({ open = true, reduce = false, glass = false, search = '', cut = true, hero = true, lensFails = null } = {}) {
   const gls = [];
   const createElement = (tag) => {
     const el = fakeEl(tag);
     if (glass && tag === 'canvas') {
-      el.getContext = (kind) => (kind === '2d' ? (el.ctx ||= fake2D()) : (el.gl ||= (gls.push(fakeGL()), gls.at(-1))));
+      el.getContext = (kind) => (kind === '2d' ? (el.ctx ||= fake2D()) : (el.gl ||= (gls.push(fakeGL({ failAt: gls.length ? lensFails : null })), gls.at(-1))));
     }
     return el;
   };
@@ -102,6 +104,10 @@ function fakePage({ open = true, reduce = false, glass = false, search = '', cut
   button.getBoundingClientRect = () => ({ left: 137, top: 368, width: 116, height: 108 });
   intro.append(field, heart);
   body.append(intro, page);
+  doc.body = body;
+  const still = Object.assign(fakeEl('img'), { complete: true, naturalWidth: 1080, naturalHeight: 1920 });
+  still.getBoundingClientRect = () => ({ left: 0, top: -1, width: 390, height: 846 });
+  doc.getElementById = (id) => (hero && id === 'hero-still' ? still : null);
   intro.querySelector = (sel) => ({ '.intro-field': field, '.intro-enter': button })[sel] || null;
   const timers = [];
   let timerId = 0;
@@ -152,7 +158,7 @@ function fakePage({ open = true, reduce = false, glass = false, search = '', cut
   // draws the waiting frames, then one every `step` ms until `ms` have passed
   const play = (ms, step = 10) => { drawFrames(); for (let t = 0; t < ms; t += step) { clock += step; drawFrames(); } };
   const listening = () => [winListeners, docListeners].flatMap((m) => Object.values(m)).reduce((n, s) => n + s.size, 0);
-  return { doc, intro, field, button, heart, page, win, timers, scrolls, runTimers, isOpen, gls, advance, fireWin, setHidden, hasFrame, endFrames, play, listening };
+  return { doc, body, intro, field, button, heart, page, win, timers, scrolls, runTimers, isOpen, gls, advance, fireWin, setHidden, hasFrame, endFrames, play, listening };
 }
 
 const PHOTOS = Array.from({ length: 20 }, (_, i) => `./img/photo-field/${String(i + 1).padStart(2, '0')}.jpg`);
@@ -190,100 +196,53 @@ test('while the intro is up the field is mounted full screen with every wheel di
   assert.equal(wheel.prevented, true);
 });
 
-const ENTRANCE = HANDOFF_MS + WINDOW_MS;
-const THROUGH = ENTRANCE + 10; // and the frame after, which cleans up
+const ENTRANCE = LOW_MS + COVER_MS; // the flat window
+const THROUGH = LOW_MS + Math.max(COVER_MS, LENS_END_MS) + 20; // either way, and the frame after
 const scaleOf = (el) => Number(el.style.transform?.match(/scale\(([\d.]+)\)/)?.[1] ?? 1);
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0)); // photos measured and placed
+const lensOf = (p) => p.body.children.find((c) => c.className === LENS_CLASS);
 
-test('Enter beats, opens a growing window with the page locked, then unlocks at the top and removes the intro', async () => {
-  assert.ok(ENTRANCE <= 1500);
-  const p = fakePage();
+// an intro with the photos placed and the heart arrived
+const ready = async (opts) => {
+  const p = fakePage(opts);
   const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
   await settle();
-  p.button.dispatch('click');
-  p.play(HANDOFF_MS - 10);
-  assert.equal(p.field.style.clipPath, undefined, 'only the beat so far');
-  assert.ok(scaleOf(p.heart) > 1, 'the dub is swelling');
-  p.play(10);
-  assert.match(p.field.style.clipPath, /^path\(evenodd, 'M0 0H390V844H0ZM.*Z'\)$/);
-  assert.equal(p.intro.classList.contains(OPENING_CLASS), true);
-  assert.equal(p.intro.classList.contains(LEAVING_CLASS), false, 'no fade');
-  const rim = p.intro.children.find((c) => c.attrs.class === RIM_CLASS);
-  assert.ok(rim, 'rim drawn');
-  assert.equal(p.heart.style.opacity, '1');
-  let last = scaleOf(p.heart);
-  for (let i = 0; i < 5; i++) {
-    p.play(WINDOW_MS / 10);
-    assert.ok(scaleOf(p.heart) > last, 'keeps growing');
-    last = scaleOf(p.heart);
-  }
-  assert.equal(p.heart.style.opacity, '0', 'button faded');
-  assert.equal(p.isOpen(), true, 'still locked');
-  assert.equal(p.page.inert, true);
-  assert.notEqual(p.intro.removed, true);
-  p.play(WINDOW_MS / 2 - 10);
-  assert.notEqual(p.intro.removed, true, 'the full window is drawn first');
-  p.play(20);
-  await r.entered;
-  assert.equal(p.isOpen(), false);
-  assert.equal(p.page.inert, false);
-  assert.deepEqual(p.scrolls.at(-1), [0, 0]);
-  assert.equal(p.intro.removed, true, 'rim goes with it');
-  assert.equal(p.field.listeners.pointerdown.size, 0, 'field listeners removed');
-  assert.equal(p.hasFrame(), false);
-  assert.equal(p.timers.length, 0);
-  assert.equal(p.listening(), 0);
-});
-
-test('pressing again during the beat or the window does not restart it', async () => {
-  const p = fakePage();
-  const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
-  await settle();
-  p.button.dispatch('click');
-  p.play(100);
-  p.button.dispatch('click');
-  r.enter();
-  p.play(HANDOFF_MS);
-  r.enter();
-  p.play(THROUGH - HANDOFF_MS - 100);
-  assert.equal(p.intro.removed, true, 'finished on time');
-  r.enter();
-  assert.equal(p.hasFrame(), false);
-  assert.equal(p.scrolls.length, 2, 'one press: to the top at the start and the end');
-});
-
-test('where the window cannot be cut, the heart beats and then the intro fades', async () => {
-  const p = fakePage({ cut: false });
-  const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
-  await settle();
-  p.button.dispatch('click');
-  p.play(80);
-  assert.ok(scaleOf(p.heart) > 1.05, 'beating');
-  assert.equal(p.intro.classList.contains(LEAVING_CLASS), false);
-  p.play(PRESS_RIPPLE.ms);
-  assert.equal(p.intro.classList.contains(LEAVING_CLASS), true);
-  assert.equal(p.isOpen(), false, 'unlocked as the fade starts');
-  assert.equal(p.field.style.clipPath, undefined);
-  assert.deepEqual(p.timers.map((t) => t.ms), [FADE_MS]);
-  assert.ok(PRESS_RIPPLE.ms + FADE_MS <= 1500);
-  p.runTimers();
-  await r.entered;
-  assert.equal(p.intro.removed, true);
-});
-
-// presses and follows the heart's size up to the hand-off
-const pressAndWatch = async (p, r) => {
-  const before = scaleOf(p.heart);
-  p.button.dispatch('click');
-  const first = scaleOf(p.heart);
-  const sizes = [first];
-  for (let t = 0; t < HANDOFF_MS; t += 10) { p.play(10); sizes.push(scaleOf(p.heart)); }
-  p.play(THROUGH);
-  await r.entered;
-  return { before, first, sizes };
+  p.endFrames();
+  return { p, r };
 };
 
-test('pressing at rest, mid-arrival or mid-idle beat plays the press beat from the heart\'s size, with or without the glass', async () => {
-  for (const opts of [{ glass: true }, {}]) {
+// plays an entrance 10ms at a time, noting the heart's size while the button is there
+const watch = (p, ms = THROUGH) => {
+  const sizes = [scaleOf(p.heart)];
+  p.play(0);
+  for (let t = 10; t <= ms; t += 10) { p.play(10); sizes.push(scaleOf(p.heart)); }
+  return sizes;
+};
+
+test('the entrance is the idle "lub-dub", a squeeze from the top of the "dub", then growth only, within 1.7s', () => {
+  assert.ok(LOW_MS + Math.max(COVER_MS, LENS_END_MS) <= 1700);
+  const size = entranceSize(30);
+  const at = (t) => pressStateAt(t, rippleAt(Infinity), size).scale;
+  for (let t = 0; t <= PEAK_MS; t += 5) assert.ok(Math.abs(at(t) - rippleAt(t, IDLE_RIPPLE).scale) < 1e-9, `the idle beat at ${t}`);
+  assert.ok(rippleAt(PEAK_MS, IDLE_RIPPLE).scale > 1);
+  assert.ok(Math.abs(at(LOW_MS) - SQUEEZE_TO) < 1e-9 && SQUEEZE_TO < 1);
+  for (let t = PEAK_MS + 1; t <= LOW_MS; t++) assert.ok(at(t) <= at(t - 1) + 1e-9, `only squeezing at ${t}`);
+  for (let t = LOW_MS + 1; t <= LOW_MS + COVER_MS; t++) assert.ok(at(t) >= at(t - 1) - 1e-9, `only growing at ${t}`);
+  assert.ok(Math.abs(at(LOW_MS + COVER_MS) - 30) < 1e-6);
+  assert.equal(pressStateAt(LOW_MS, rippleAt(Infinity), size).wobble, 0, 'its shaking has died away');
+  assert.equal(pressStateAt(LOW_MS, rippleAt(Infinity), size).wave, 0);
+});
+
+test('the press eases from a cut-off beat without a jump', () => {
+  const from = rippleAt(300);
+  const start = pressStateAt(0, from);
+  assert.ok(Math.abs(start.scale - from.scale) < 1e-9);
+  assert.ok(Math.abs(start.wobble - from.wobble) < 1e-9);
+  assert.ok(Math.abs(start.wave - from.wave) < 1e-9);
+});
+
+test('pressing at rest, mid-arrival or mid-idle beat plays the entrance from the heart\'s size, with or without the glass', async () => {
+  for (const opts of [{ glass: true }, { glass: true, hero: false }, {}, { cut: false }]) {
     for (const when of ['rest', 'arrival', 'idle']) {
       const p = fakePage(opts);
       let css = 'none';
@@ -303,35 +262,218 @@ test('pressing at rest, mid-arrival or mid-idle beat plays the press beat from t
           css = `matrix(${size}, 0, 0, ${size}, 0, 0)`; // what the CSS animation shows
         }
       }
-      const { first, sizes } = await pressAndWatch(p, r);
-      const name = `${when} ${opts.glass ? 'glass' : 'css'}`;
-      assert.ok(Math.abs(first - size) < 1e-3, `${name}: no snap (${first} from ${size})`);
-      assert.ok(Math.abs(sizes.at(-1) - windowScale(0, 10)) < 0.03, `${name}: ends at the hand-off size`);
+      p.button.dispatch('click');
+      const name = `${when} ${JSON.stringify(opts)}`;
+      assert.ok(Math.abs(scaleOf(p.heart) - size) < 1e-3, `${name}: no snap (${scaleOf(p.heart)} from ${size})`);
+      const sizes = watch(p, LOW_MS - 10);
+      const low = sizes.indexOf(Math.min(...sizes.slice(PEAK_MS / 20)));
+      assert.ok(sizes.slice(low - 5, low + 1).every((s, i, a) => !i || s <= a[i - 1]), `${name}: squeezing`);
+      assert.ok(Math.abs(sizes.at(-1) - SQUEEZE_TO) < 0.01, `${name}: down to the squeeze`);
+      assert.equal(p.heart.classList.contains(PRESSED_CLASS), true, `${name}: glow fading`);
       assert.equal(p.heart.classList.contains(SOFT_BEAT_CLASS), false, name);
       assert.equal(p.heart.classList.contains(BOUNCE_CLASS), false, name);
       assert.equal(p.heart.classList.contains(RIPPLE_CLASS), false, name);
+      p.play(THROUGH - LOW_MS);
+      p.advance(60000);
+      p.runTimers();
+      await r.entered;
       assert.equal(p.timers.length, 0, `${name}: no idle beat follows`);
       assert.equal(p.hasFrame(), false, name);
+      assert.equal(p.intro.removed, true, name);
     }
   }
 });
 
-test('the press beat eases from a cut-off beat, and hands over still growing and not shaking', () => {
-  const from = rippleAt(300);
-  assert.ok(Math.abs(pressBeatAt(0, from).scale - from.scale) < 1e-9);
-  assert.equal(pressBeatAt(0, from).wobble, from.wobble);
-  const end = pressBeatAt(HANDOFF_MS, from);
-  assert.equal(end.wobble, 0);
-  assert.equal(end.wave, 0);
-  assert.equal(end.scale, pressBeatAt(HANDOFF_MS).scale);
-  const speed = (a, b) => b - a;
-  const before = speed(pressBeatAt(HANDOFF_MS - 1).scale, end.scale);
-  const after = speed(windowScale(0, 12), windowScale(1 / WINDOW_MS, 12));
-  assert.ok(before > 0 && Math.abs(after - before) < before * 0.05, `same speed: ${before} then ${after}`);
-  assert.equal(windowScale(0, 12), end.scale);
-  assert.ok(Math.abs(windowScale(1, 12) - 12) < 1e-9);
-  assert.ok(HEART_FADE < 1);
+test('the glow fades from the top of the "dub", over the squeeze, and the flat window has no rose line', async () => {
+  const { p } = await ready();
+  p.button.dispatch('click');
+  p.play(PEAK_MS - 20);
+  assert.equal(p.heart.classList.contains(PRESSED_CLASS), false);
+  p.play(30);
+  assert.equal(p.heart.classList.contains(PRESSED_CLASS), true);
+  const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
+  assert.match(css, new RegExp(`transition:opacity \\.${SQUEEZE_MS / 10}s`));
+  assert.match(css, new RegExp(`\\.intro-heart\\.${PRESSED_CLASS}::before\\{opacity:0;\\}`));
+  assert.doesNotMatch(css, new RegExp(`${RIM_CLASS}-rose`));
 });
+
+test('where only the window can be drawn, it grows with the page locked, then unlocks at the top and removes the intro', async () => {
+  const { p, r } = await ready();
+  p.button.dispatch('click');
+  p.play(LOW_MS - 10);
+  assert.equal(p.field.style.clipPath, undefined, 'only the beat and squeeze so far');
+  p.play(20);
+  assert.match(p.field.style.clipPath, /^path\(evenodd, 'M0 0H390V844H0ZM.*Z'\)$/);
+  assert.equal(p.intro.classList.contains(OPENING_CLASS), true);
+  assert.equal(p.intro.classList.contains(LEAVING_CLASS), false, 'no fade');
+  const rim = p.intro.children.find((c) => c.attrs.class === RIM_CLASS);
+  assert.deepEqual(rim.children.map((c) => c.attrs.class), [`${RIM_CLASS}-light`], 'a white rim only');
+  let last = scaleOf(p.heart);
+  for (let i = 0; i < 5; i++) {
+    p.play(COVER_MS / 10);
+    assert.ok(scaleOf(p.heart) > last, 'keeps growing');
+    last = scaleOf(p.heart);
+  }
+  assert.equal(p.heart.style.opacity, '0', 'button faded');
+  assert.equal(p.isOpen(), true, 'still locked');
+  assert.equal(p.page.inert, true);
+  assert.notEqual(p.intro.removed, true);
+  p.play(COVER_MS - 370); // to just short of covered
+  assert.notEqual(p.intro.removed, true, 'the full window is drawn first');
+  p.play(30);
+  await r.entered;
+  assert.equal(p.isOpen(), false);
+  assert.equal(p.page.inert, false);
+  assert.deepEqual(p.scrolls.at(-1), [0, 0]);
+  assert.equal(p.intro.removed, true, 'rim goes with it');
+  assert.equal(p.field.listeners.pointerdown.size, 0, 'field listeners removed');
+  assert.equal(p.hasFrame(), false);
+  assert.equal(p.timers.length, 0);
+  assert.equal(p.listening(), 0);
+});
+
+test('where it can be drawn, the lens carries the page in, unlocks once the screen is covered and is released afterwards', async () => {
+  const { p, r } = await ready({ glass: true });
+  p.advance(PREPARE_MS);
+  p.button.dispatch('click');
+  const lens = lensOf(p);
+  assert.ok(lens, 'on the screen from the press');
+  const gl = p.gls[1];
+  const size = () => gl.calls.filter((c) => c[0] === 'uniform1f' && c[1] === 'u_size').at(-1)?.[2];
+  p.play(LOW_MS - 10);
+  assert.equal(size(), undefined, 'clear until the squeeze ends');
+  p.play(150);
+  assert.equal(p.field.style.clipPath, undefined, 'no window cut');
+  assert.equal(p.heart.style.opacity, '0', 'the button is under the lens');
+  assert.ok(size() > 1);
+  let last = size();
+  for (let i = 0; i < 4; i++) { p.play(100); assert.ok(size() > last, 'keeps growing'); last = size(); }
+  assert.equal(p.isOpen(), true, 'locked until covered');
+  assert.equal(p.page.inert, true);
+  p.play(LENS_COVERED_MS - 520);
+  assert.equal(p.isOpen(), false, 'covered: the page is underneath');
+  assert.equal(p.page.inert, false);
+  assert.equal(p.intro.removed, true);
+  assert.ok(lensOf(p), 'the lens is still fading away');
+  assert.ok(last >= windowEndScale({ w: 116, h: 108, cx: 195, cy: 422, W: 390, H: 844 }) * 0.5);
+  p.play(LENS_END_MS - LENS_COVERED_MS + 20);
+  await r.entered;
+  assert.equal(lensOf(p), undefined, 'lens off the screen');
+  assert.equal(p.hasFrame(), false);
+  assert.notEqual(gl.released, true, 'not while it could hold back the picture');
+  assert.deepEqual(p.timers.map((t) => t.ms), [RELEASE_MS]);
+  p.runTimers();
+  assert.equal(gl.released, true, 'lens graphics released');
+  assert.equal(p.gls[0].released, true, 'and the button glass');
+  assert.equal(p.heart.children.some((c) => c.tag === 'canvas'), false);
+  assert.equal(p.listening(), 0);
+});
+
+test('the lens is built once the heart has arrived, so the press builds nothing new', async () => {
+  const { p } = await ready({ glass: true });
+  assert.equal(p.gls.length, 1, 'only the button glass so far');
+  assert.ok(PREPARE_MS > RIPPLE_MS, 'after the arrival ripple');
+  p.advance(PREPARE_MS);
+  assert.equal(p.gls.length, 2, 'lens prepared');
+  const built = () => p.gls[1].calls.filter((c) => c[0] === 'compileShader' || (c[0] === 'texImage2D' && c[4] === FIELD_SIZE)).length;
+  const before = built();
+  assert.equal(before, 3, 'two shaders and the distance field');
+  p.button.dispatch('click');
+  assert.equal(p.gls.length, 2);
+  assert.equal(built(), before);
+});
+
+test('a press before the lens is ready builds it then', async () => {
+  const { p } = await ready({ glass: true });
+  p.button.dispatch('click');
+  assert.equal(p.gls.length, 2);
+  assert.ok(lensOf(p));
+  assert.equal(p.timers.length, 0, 'nothing left to prepare');
+});
+
+test('no lens, no picture or no bending glass: the flat window instead', async () => {
+  for (const opts of [
+    { glass: true, lensFails: 'compile' }, { glass: true, lensFails: 'link' }, { glass: true, lensFails: 'upload' },
+    { glass: true, hero: false }, { glass: true, search: '?glass=css' }, {},
+  ]) {
+    const { p, r } = await ready(opts);
+    p.advance(PREPARE_MS);
+    p.button.dispatch('click');
+    p.play(LOW_MS + 100);
+    const name = JSON.stringify(opts);
+    assert.equal(lensOf(p), undefined, name);
+    assert.match(p.field.style.clipPath, /^path\(evenodd/, name);
+    p.play(THROUGH);
+    await r.entered;
+    assert.equal(p.intro.removed, true, name);
+    assert.equal(p.isOpen(), false, name);
+  }
+});
+
+test('losing the graphics part way shows the page, with nothing left over it', async () => {
+  for (const when of [100, LOW_MS + 200, LOW_MS + LENS_COVERED_MS + 40]) {
+    const { p, r } = await ready({ glass: true });
+    p.button.dispatch('click');
+    p.play(when);
+    p.gls[1].lose();
+    p.play(Math.max(20, LOW_MS + 30 - when));
+    await r.entered;
+    assert.equal(lensOf(p), undefined, `lost at ${when}`);
+    assert.equal(p.intro.removed, true);
+    assert.equal(p.isOpen(), false);
+    assert.equal(p.page.inert, false);
+    assert.equal(p.hasFrame(), false);
+  }
+});
+
+test('a screen that changes size during the lens shows the page itself', async () => {
+  const { p, r } = await ready({ glass: true });
+  p.button.dispatch('click');
+  p.play(LOW_MS + 200);
+  p.field.clientWidth = 844;
+  p.field.clientHeight = 390;
+  p.play(20);
+  await r.entered;
+  assert.equal(lensOf(p), undefined);
+  assert.equal(p.isOpen(), false);
+});
+
+test('pressing again during the entrance does not restart it', async () => {
+  for (const opts of [{}, { glass: true }]) {
+    const { p, r } = await ready(opts);
+    p.button.dispatch('click');
+    p.play(100);
+    p.button.dispatch('click');
+    r.enter();
+    p.play(LOW_MS);
+    r.enter();
+    p.play(THROUGH - LOW_MS - 100);
+    assert.equal(p.intro.removed, true, 'finished on time');
+    r.enter();
+    assert.equal(p.hasFrame(), false);
+    assert.equal(p.scrolls.length, 2, 'one press: to the top at the start and the end');
+  }
+});
+
+test('where neither can be drawn, the heart beats and squeezes, then the intro fades', async () => {
+  const { p, r } = await ready({ cut: false });
+  p.button.dispatch('click');
+  p.play(80);
+  assert.ok(scaleOf(p.heart) > 1.01, 'beating');
+  assert.equal(p.intro.classList.contains(LEAVING_CLASS), false);
+  p.play(LOW_MS - 80);
+  assert.ok(Math.abs(scaleOf(p.heart) - SQUEEZE_TO) < 0.01, 'squeezed');
+  assert.equal(p.intro.classList.contains(LEAVING_CLASS), true);
+  assert.equal(p.isOpen(), false, 'unlocked as the fade starts');
+  assert.equal(p.field.style.clipPath, undefined);
+  assert.deepEqual(p.timers.map((t) => t.ms), [FADE_MS]);
+  assert.ok(LOW_MS + FADE_MS <= 1700);
+  p.runTimers();
+  await r.entered;
+  assert.equal(p.intro.removed, true);
+});
+
+// ---------- the lens and its sizes ----------
 
 test('the final heart covers every corner of tall, wide and square screens', () => {
   const [w, h] = [116, 108];
@@ -343,6 +485,7 @@ test('the final heart covers every corner of tall, wide and square screens', () 
     const corners = [[0, 0], [W, 0], [0, H], [W, H]];
     assert.ok(corners.every(([x, y]) => inside(x, y, s)), `${W}x${H} covered`);
     assert.ok(!corners.every(([x, y]) => inside(x, y, s * 0.9)), `${W}x${H} not much bigger than needed`);
+    assert.ok(Math.abs(entranceSize(s * LENS_REACH)(LOW_MS + COVER_MS) - Math.max(s * LENS_REACH, 8)) < 1e-6, `${W}x${H} reached`);
   }
 });
 
@@ -354,18 +497,58 @@ test('the hole is the screen with the button\'s heart, scaled about its middle, 
   assert.ok(heart.startsWith(`M195.0 ${(422 + points[0][1] * 2).toFixed(1)}L`), 'starts at the dip');
 });
 
-test('with reduced motion, Enter removes the intro at once with no fade', async () => {
-  const p = fakePage({ reduce: true });
-  const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
-  p.button.dispatch('click');
-  assert.equal(p.timers.length, 0);
-  assert.equal(p.hasFrame(), false, 'no beat');
-  assert.equal(p.intro.removed, true);
-  assert.equal(p.isOpen(), false);
-  await r.entered;
+test('the lens curve passes through its points without overshooting them', () => {
+  const points = [[0, 1.3], [510, 1.12], [850, 1]];
+  const c = curve(points);
+  for (const [t, v] of points) assert.ok(Math.abs(c(t) - v) < 1e-9);
+  for (let t = 1; t <= 850; t++) assert.ok(c(t) <= c(t - 1) + 1e-9 && c(t) >= 1);
+  assert.equal(c(-5), 1.3);
+  assert.equal(c(2000), 1);
 });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0)); // photos measured and placed
+test('the lens starts soft, and ends clear, sharp, flat and unmagnified before it fades', () => {
+  const start = lensAt(0);
+  assert.equal(start.presence, 0);
+  assert.ok(start.tint >= 0 && start.focus === 0 && start.zoom > 1 && start.rim === 1 && start.opacity === 1);
+  const covered = lensAt(LENS_COVERED_MS);
+  assert.deepEqual(covered, { presence: 1, tint: 0, focus: 1, zoom: 1, edge: 0, rim: 0, bend: 0, opacity: 1 });
+  assert.equal(lensAt(COVER_MS).bend, 1, 'bending until the heart is past the screen');
+  assert.equal(lensAt(LENS_END_MS).opacity, 0);
+});
+
+test('the distance field holds the heart\'s distances, the same both sides', () => {
+  const field = distanceField(116, 108);
+  assert.equal(field.length, FIELD_SIZE * FIELD_SIZE * 4);
+  const fit = heartFit(116, 108);
+  const read = (i, j) => ((field[(j * FIELD_SIZE + i) * 4] * 256 + field[(j * FIELD_SIZE + i) * 4 + 1]) / 65535) * 2 * FIELD_RANGE_PX - FIELD_RANGE_PX;
+  const where = (i) => ((i + 0.5) / FIELD_SIZE) * 2 * FIELD_HALF_PX - FIELD_HALF_PX;
+  for (const [i, j] of [[128, 128], [60, 100], [200, 90], [128, 200]]) {
+    const real = heartDistance(58 + where(i), 54 + where(j), fit);
+    assert.ok(Math.abs(read(i, j) - Math.max(-FIELD_RANGE_PX, Math.min(FIELD_RANGE_PX, real))) < 0.01);
+    assert.equal(read(i, j), read(FIELD_SIZE - 1 - i, j));
+  }
+});
+
+test('the hero is copied as object-fit: cover shows it', () => {
+  const crop = coverCrop({ left: 10, top: -1, width: 400, height: 800 }, 1000, 1000, '50% 83%');
+  assert.deepEqual([crop.sx, crop.sy, crop.sw, crop.sh], [250, 0, 500, 1000]);
+  assert.deepEqual([crop.x, crop.y, crop.w, crop.h], [10, -1, 400, 800]);
+  const wide = coverCrop({ left: 0, top: 0, width: 800, height: 400 }, 1000, 1000, '50% 100%');
+  assert.deepEqual([wide.sx, wide.sy, wide.sw, wide.sh], [0, 500, 1000, 500]);
+});
+
+test('with reduced motion, Enter removes the intro at once with no beat, lens or fade', async () => {
+  const p = fakePage({ reduce: true, glass: true });
+  const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
+  await settle();
+  p.button.dispatch('click');
+  assert.equal(p.timers.length, 0, 'and no lens was waiting to be built');
+  assert.equal(p.gls.length, 1);
+  assert.equal(p.intro.removed, true);
+  assert.equal(p.isOpen(), false);
+  assert.equal(p.heart.classList.contains(PRESSED_CLASS), false);
+  await r.entered;
+});
 
 test('where it can run, the Enter button gets the bending glass, drawn as the photos are placed; Enter removes it with the field', async () => {
   const p = fakePage({ glass: true });
@@ -379,6 +562,7 @@ test('where it can run, the Enter button gets the bending glass, drawn as the ph
   assert.equal(p.button.classList.contains(GLASS_CLASS), true, 'still shown while entering');
   p.play(THROUGH);
   await r.entered;
+  p.runTimers(); // released a moment later
   assert.equal(p.button.classList.contains(GLASS_CLASS), false);
   assert.equal(p.heart.children.some((c) => c.tag === 'canvas'), false, 'canvas removed');
   assert.equal(p.gls[0].released, true, 'graphics context released');

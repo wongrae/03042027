@@ -112,21 +112,22 @@ div.float-pill{cursor:default;}
 .intro{display:none; position:fixed; inset:0; z-index:100; overflow:hidden; background:var(--bg); touch-action:none; overscroll-behavior:none; transition:opacity .6s ease;} /* .6s = FADE_MS in intro.js */
 html.intro-open .intro, .intro.intro-leaving{display:block;}
 .intro.intro-leaving{opacity:0; pointer-events:none;}
-/* Entering: intro.js cuts a growing heart out of .intro-field (clip-path), so the background
+/* The glass lens that carries the page in (site/js/lens.js), over the intro and the page. */
+.intro-lens{position:fixed; left:0; top:0; z-index:101; pointer-events:none;}
+/* Entering without the lens: intro.js cuts a growing heart out of .intro-field (clip-path), so the background
    moves onto it, and draws a glassy rim along the hole's edge. */
 .intro.intro-opening{background:transparent;}
 .intro-opening .intro-field{background:var(--bg);}
 .intro-rim{position:absolute; inset:0; z-index:2; width:100%; height:100%; pointer-events:none; fill:none; stroke-linejoin:round;}
-.intro-rim-rose{stroke:rgba(255,134,174,.55); stroke-width:8;}
 .intro-rim-light{stroke:rgba(255,255,255,.9); stroke-width:2;}
 /* While it's up, the page behind can't scroll. */
 html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;}
 /* z-index:0 keeps the photos' own stacking inside the field, so the button stays on top. */
 .intro-field{position:absolute; inset:0; z-index:0; display:block;}
-/* "Liquid glass" Enter button as a rose glass heart, with no text (aria-label="Enter"). The
-   photos show through blurred and tinted rose, blush at the top deepening toward the tip, with
+/* "Liquid glass" Enter button as a clear glass heart, with no text (aria-label="Enter"). The
+   photos show through blurred, with
    the same bending, wrapped rim colours and glints as the glass pill. This CSS look is the base
-   (a frosted rose heart); where it can, site/js/glass.js draws the bending glass into a canvas
+   (a frosted clear heart); where it can, site/js/glass.js draws the bending glass into a canvas
    in the button and adds .glass-live (below).
    The outline (the path below, for this 116 × 108 box) comes from heartPath() in glass.js,
    which the shader uses too; tests/glass.test.mjs checks every copy here matches. clip-path
@@ -152,7 +153,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
   position:absolute; left:0; top:0; z-index:1; pointer-events:auto;
   display:block; width:116px; height:108px; margin:0; padding:0; border:0; border-radius:0; cursor:pointer;
   clip-path:path('M58.00 11.77L58.80 11.72L59.45 11.61L60.28 11.38L60.95 11.10L61.65 10.72L63.90 9.13L65.70 8.02L66.75 7.45L67.82 6.92L69.80 6.04L71.63 5.37L73.51 4.81L75.43 4.35L77.39 4.01L79.62 3.77L81.88 3.68L84.16 3.75L86.43 3.97L88.69 4.36L90.93 4.90L92.16 5.27L93.13 5.60L94.34 6.06L95.29 6.46L96.46 7.00L97.61 7.58L98.74 8.22L99.62 8.76L100.70 9.47L101.55 10.07L102.58 10.86L103.38 11.52L104.36 12.38L105.30 13.28L106.20 14.22L106.90 14.99L107.74 15.99L108.38 16.81L109.14 17.87L109.72 18.74L110.41 19.85L110.92 20.76L111.53 21.91L111.98 22.85L112.40 23.81L112.89 25.02L113.24 26.00L113.63 27.24L113.92 28.25L114.22 29.51L114.43 30.54L114.65 31.82L114.78 32.85L114.91 34.15L114.98 35.45L115.00 36.74L114.94 38.56L114.76 40.62L114.49 42.41L114.06 44.43L113.59 46.17L112.93 48.12L112.16 50.02L111.27 51.86L109.66 54.71L107.67 58.03L105.69 61.15L103.70 64.11L101.59 67.10L99.47 69.96L97.20 72.86L94.90 75.65L92.42 78.52L89.73 81.46L87.09 84.21L84.34 86.93L81.45 89.63L78.56 92.20L75.67 94.64L72.60 97.09L69.70 99.29L66.83 101.36L65.54 102.22L64.42 102.83L63.04 103.42L62.33 103.66L61.38 103.92L60.66 104.07L59.70 104.22L58.97 104.29L58.00 104.32L57.03 104.29L56.30 104.22L55.34 104.07L54.62 103.92L53.67 103.66L52.96 103.42L51.58 102.83L50.46 102.22L49.17 101.36L46.30 99.29L43.40 97.09L40.33 94.64L37.44 92.20L34.55 89.63L31.66 86.93L28.91 84.21L26.27 81.46L23.58 78.52L21.10 75.65L18.80 72.86L16.53 69.96L14.41 67.10L12.30 64.11L10.31 61.15L8.33 58.03L6.34 54.71L4.73 51.86L3.84 50.02L3.07 48.12L2.41 46.17L1.94 44.43L1.51 42.41L1.24 40.62L1.06 38.56L1.00 36.74L1.02 35.45L1.09 34.15L1.22 32.85L1.35 31.82L1.57 30.54L1.78 29.51L2.08 28.25L2.37 27.24L2.76 26.00L3.11 25.02L3.60 23.81L4.02 22.85L4.47 21.91L5.08 20.76L5.59 19.85L6.28 18.74L6.86 17.87L7.62 16.81L8.26 15.99L9.10 14.99L9.80 14.22L10.70 13.28L11.64 12.38L12.62 11.52L13.42 10.86L14.45 10.07L15.30 9.47L16.38 8.76L17.26 8.22L18.39 7.58L19.54 7.00L20.71 6.46L21.66 6.06L22.87 5.60L23.84 5.27L25.07 4.90L27.31 4.36L29.57 3.97L31.84 3.75L34.12 3.68L36.38 3.77L38.61 4.01L40.57 4.35L42.49 4.81L44.37 5.37L46.20 6.04L48.18 6.92L49.25 7.45L50.30 8.02L52.10 9.13L54.35 10.72L55.05 11.10L55.72 11.38L56.55 11.61L57.20 11.72Z');
-  background:linear-gradient(180deg, rgba(255,211,225,.58), rgba(255,170,198,.5) 55%, rgba(255,134,174,.56));
+  background:rgba(255,255,255,.18);
   -webkit-backdrop-filter:blur(7px) saturate(180%) brightness(1.05);
   backdrop-filter:blur(7px) saturate(180%) brightness(1.05);
   transition:transform .35s cubic-bezier(.3,1.6,.5,1), background-color .2s;
@@ -169,28 +170,31 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
   content:""; position:absolute; inset:0; pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 108'%3E%3Cpath d='M58.00 11.77L58.80 11.72L59.45 11.61L60.28 11.38L60.95 11.10L61.65 10.72L63.90 9.13L65.70 8.02L66.75 7.45L67.82 6.92L69.80 6.04L71.63 5.37L73.51 4.81L75.43 4.35L77.39 4.01L79.62 3.77L81.88 3.68L84.16 3.75L86.43 3.97L88.69 4.36L90.93 4.90L92.16 5.27L93.13 5.60L94.34 6.06L95.29 6.46L96.46 7.00L97.61 7.58L98.74 8.22L99.62 8.76L100.70 9.47L101.55 10.07L102.58 10.86L103.38 11.52L104.36 12.38L105.30 13.28L106.20 14.22L106.90 14.99L107.74 15.99L108.38 16.81L109.14 17.87L109.72 18.74L110.41 19.85L110.92 20.76L111.53 21.91L111.98 22.85L112.40 23.81L112.89 25.02L113.24 26.00L113.63 27.24L113.92 28.25L114.22 29.51L114.43 30.54L114.65 31.82L114.78 32.85L114.91 34.15L114.98 35.45L115.00 36.74L114.94 38.56L114.76 40.62L114.49 42.41L114.06 44.43L113.59 46.17L112.93 48.12L112.16 50.02L111.27 51.86L109.66 54.71L107.67 58.03L105.69 61.15L103.70 64.11L101.59 67.10L99.47 69.96L97.20 72.86L94.90 75.65L92.42 78.52L89.73 81.46L87.09 84.21L84.34 86.93L81.45 89.63L78.56 92.20L75.67 94.64L72.60 97.09L69.70 99.29L66.83 101.36L65.54 102.22L64.42 102.83L63.04 103.42L62.33 103.66L61.38 103.92L60.66 104.07L59.70 104.22L58.97 104.29L58.00 104.32L57.03 104.29L56.30 104.22L55.34 104.07L54.62 103.92L53.67 103.66L52.96 103.42L51.58 102.83L50.46 102.22L49.17 101.36L46.30 99.29L43.40 97.09L40.33 94.64L37.44 92.20L34.55 89.63L31.66 86.93L28.91 84.21L26.27 81.46L23.58 78.52L21.10 75.65L18.80 72.86L16.53 69.96L14.41 67.10L12.30 64.11L10.31 61.15L8.33 58.03L6.34 54.71L4.73 51.86L3.84 50.02L3.07 48.12L2.41 46.17L1.94 44.43L1.51 42.41L1.24 40.62L1.06 38.56L1.00 36.74L1.02 35.45L1.09 34.15L1.22 32.85L1.35 31.82L1.57 30.54L1.78 29.51L2.08 28.25L2.37 27.24L2.76 26.00L3.11 25.02L3.60 23.81L4.02 22.85L4.47 21.91L5.08 20.76L5.59 19.85L6.28 18.74L6.86 17.87L7.62 16.81L8.26 15.99L9.10 14.99L9.80 14.22L10.70 13.28L11.64 12.38L12.62 11.52L13.42 10.86L14.45 10.07L15.30 9.47L16.38 8.76L17.26 8.22L18.39 7.58L19.54 7.00L20.71 6.46L21.66 6.06L22.87 5.60L23.84 5.27L25.07 4.90L27.31 4.36L29.57 3.97L31.84 3.75L34.12 3.68L36.38 3.77L38.61 4.01L40.57 4.35L42.49 4.81L44.37 5.37L46.20 6.04L48.18 6.92L49.25 7.45L50.30 8.02L52.10 9.13L54.35 10.72L55.05 11.10L55.72 11.38L56.55 11.61L57.20 11.72Z' fill='none' stroke='%237F4A3E' stroke-width='5'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-/* the heart's shadow, a soft rose, behind the button (it can't cast one past its own clip) */
+/* the heart's shadow, a soft grey, behind the button (it can't cast one past its own clip) */
 .intro-heart::before{
   content:""; position:absolute; left:0; top:0; z-index:-1; width:116px; height:108px; pointer-events:none;
   transform:translateY(8px); filter:blur(10px); opacity:.26;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 108'%3E%3Cpath d='M58.00 11.77L58.80 11.72L59.45 11.61L60.28 11.38L60.95 11.10L61.65 10.72L63.90 9.13L65.70 8.02L66.75 7.45L67.82 6.92L69.80 6.04L71.63 5.37L73.51 4.81L75.43 4.35L77.39 4.01L79.62 3.77L81.88 3.68L84.16 3.75L86.43 3.97L88.69 4.36L90.93 4.90L92.16 5.27L93.13 5.60L94.34 6.06L95.29 6.46L96.46 7.00L97.61 7.58L98.74 8.22L99.62 8.76L100.70 9.47L101.55 10.07L102.58 10.86L103.38 11.52L104.36 12.38L105.30 13.28L106.20 14.22L106.90 14.99L107.74 15.99L108.38 16.81L109.14 17.87L109.72 18.74L110.41 19.85L110.92 20.76L111.53 21.91L111.98 22.85L112.40 23.81L112.89 25.02L113.24 26.00L113.63 27.24L113.92 28.25L114.22 29.51L114.43 30.54L114.65 31.82L114.78 32.85L114.91 34.15L114.98 35.45L115.00 36.74L114.94 38.56L114.76 40.62L114.49 42.41L114.06 44.43L113.59 46.17L112.93 48.12L112.16 50.02L111.27 51.86L109.66 54.71L107.67 58.03L105.69 61.15L103.70 64.11L101.59 67.10L99.47 69.96L97.20 72.86L94.90 75.65L92.42 78.52L89.73 81.46L87.09 84.21L84.34 86.93L81.45 89.63L78.56 92.20L75.67 94.64L72.60 97.09L69.70 99.29L66.83 101.36L65.54 102.22L64.42 102.83L63.04 103.42L62.33 103.66L61.38 103.92L60.66 104.07L59.70 104.22L58.97 104.29L58.00 104.32L57.03 104.29L56.30 104.22L55.34 104.07L54.62 103.92L53.67 103.66L52.96 103.42L51.58 102.83L50.46 102.22L49.17 101.36L46.30 99.29L43.40 97.09L40.33 94.64L37.44 92.20L34.55 89.63L31.66 86.93L28.91 84.21L26.27 81.46L23.58 78.52L21.10 75.65L18.80 72.86L16.53 69.96L14.41 67.10L12.30 64.11L10.31 61.15L8.33 58.03L6.34 54.71L4.73 51.86L3.84 50.02L3.07 48.12L2.41 46.17L1.94 44.43L1.51 42.41L1.24 40.62L1.06 38.56L1.00 36.74L1.02 35.45L1.09 34.15L1.22 32.85L1.35 31.82L1.57 30.54L1.78 29.51L2.08 28.25L2.37 27.24L2.76 26.00L3.11 25.02L3.60 23.81L4.02 22.85L4.47 21.91L5.08 20.76L5.59 19.85L6.28 18.74L6.86 17.87L7.62 16.81L8.26 15.99L9.10 14.99L9.80 14.22L10.70 13.28L11.64 12.38L12.62 11.52L13.42 10.86L14.45 10.07L15.30 9.47L16.38 8.76L17.26 8.22L18.39 7.58L19.54 7.00L20.71 6.46L21.66 6.06L22.87 5.60L23.84 5.27L25.07 4.90L27.31 4.36L29.57 3.97L31.84 3.75L34.12 3.68L36.38 3.77L38.61 4.01L40.57 4.35L42.49 4.81L44.37 5.37L46.20 6.04L48.18 6.92L49.25 7.45L50.30 8.02L52.10 9.13L54.35 10.72L55.05 11.10L55.72 11.38L56.55 11.61L57.20 11.72Z' fill='%23A83563'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  transition:opacity .27s ease; /* .27s = SQUEEZE_MS in intro.js */
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 108'%3E%3Cpath d='M58.00 11.77L58.80 11.72L59.45 11.61L60.28 11.38L60.95 11.10L61.65 10.72L63.90 9.13L65.70 8.02L66.75 7.45L67.82 6.92L69.80 6.04L71.63 5.37L73.51 4.81L75.43 4.35L77.39 4.01L79.62 3.77L81.88 3.68L84.16 3.75L86.43 3.97L88.69 4.36L90.93 4.90L92.16 5.27L93.13 5.60L94.34 6.06L95.29 6.46L96.46 7.00L97.61 7.58L98.74 8.22L99.62 8.76L100.70 9.47L101.55 10.07L102.58 10.86L103.38 11.52L104.36 12.38L105.30 13.28L106.20 14.22L106.90 14.99L107.74 15.99L108.38 16.81L109.14 17.87L109.72 18.74L110.41 19.85L110.92 20.76L111.53 21.91L111.98 22.85L112.40 23.81L112.89 25.02L113.24 26.00L113.63 27.24L113.92 28.25L114.22 29.51L114.43 30.54L114.65 31.82L114.78 32.85L114.91 34.15L114.98 35.45L115.00 36.74L114.94 38.56L114.76 40.62L114.49 42.41L114.06 44.43L113.59 46.17L112.93 48.12L112.16 50.02L111.27 51.86L109.66 54.71L107.67 58.03L105.69 61.15L103.70 64.11L101.59 67.10L99.47 69.96L97.20 72.86L94.90 75.65L92.42 78.52L89.73 81.46L87.09 84.21L84.34 86.93L81.45 89.63L78.56 92.20L75.67 94.64L72.60 97.09L69.70 99.29L66.83 101.36L65.54 102.22L64.42 102.83L63.04 103.42L62.33 103.66L61.38 103.92L60.66 104.07L59.70 104.22L58.97 104.29L58.00 104.32L57.03 104.29L56.30 104.22L55.34 104.07L54.62 103.92L53.67 103.66L52.96 103.42L51.58 102.83L50.46 102.22L49.17 101.36L46.30 99.29L43.40 97.09L40.33 94.64L37.44 92.20L34.55 89.63L31.66 86.93L28.91 84.21L26.27 81.46L23.58 78.52L21.10 75.65L18.80 72.86L16.53 69.96L14.41 67.10L12.30 64.11L10.31 61.15L8.33 58.03L6.34 54.71L4.73 51.86L3.84 50.02L3.07 48.12L2.41 46.17L1.94 44.43L1.51 42.41L1.24 40.62L1.06 38.56L1.00 36.74L1.02 35.45L1.09 34.15L1.22 32.85L1.35 31.82L1.57 30.54L1.78 29.51L2.08 28.25L2.37 27.24L2.76 26.00L3.11 25.02L3.60 23.81L4.02 22.85L4.47 21.91L5.08 20.76L5.59 19.85L6.28 18.74L6.86 17.87L7.62 16.81L8.26 15.99L9.10 14.99L9.80 14.22L10.70 13.28L11.64 12.38L12.62 11.52L13.42 10.86L14.45 10.07L15.30 9.47L16.38 8.76L17.26 8.22L18.39 7.58L19.54 7.00L20.71 6.46L21.66 6.06L22.87 5.60L23.84 5.27L25.07 4.90L27.31 4.36L29.57 3.97L31.84 3.75L34.12 3.68L36.38 3.77L38.61 4.01L40.57 4.35L42.49 4.81L44.37 5.37L46.20 6.04L48.18 6.92L49.25 7.45L50.30 8.02L52.10 9.13L54.35 10.72L55.05 11.10L55.72 11.38L56.55 11.61L57.20 11.72Z' fill='%23505058'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-.intro-enter:hover{background-color:rgba(255,255,255,.12);}
-.intro-enter:active{background-color:rgba(255,255,255,.2);}
+.intro-enter:hover{background-color:rgba(255,255,255,.32);}
+.intro-enter:active{background-color:rgba(255,255,255,.4);}
+/* pressed: the glow fades out in the squeeze, so the heart that grows has none */
+.intro-heart.pressed::before{opacity:0;}
 /* glass.js running: its canvas, behind the button and 14px bigger all round (CANVAS_PAD_PX),
-   draws the blur, tint and highlights, so the CSS ones are switched off. The rim glint is
+   draws the blur and highlights, so the CSS ones are switched off. The rim glint is
    fainter so the colours the glass wraps around its edge show through, and hidden while the
    outline wobbles. */
 .intro-enter-glass{position:absolute; left:-14px; top:-14px; z-index:0; width:calc(100% + 28px); height:calc(100% + 28px); pointer-events:none;}
 .intro-enter.glass-live{background:none; -webkit-backdrop-filter:none; backdrop-filter:none;}
 .intro-enter.glass-live::before{opacity:.4;}
 .intro-heart.rippling .intro-enter::before{opacity:0;}
-/* Where blur isn't available, or the visitor asks for less transparency: a nearly solid rose heart. */
+/* Where blur isn't available, or the visitor asks for less transparency: a nearly solid white heart. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .intro-enter{background:rgba(255,184,206,.92);}
+  .intro-enter{background:rgba(255,255,255,.92);}
 }
 @media (prefers-reduced-transparency: reduce){
-  .intro-enter{background:rgba(255,184,206,.96); -webkit-backdrop-filter:none; backdrop-filter:none;}
+  .intro-enter, .intro-enter:hover, .intro-enter:active{background:rgba(255,255,255,.96); -webkit-backdrop-filter:none; backdrop-filter:none;}
 }
 @media (prefers-reduced-motion: reduce){
   .intro, .intro-enter{transition:none;}

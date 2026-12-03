@@ -1,7 +1,8 @@
 // Full-screen intro, like afterduskmedia.com: the drag-around photo field fills the
 // whole screen with an Enter button in the middle. On Enter the heart gives a "lub-dub",
-// and out of the "dub" a heart-shaped window grows until the home page fills the screen,
-// at the top of the hero. Browsers that can't cut the window fade the intro out instead.
+// squeezes a little from the top of the "dub", then grows until the home page fills the
+// screen, at the top of the hero. It grows as a glass lens carrying the page (lens.js);
+// where that can't be drawn, as a flat window cut in the intro; failing that, it fades.
 //
 // Whether to show it is decided before the first paint by a small inline script in
 // index.html's <head>, which adds `intro-open` to <html> (CSS then shows the intro
@@ -10,19 +11,35 @@
 // checks the two agree. Without JS the class is never added, so there's no intro.
 import { initPhotoField } from './photo-field.js';
 import {
-  initGlass, rippleAt, buttonBox, heartPath, heartFit, heartDistance, IDLE_RIPPLE, PRESS_RIPPLE,
+  initGlass, rippleAt, buttonBox, heartPath, heartFit, heartDistance, IDLE_RIPPLE, RIPPLE_MS, GLASS_CLASS,
 } from './glass.js';
+import { createLens, curve, lensAt, LENS_IN, LENS_COVERED_MS, LENS_END_MS } from './lens.js';
 import { prefersReducedMotion } from './video-scrub.js';
 
-// ---- Entering: the press "lub-dub", then the window ----
-export const HANDOFF_MS = 310; // from the press: the window takes over as the "dub" swells
-export const WINDOW_MS = 1000; // for the window to grow past every corner
-export const WINDOW_EASE = 3; // how much the growth speeds up (1 = steady)
-export const PRESS_BLEND_MS = 150; // for a beat that was cut off to ease into the press beat
-export const HEART_FADE = 0.3; // the button has faded by this fraction of the window's growth
-export const RIM_IN = 0.12; // the rim has appeared by this fraction...
-export const RIM_OUT = 0.6; // ...and starts to go at this one, gone by the end
-const END_MARGIN = 1.03; // grows this much past the last corner, so no rim is left in it
+// ---- Entering: the idle "lub-dub", a squeeze from the top of the "dub", then growth only ----
+/** When the "dub" is at its biggest, ms from the press. */
+export const PEAK_MS = (() => {
+  let at = 260;
+  for (let t = at + 1; t < 500; t++) if (rippleAt(t, IDLE_RIPPLE).scale > rippleAt(at, IDLE_RIPPLE).scale) at = t;
+  return at;
+})();
+export const SQUEEZE_TO = 0.9; // the size at the bottom of the squeeze (1 = resting)
+export const SQUEEZE_MS = 270; // from the top of the "dub" to there; matches the glow's fade in base.css
+export const LOW_MS = PEAK_MS + SQUEEZE_MS;
+// [ms after the squeeze, size]: how the heart grows. At the last it covers the screen.
+export const GROW = [[150, 1.3], [300, 2.7], [500, 7]];
+export const COVER_MS = 660;
+export const PRESS_BLEND_MS = 150; // for a beat that was cut off to ease into the entrance
+export const LENS_REACH = 1.2; // the lens grows this much past the corners, so none of its edge is left
+export const WINDOW_HEART_FADE_MS = 200; // the button fading as the flat window opens
+export const RIM_IN_MS = 100; // the flat window's rim appears by this long after the squeeze...
+export const RIM_OUT_MS = 300; // ...and starts to go at this, gone when the screen is covered
+const END_MARGIN = 1.03; // the window grows this much past the last corner, so no rim is left in it
+// The lens is built this long after the heart arrives (once its arrival ripple is over).
+export const PREPARE_MS = RIPPLE_MS + 200;
+// The graphics are released this long after the page is showing: it can stall for a moment.
+export const RELEASE_MS = 200;
+export const PRESSED_CLASS = 'pressed'; // on the button's wrapper: its glow fades out
 export const OPENING_CLASS = 'intro-opening'; // on the intro: the window is open
 export const RIM_CLASS = 'intro-rim';
 // Fade-out length (where there's no window); matches the .intro opacity transition in base.css.
@@ -54,33 +71,41 @@ export function cameFromSite(referrer, location) {
 const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 
 /**
- * The press beat `t` ms after pressing, as a rippleAt() state. `from` is how the heart was
- * when pressed: the beat starts from there and eases away from it, so a cut-off beat doesn't
- * snap. Its shaking has died down by HANDOFF_MS, so the window's outline matches the heart's.
+ * The heart's size `t` ms after pressing, from the top of the "dub" on: down to SQUEEZE_TO,
+ * then only up, to `end` (at least past the last GROW point) at LOW_MS + COVER_MS.
  */
-export function pressBeatAt(t, from = rippleAt(Infinity)) {
-  const beat = rippleAt(t, PRESS_RIPPLE);
-  const left = 1 - smooth(t / PRESS_BLEND_MS); // how much of `from` remains
-  const calm = 1 - smooth(t / HANDOFF_MS);
-  return {
-    scale: beat.scale + (from.scale - 1) * left,
-    wobble: beat.wobble * calm + from.wobble * left,
-    wobblePhase: left > 0.5 ? from.wobblePhase : beat.wobblePhase,
-    wave: beat.wave * calm + from.wave * left,
-    wavePhase: left > 0.5 ? from.wavePhase : beat.wavePhase,
-    done: false,
-  };
+export function entranceSize(end) {
+  const points = [
+    [PEAK_MS, rippleAt(PEAK_MS, IDLE_RIPPLE).scale],
+    [LOW_MS, SQUEEZE_TO],
+    ...GROW.map(([t, s]) => [LOW_MS + t, s]),
+    [LOW_MS + COVER_MS, Math.max(end, GROW.at(-1)[1] + 1)],
+  ];
+  const log = curve(points.map(([t, s]) => [t, Math.log(s)]));
+  return (t) => Math.exp(log(t));
 }
 
 /**
- * The window's size (1 = the button's heart) at fraction `u` of its growth: it starts at the
- * heart's size and speed at the hand-off and speeds up to `end`.
+ * The heart `t` ms after pressing, as a rippleAt() state, for t up to the end of the squeeze
+ * and on. `from` is how it was when pressed: it eases from there, so a cut-off beat doesn't
+ * snap. The idle beat exactly, then its shaking dies away as it squeezes.
  */
-export function windowScale(u, end) {
-  const start = pressBeatAt(HANDOFF_MS).scale;
-  const speed = (start - pressBeatAt(HANDOFF_MS - 1).scale) * WINDOW_MS; // per whole growth
-  const x = Math.min(1, Math.max(0, u));
-  return start + speed * x + (end - start - speed) * x ** WINDOW_EASE;
+export function pressStateAt(t, from = rippleAt(Infinity), size = entranceSize(0)) {
+  if (t <= PEAK_MS) {
+    const beat = rippleAt(t, IDLE_RIPPLE);
+    const left = 1 - smooth(t / PRESS_BLEND_MS); // how much of `from` remains
+    return {
+      scale: beat.scale + (from.scale - 1) * left,
+      wobble: beat.wobble + (from.wobble - beat.wobble) * left,
+      wobblePhase: left > 0.5 ? from.wobblePhase : beat.wobblePhase,
+      wave: beat.wave + (from.wave - beat.wave) * left,
+      wavePhase: left > 0.5 ? from.wavePhase : beat.wavePhase,
+      done: false,
+    };
+  }
+  const peak = rippleAt(PEAK_MS, IDLE_RIPPLE);
+  const calm = 1 - smooth((t - PEAK_MS) / SQUEEZE_MS);
+  return { ...peak, scale: size(t), wobble: peak.wobble * calm, wave: peak.wave * calm };
 }
 
 /**
@@ -115,6 +140,14 @@ export function holePaths(points, { cx, cy, s, W, H }) {
 /** Whether this browser can cut the window. */
 function canCutWindow(win, doc) {
   return !!win.CSS?.supports?.('clip-path', "path(evenodd, 'M0 0H1V1Z')") && !!doc.createElementNS;
+}
+
+/** The hero as the page shows it now: its video's frame, or the still; null if neither is ready. */
+function heroPicture(doc) {
+  const video = doc.querySelector?.('.hero-stage > .scrub-video.ready');
+  if (video?.readyState >= 2) return video;
+  const still = doc.getElementById?.('hero-still');
+  return still?.complete && still.naturalWidth > 0 ? still : null;
 }
 
 /** The size of a heart that CSS is animating (1 if it isn't). */
@@ -159,7 +192,18 @@ export function initIntro({
   let idleTimer = null;
   let arrived = false;
   let leaving = false;
-  let opening = false; // the window has taken over from the press beat
+  let opening = false; // the lens or window has taken over from the button
+  // The lens, built ahead of the press: null if not yet, false if it can't be.
+  let lens = null;
+  let prepareTimer = null;
+  const prepareLens = () => {
+    if (prepareTimer !== null) win.clearTimeout(prepareTimer);
+    prepareTimer = null;
+    // only where the button's bending glass is showing
+    if (lens === null && button?.classList.contains(GLASS_CLASS)) {
+      lens = createLens({ doc, win, w: button.offsetWidth, h: button.offsetHeight }) || false;
+    }
+  };
   const stopIdle = () => {
     if (idleTimer !== null) win.clearTimeout(idleTimer);
     idleTimer = null;
@@ -189,12 +233,15 @@ export function initIntro({
     heart.classList.add(ARRIVED_CLASS);
     if (!late && !prefersReducedMotion(win) && !glass?.ripple()) heart.classList.add(BOUNCE_CLASS);
     scheduleIdle();
+    if (!prefersReducedMotion(win) && button?.classList.contains(GLASS_CLASS)) {
+      prepareTimer = win.setTimeout(prepareLens, PREPARE_MS);
+    }
   };
   const field = initPhotoField({
     photos, layout, win, panWheel: true, section,
     label: 'Photos. Drag, scroll, or use the arrow keys, to move around.',
     onRender: (drawn) => {
-      if (!opening) glass?.update(drawn); // once the window opens, the button is only fading
+      if (!opening) glass?.update(drawn); // once the page starts to show, the button is only fading
       arrive();
     },
   });
@@ -216,10 +263,18 @@ export function initIntro({
     unlock();
     win.scrollTo?.(0, 0); // start at the top of the hero
   };
-  const finish = () => {
+  const removeIntro = () => {
     field.destroy();
-    glass.destroy();
     intro.remove(); // focus (if on the button) falls back to the page
+  };
+  const release = () => {
+    glass.destroy();
+    if (lens) lens.destroy();
+    lens = false;
+  };
+  const finish = () => {
+    removeIntro();
+    release();
     resolveEntered();
   };
   const fadeOut = () => {
@@ -229,13 +284,19 @@ export function initIntro({
   };
   /** Puts the heart in a beat's state, with or without the bending glass. */
   const pose = (state) => {
-    glass.show(state);
+    if (!opening) glass.show(state);
     if (heart) heart.style.transform = `scale(${state.scale.toFixed(4)})`;
   };
+  /** Where the button's heart is on the screen. */
+  const place = () => {
+    const w = button.offsetWidth;
+    const h = button.offsetHeight;
+    const box = buttonBox(button.getBoundingClientRect(), section.getBoundingClientRect(), w, h);
+    return { w, h, cx: box.x + w / 2, cy: box.y + h / 2, W: section.clientWidth, H: section.clientHeight };
+  };
 
-  /** Starts the window; returns how to draw it at fraction u of its growth. */
-  function openWindow(points) {
-    pose(pressBeatAt(HANDOFF_MS)); // at rest in shape, for the hand-off
+  /** Starts the flat window; returns how to draw it `since` ms after the squeeze. */
+  function openWindow(points, size) {
     opening = true;
     const svg = (tag, className) => {
       const el = doc.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -244,35 +305,44 @@ export function initIntro({
       return el;
     };
     const rim = svg('svg', RIM_CLASS);
-    const lines = [svg('path', `${RIM_CLASS}-rose`), svg('path', `${RIM_CLASS}-light`)];
-    rim.append(...lines);
+    const line = svg('path', `${RIM_CLASS}-light`);
+    rim.append(line);
     intro.append(rim);
     intro.classList.add(OPENING_CLASS);
-    const w = button.offsetWidth;
-    const h = button.offsetHeight;
-    let screen = null; // measured again if the screen changes size
-    return (u) => {
-      const W = section.clientWidth;
-      const H = section.clientHeight;
-      if (screen?.W !== W || screen.H !== H) {
-        const box = buttonBox(button.getBoundingClientRect(), section.getBoundingClientRect(), w, h);
-        const at = { w, h, cx: box.x + w / 2, cy: box.y + h / 2, W, H };
-        screen = { ...at, end: windowEndScale(at) };
-      }
-      const s = windowScale(u, screen.end);
-      const paths = holePaths(points, { ...screen, s });
+    return (since) => {
+      const at = place();
+      const s = size(LOW_MS + since);
+      const paths = holePaths(points, { ...at, s });
       section.style.clipPath = `path(evenodd, '${paths.hole}')`;
-      for (const line of lines) line.setAttribute('d', paths.heart);
-      rim.style.opacity = String(smooth(u / RIM_IN) * (1 - smooth((u - RIM_OUT) / (1 - RIM_OUT))));
+      line.setAttribute('d', paths.heart);
+      rim.style.opacity = String(smooth(since / RIM_IN_MS) * (1 - smooth((since - RIM_OUT_MS) / (COVER_MS - RIM_OUT_MS))));
       heart.style.transform = `scale(${s.toFixed(4)})`;
-      heart.style.opacity = String(1 - smooth(u / HEART_FADE));
+      heart.style.opacity = String(1 - smooth(since / WINDOW_HEART_FADE_MS));
     };
+  }
+
+  /** How to enter: the lens, the flat window or the fade, with what each needs. */
+  function chooseEntrance() {
+    if (heart && button && section) {
+      const at = place();
+      prepareLens();
+      if (lens && button.classList.contains(GLASS_CLASS) && lens.start({ ...at, hero: heroPicture(doc) })) {
+        return { kind: 'lens', at, end: windowEndScale(at) * LENS_REACH };
+      }
+      if (lens) lens.remove();
+      if (canCutWindow(win, doc)) {
+        // the outline is worked out now: it takes a moment, which would show as a hitch later
+        return { kind: 'window', at, end: windowEndScale(at), points: heartPoints(at.w, at.h) };
+      }
+    }
+    return { kind: 'fade', end: 0 };
   }
 
   function enter() {
     if (leaving) return;
     leaving = true;
     stopIdle();
+    if (prepareTimer !== null) win.clearTimeout(prepareTimer);
     doc.removeEventListener?.('visibilitychange', scheduleIdle);
     button?.removeEventListener('click', enter);
     if (prefersReducedMotion(win)) {
@@ -282,47 +352,82 @@ export function initIntro({
     }
     win.scrollTo?.(0, 0);
 
-    // Stop whatever beat is playing, remembering the heart's size at that moment.
+    // Stop whatever beat is playing, remembering the heart as it was at that moment.
     const from = { ...glass.hold() };
     if (heart) {
       if (from.scale === 1) from.scale = cssScale(heart, win);
       heart.classList.remove(BOUNCE_CLASS, SOFT_BEAT_CLASS);
       heart.classList.add(ARRIVED_CLASS);
     }
-    const windowed = !!(heart && button && section) && canCutWindow(win, doc);
-    // worked out now: it takes a moment, which would show as a hitch at the hand-off
-    const points = windowed ? heartPoints(button.offsetWidth, button.offsetHeight) : null;
-    let draw = null;
+    const way = chooseEntrance();
+    const size = entranceSize(way.end);
+    let draw = null; // the flat window
     let start = null;
-    let covered = false; // the fully open window has been drawn
+    let covered = false; // the page covers the screen
+
+    /** One frame of the lens, `since` ms after the squeeze; false once there is no more. */
+    const lensFrame = (since, s) => {
+      // a rotated or resized screen no longer matches the copy of the page, and lost graphics
+      // can't draw: either way, show the page itself
+      const moved = !covered && (section.clientWidth !== way.at.W || section.clientHeight !== way.at.H);
+      const look = lensAt(since);
+      if (moved || !lens.draw(look, s)) {
+        lens.remove();
+        return false;
+      }
+      if (!covered) {
+        heart.style.opacity = look.presence < 1 ? '1' : '0'; // stays solid under the lens as it fades in
+        if (since >= LENS_IN[1]) opening = true;
+        if (since >= LENS_COVERED_MS) { // the page itself can show underneath
+          covered = true;
+          unlockToTop();
+          removeIntro();
+        }
+      }
+      return since < LENS_END_MS;
+    };
+    const endLens = () => {
+      if (!covered) {
+        unlockToTop();
+        removeIntro();
+      }
+      lens.remove();
+      resolveEntered();
+      win.setTimeout(release, RELEASE_MS);
+    };
+
     const step = (now) => {
       start ??= now;
       const t = now - start;
-      if (!windowed) {
-        if (t >= PRESS_RIPPLE.ms) {
-          pose(rippleAt(Infinity));
-          fadeOut();
+      const since = t - LOW_MS;
+      if (t >= PEAK_MS) heart?.classList.add(PRESSED_CLASS);
+      if (way.kind === 'lens') {
+        const state = pressStateAt(t, from, size);
+        if (!covered) pose(state);
+        if (since >= 0 && !lensFrame(since, state.scale)) {
+          endLens();
           return;
         }
-        pose(pressBeatAt(t, from));
-      } else if (t < HANDOFF_MS) {
-        pose(pressBeatAt(t, from));
+      } else if (since < 0) {
+        pose(pressStateAt(t, from, size));
+      } else if (way.kind === 'fade') {
+        pose(pressStateAt(LOW_MS, from, size));
+        fadeOut();
+        return;
       } else {
-        // Clean up a frame after the window covers the screen: removing the glass can stall
-        // for a moment, which mustn't hold back that last picture.
+        // clean up a frame after the window covers the screen, so that picture is painted
         if (covered) {
           unlockToTop();
           finish();
           return;
         }
-        draw ||= openWindow(points);
-        const u = (t - HANDOFF_MS) / WINDOW_MS;
-        draw(Math.min(1, u));
-        covered = u >= 1;
+        draw ||= (pose(pressStateAt(LOW_MS, from, size)), openWindow(way.points, size));
+        draw(Math.min(COVER_MS, since));
+        covered = since >= COVER_MS;
       }
       win.requestAnimationFrame(step);
     };
-    pose(pressBeatAt(0, from));
+    pose(pressStateAt(0, from, size));
     win.requestAnimationFrame(step);
   }
   button?.addEventListener('click', enter);
