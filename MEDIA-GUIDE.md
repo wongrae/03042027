@@ -39,6 +39,7 @@ How to prepare the three pieces of media that replace the placeholders on the ma
 ### Footage that scrubs well
 - **Slow, steady motion** (gentle camera moves, slow turns, fabric, hair) looks dreamy. Fast pans and whip moves look jumpy in any scrub. Hard cuts are fine.
 - The **first frame** is the still guests see while it loads (and the fallback image), so make it a good picture.
+- The home page **opens in black and white** on the first frame, with the spiral of words over it, so check the first frame reads well that way too.
 - The **last frame** is what's on screen as guests scroll on to the next section.
 
 ### Smoothness and scroll feel
@@ -118,7 +119,7 @@ Keep the original in `source-media/panorama/`. The site uses `site/img/panorama.
 ## Handing over
 Put the files anywhere in this project folder (originals go in `source-media/`, which isn't published) and tell Claude. Claude will then:
 1. Encode the hero video: re-time it to ~8s with no frames dropped, every frame a keyframe, under ~10 MB.
-2. Make the hero still from the video's first frame.
+2. Make the hero still from the video's first frame, and its black-and-white copy for the opening.
 3. Swap in the info image (slicing it if needed), adding the tap area for directions and the alt text.
 4. Compress the panorama if needed and save it as `site/img/panorama.jpg`.
 5. Test them, then you check on a real iPhone and Android phone.
@@ -134,7 +135,14 @@ ffmpeg -i source-media/hero/<clip>.mov -an \
   -c:v libx264 -preset slow -crf 28 -g 1 -pix_fmt yuv420p -movflags +faststart \
   site/video/hero.mp4
 ffmpeg -i site/video/hero.mp4 -frames:v 1 -q:v 4 site/img/hero-still.jpg
+# black-and-white copy for the opening: redo it whenever hero-still.jpg changes
+# (the same grey as the browser's grayscale(), so nothing shifts when the video takes over)
+ffmpeg -i site/img/hero-still.jpg -vf "format=rgb24,colorchannelmixer=.2126:.7152:.0722:0:.2126:.7152:.0722:0:.2126:.7152:.0722,format=yuvj420p" -q:v 3 site/img/hero-still-bw.jpg
 ```
 
 Raise the width (for example to 900) if the file stays well under 10 MB. Adjust `-crf` to trade size against quality.
 </details>
+
+## Spiral artwork (the opening)
+
+The spiral that writes itself over the hero is `site/img/spiral.png` (transparent background, red writing). If it changes, replace the file and run `node scripts/cut-spiral.mjs`, which cuts it into letters in writing order. The letters and "o"s must not touch each other.

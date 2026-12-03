@@ -144,8 +144,14 @@ function canCutWindow(win, doc) {
   return !!win.CSS?.supports?.('clip-path', "path(evenodd, 'M0 0H1V1Z')") && !!doc.createElementNS;
 }
 
-/** The hero as the page shows it now: its video's frame, or the still; null if neither is ready. */
+/**
+ * The hero as the page shows it now: the opening's black-and-white frame while there is one
+ * (spiral.js), else its video's frame, or the still; null if that isn't ready.
+ */
 function heroPicture(doc) {
+  const bw = doc.getElementById?.('hero-bw');
+  // never the colour picture in its place: the page would turn grey as the lens hands over
+  if (bw) return bw.complete && bw.naturalWidth > 0 ? bw : null;
   const video = doc.querySelector?.('.hero-stage > .scrub-video.ready');
   if (video?.readyState >= 2) return video;
   const still = doc.getElementById?.('hero-still');
@@ -159,8 +165,10 @@ function cssScale(el, win) {
 }
 
 /**
+ * `onEnter` is called when an animated entrance starts (not when the intro is skipped, or just
+ * disappears for reduced motion).
  * @param {{ photos?: string[]|null, layout?: object|null, intro?: HTMLElement|null,
- *   page?: HTMLElement|null, win?: Window }} options
+ *   page?: HTMLElement|null, win?: Window, onEnter?: () => void }} options
  * @returns {{ active: boolean, entered: Promise<void>, enter: () => void }}
  */
 export function initIntro({
@@ -168,6 +176,7 @@ export function initIntro({
   intro = globalThis.document?.getElementById('intro'),
   page = globalThis.document?.querySelector('.page'),
   win = globalThis.window,
+  onEnter = null,
 } = {}) {
   const inactive = { active: false, entered: Promise.resolve(), enter() {} };
   if (!intro || !win) return inactive;
@@ -373,6 +382,7 @@ export function initIntro({
       return;
     }
     win.scrollTo?.(0, 0);
+    onEnter?.();
 
     // Stop whatever beat is playing, remembering the heart as it was at that moment.
     const from = { ...glass.hold() };

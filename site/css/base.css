@@ -82,7 +82,13 @@ div.float-pill{cursor:default;}
    (100vh, at least 560px), centred with margins rather than a transform, which could put it on a
    half pixel. It also runs 1px past the stage's top and bottom, so its edges are clipped off:
    on iPhone a video's edge row can otherwise show as a faint line against the next section. */
-#hero-still, .hero-stage > .scrub-video{position:absolute; top:-1px; bottom:auto; left:0; right:0; margin:0 auto; height:calc(100% + 2px); width:min(100%, max(var(--hero-vh, 100vh), 560px) * 2 / 3); object-fit:cover; object-position:50% 83%;}
+#hero-still, .hero-stage > .scrub-video, #hero-bw{position:absolute; top:-1px; bottom:auto; left:0; right:0; margin:0 auto; height:calc(100% + 2px); width:min(100%, max(var(--hero-vh, 100vh), 560px) * 2 / 3); object-fit:cover; object-position:50% 83%;}
+
+/* ---- opening (spiral.js): the black-and-white first frame sits over the video until the guest scrolls;
+   from then the video and still under it are greyed, easing back to colour. The spiral is drawn on a
+   canvas over everything, the heart entrance included (its lens is z-index 101), and takes no taps. */
+.hero-stage.spiral-grey > #hero-still, .hero-stage.spiral-grey > .scrub-video{filter:grayscale(var(--spiral-grey, 1));}
+canvas.spiral{position:fixed; left:0; top:0; z-index:102; pointer-events:none;}
 
 /* ---- panorama: the full window width (it sits outside the .column wrappers), 928/848 as tall as it is wide (capped at the screen height); the picture
    fills that height, and panorama.js repeats it sideways and moves the row ---- */

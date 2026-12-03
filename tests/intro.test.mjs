@@ -108,7 +108,8 @@ function fakePage({ open = true, reduce = false, glass = false, search = '', cut
   doc.body = body;
   const still = Object.assign(fakeEl('img'), { complete: true, naturalWidth: 1080, naturalHeight: 1920 });
   still.getBoundingClientRect = () => ({ left: 0, top: -1, width: 390, height: 846 });
-  doc.getElementById = (id) => (hero && id === 'hero-still' ? still : null);
+  const parts = { 'hero-still': hero ? still : null }; // tests add 'hero-bw' for the opening
+  doc.getElementById = (id) => parts[id] || null;
   intro.querySelector = (sel) => ({ '.intro-field': field, '.intro-enter': button })[sel] || null;
   const timers = [];
   let timerId = 0;
@@ -159,7 +160,7 @@ function fakePage({ open = true, reduce = false, glass = false, search = '', cut
   // draws the waiting frames, then one every `step` ms until `ms` have passed
   const play = (ms, step = 10) => { drawFrames(); for (let t = 0; t < ms; t += step) { clock += step; drawFrames(); } };
   const listening = () => [winListeners, docListeners].flatMap((m) => Object.values(m)).reduce((n, s) => n + s.size, 0);
-  return { doc, body, intro, field, button, heart, page, win, timers, scrolls, runTimers, isOpen, gls, advance, fireWin, setHidden, hasFrame, endFrames, play, listening };
+  return { parts, still, doc, body, intro, field, button, heart, page, win, timers, scrolls, runTimers, isOpen, gls, advance, fireWin, setHidden, hasFrame, endFrames, play, listening };
 }
 
 const PHOTOS = Array.from({ length: 20 }, (_, i) => `./img/photo-field/${String(i + 1).padStart(2, '0')}.jpg`);
@@ -771,4 +772,36 @@ test('hovering restarts the idle wait: there is only ever one heartbeat timer', 
   const before = beats();
   p.advance(IDLE_MS * 4);
   assert.equal(beats(), before + 4);
+});
+
+// ---------- the opening (spiral.js): told of the press, and carried by the lens ----------
+
+test('onEnter is told when an animated entrance starts, once, and not for a skipped or reduced-motion intro', async () => {
+  for (const [opts, expected] of [[{}, 1], [{ glass: true }, 1], [{ cut: false }, 1], [{ reduce: true }, 0], [{ open: false }, 0]]) {
+    const p = fakePage(opts);
+    let calls = 0;
+    const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win, onEnter: () => { calls++; } });
+    await settle();
+    assert.equal(calls, 0, 'not before the press');
+    r.enter();
+    r.enter();
+    assert.equal(calls, expected, JSON.stringify(opts));
+  }
+});
+
+test('the lens carries the black-and-white opening frame when there is one, never the colour still in its place', async () => {
+  for (const [loaded, lensUp] of [[true, true], [false, false]]) {
+    const { p } = await ready({ glass: true });
+    const bw = Object.assign({ ...p.still }, { complete: loaded, naturalWidth: loaded ? 1080 : 0 });
+    let asked = 0;
+    bw.getBoundingClientRect = () => { asked++; return { left: 0, top: -1, width: 390, height: 846 }; };
+    p.parts['hero-bw'] = bw;
+    p.button.dispatch('click');
+    assert.equal(Boolean(lensOf(p)), lensUp, `loaded: ${loaded}`);
+    assert.equal(asked > 0, loaded, 'the copy is taken from the black-and-white frame');
+    if (!loaded) {
+      p.play(LOW_MS + 100);
+      assert.match(p.field.style.clipPath, /^path\(evenodd/, 'the window shows the real (grey) page instead');
+    }
+  }
 });

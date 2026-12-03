@@ -75,11 +75,14 @@ export function canScrub(win = globalThis.window) {
 }
 
 /**
+ * `stage` is the pinned box holding the still and video; `onDestroy` runs a function if the hero
+ * goes back to the plain still (both used by the opening, spiral.js).
  * @param {{ src: string|null, hero?: HTMLElement|null, win?: Window }} options
- * @returns {{ active: boolean, progress: () => number, destroy: () => void }}
+ * @returns {{ active: boolean, progress: () => number, destroy: () => void,
+ *   stage: HTMLElement|null, onDestroy: (fn: () => void) => void }}
  */
 export function initHero({ src, hero = document.getElementById('hero'), win = window } = {}) {
-  const inactive = { active: false, progress: () => 0, destroy() {} };
+  const inactive = { active: false, progress: () => 0, destroy() {}, stage: null, onDestroy() {} };
   if (!src || !hero || !canScrub(win)) return inactive;
 
   const doc = hero.ownerDocument;
@@ -170,9 +173,11 @@ export function initHero({ src, hero = document.getElementById('hero'), win = wi
   scrub.schedule();
 
   let destroyed = false;
+  const whenDestroyed = [];
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    for (const fn of whenDestroyed.splice(0)) fn();
     scrub.destroy();
     win.removeEventListener('scroll', scrub.schedule);
     win.removeEventListener('resize', onResize);
@@ -182,5 +187,5 @@ export function initHero({ src, hero = document.getElementById('hero'), win = wi
     hero.replaceChildren(...originalChildren);
   }
 
-  return { active: true, progress, destroy };
+  return { active: true, progress, destroy, stage, onDestroy: (fn) => whenDestroyed.push(fn) };
 }

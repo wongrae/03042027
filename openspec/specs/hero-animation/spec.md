@@ -51,8 +51,12 @@ Until the asset is supplied, and for visitors who request reduced motion or whos
 - **THEN** they see a still image instead of scroll-driven animation
 
 ### Requirement: Hero shows footage only
-The hero SHALL show only the video (or its still), with no text or gradient overlaid. The invitation text ("We are getting married", the couple's names and the reception line) SHALL appear at the top of the info section instead, above Date / Time / Venue.
+The hero SHALL show only the video (or its still), with no gradient overlaid and no text other than the opening spiral described in `spiral-opening`, which is gone once the guest has scrolled past the opening. The invitation text ("We are getting married", the couple's names and the reception line) SHALL appear at the top of the info section instead, above Date / Time / Venue.
 
 #### Scenario: Landing on the page
 - **WHEN** a visitor opens the landing page
-- **THEN** the hero shows the video with no text on it, and the names appear in the info section with the rest of the wedding details
+- **THEN** the hero shows its first frame with only the spiral over it, and the names appear in the info section with the rest of the wedding details
+
+#### Scenario: Past the opening
+- **WHEN** a visitor has scrolled about one screen into the hero
+- **THEN** the hero shows the video with no text on it

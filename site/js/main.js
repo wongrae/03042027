@@ -8,7 +8,8 @@ import { pageNowMs } from './page-now.js';
 import { setupMarquee } from './marquee.js';
 import { initHero } from './hero.js';
 import { initPanorama } from './panorama.js';
-import { initIntro } from './intro.js';
+import { initIntro, LOW_MS } from './intro.js';
+import { initSpiral } from './spiral.js';
 import { photoLayout } from './photo-layout.js';
 import { initReveal } from './reveal.js';
 
@@ -59,9 +60,14 @@ function tick() {
 // Full-screen photo intro with the Enter button (all phases; skipped when arriving from another page of
 // the site, or if config.photoField is empty). Uses the hand-made layout from the layout editor when there
 // is one. First, so nothing set up below can leave a visitor stuck behind it.
-initIntro({ photos: config.photoField, layout: photoLayout });
+// The opening's spiral writes itself from the moment the heart starts to grow.
+let spiral = null;
+const intro = initIntro({ photos: config.photoField, layout: photoLayout, onEnter: () => spiral?.write(LOW_MS) });
 // Hero scroll-scrub (no-op until config.heroVideo is set, or for reduced-motion visitors).
-initHero({ src: config.heroVideo });
+const hero = initHero({ src: config.heroVideo });
+// Black-and-white opening with the spiral (only over a scrubbing hero). No intro: already written.
+spiral = initSpiral({ source: hero });
+if (!intro.active) spiral?.showAll();
 // Looping panorama below the info section (all phases).
 initPanorama();
 initReveal();
