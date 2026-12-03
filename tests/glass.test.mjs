@@ -128,6 +128,25 @@ test('the heart fits its box, 1px in, centred, with a dip at the top and a round
   assert.ok(heartDistance(1, h - 1, fit) > 20 && heartDistance(w - 1, h - 1, fit) > 20, 'bottom corners are outside');
 });
 
+test('the distance the glass bends by is exact everywhere, inside and out', () => {
+  // the rim's bending and the wrapped colours rely on it, deep inside the heart too
+  const [w, h] = [116, 108];
+  const fit = heartFit(w, h);
+  const outline = pathPoints(heartPath(w, h), 1);
+  const nearest = (x, y) => Math.min(...outline.map(([ax, ay], i) => {
+    const [bx, by] = outline[(i + 1) % outline.length];
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+  }));
+  for (let y = 0; y <= h; y += 3) {
+    for (let x = 0; x <= w; x += 3) {
+      const d = heartDistance(x, y, fit);
+      assert.ok(Math.abs(Math.abs(d) - nearest(x, y)) < 0.15, `(${x}, ${y}): ${d.toFixed(2)} vs ${nearest(x, y).toFixed(2)}`);
+    }
+  }
+});
+
 test('every copy of the heart in base.css is heartPath() for the button\'s size, and the button is named "Enter"', () => {
   const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
   const rule = css.match(/\.intro-enter\{([^}]*)\}/)[1];

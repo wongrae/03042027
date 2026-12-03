@@ -34,7 +34,11 @@ export const TINT = 0.42;
 export const TINT_COLOR = '#FFD3E1'; // top
 export const TINT_DEEP = '#FF86AE'; // tip
 export const SHINE = 0.75; // strength of the edge highlights (tinted by the colours at the rim)
-export const HEART_ROUND = 0.06; // how rounded the heart is (0 = a sharp-tipped heart)
+export const HEART_ROUND = 0.06; // how much the whole heart is grown outward, softening it
+export const HEART_DIP = 0.08; // how round the dip at the top is, like an apple's: its curve's radius (0 = a sharp notch)
+export const HEART_TIP = 0.11; // how round the tip at the bottom is: its curve's radius, before HEART_ROUND
+export const HEART_DEPTH = 0.03; // how deep the dip is: the lobes sit this much further apart, and smaller by as much (0 = the classic heart's)
+export const HEART_FULL = 0.62; // how full the lower half is: how much its sides curve out on the way to the tip (0 = straight)
 export const MAX_SCALE = 2; // device-pixel cap for the drawing
 // Room around the button for samples pulled in by the bend or wrap and spread by the blur.
 export const PATCH_MARGIN_PX = BEND_PX + WRAP_PX + 3 * BLUR_PX + 2; // both pull at the very edge
@@ -83,51 +87,142 @@ export function glassScale(dpr) {
 }
 
 // ---- The heart ----
-// The exact heart distance function (Inigo Quilez): two circular lobes, centred at
-// (±0.25, 0.75) with radius √2/4, joined by straight sides to a point at (0, 0);
-// y up, in "heart units". Grown outward by HEART_ROUND, which blunts the tip and
-// softens the tip and the dip slightly.
+// In "heart units", y up, the tip at the bottom near (0, 0). Each half of the outline is
+// four circular arcs, each running smoothly into the next:
+//   - the lobe: centred at (±0.25, 0.75), radius √2/4 + HEART_ROUND (Inigo Quilez's heart),
+//     moved out by HEART_DEPTH and made smaller by as much, so they meet lower down, for a
+//     deeper dip, while the heart keeps its width;
+//   - the side: an arc of a large circle that touches the lobe from outside it and runs
+//     down toward the tip. The fuller the heart (HEART_FULL), the smaller that circle and
+//     the more the side curves out (0 = straight, as in the classic heart);
+//   - the tip: a small circle of radius HEART_TIP + HEART_ROUND inside both sides;
+//   - the dip: a small circle of radius HEART_DIP sitting on both lobes, so the dip
+//     between them is a round curve, like the top of an apple.
+// The distance to the outline is exact: the nearest of the arcs (or of their ends).
 const LOBE_X = 0.25;
 const LOBE_Y = 0.75;
 const LOBE_R = Math.SQRT2 / 4;
 
+/** The heart's arcs for these settings: centres, radii and the points where they meet (right half). */
+function heartShape(round, dip, tip, full, depth) {
+  const LX = LOBE_X + depth, LR = LOBE_R - depth;
+  const R = LR + round;
+  // The side's circle passes through the classic heart's tip (0, 0) before growing, and touches
+  // the lobe: |C − L| = r − LOBE_R with r = |C|. Its centre is up and to the left, on the 45°
+  // line from the tip; a straight side would have it infinitely far.
+  const far = 0.6 + 12 * (1 - full) ** 3;
+  const cx = -far * Math.SQRT1_2;
+  const gap = (cy) => Math.hypot(cx - LX, cy - LOBE_Y) - (Math.hypot(cx, cy) - LR);
+  let lo = LOBE_Y, hi = 100;
+  for (let k = 0; k < 100; k++) { const m = (lo + hi) / 2; if (gap(m) > 0) lo = m; else hi = m; }
+  const cy = (lo + hi) / 2;
+  const S = Math.hypot(cx, cy) + round; // grown with the lobe, still touching it
+  const toward = (a, b, r) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + ((b[0] - a[0]) * r) / d, a[1] + ((b[1] - a[1]) * r) / d]; };
+  const T = toward([cx, cy], [LX, LOBE_Y], S); // side meets lobe
+  // the tip's circle, on the centre line, inside the side's circle: |C − F| = S − f
+  const f = tip + round;
+  const fy = cy - Math.sqrt((S - f) ** 2 - cx * cx);
+  const P = toward([cx, cy], [0, fy], S); // tip meets side
+  // the dip's circle, on the centre line, outside the lobe: |D − L| = R + d
+  const dy = LOBE_Y + Math.sqrt((R + dip) ** 2 - LX * LX);
+  const Q = toward([LX, LOBE_Y], [0, dy], R); // lobe meets dip
+  return { LX, R, side: [cx, cy, S], T, tipC: [0, fy, f], P, dipC: [0, dy, dip], Q, bottom: fy - f, top: LOBE_Y + R, halfW: LX + R };
+}
+
+/** Distance from (x, y) to the arc of circle (cx, cy, r) from point A to point B, anticlockwise. */
+function arcDistance(x, y, cx, cy, r, A, B) {
+  const ang = (px, py) => Math.atan2(py - cy, px - cx);
+  const tau = 2 * Math.PI;
+  const a0 = ang(A[0], A[1]);
+  const span = (((ang(B[0], B[1]) - a0) % tau) + tau) % tau;
+  const at = (((ang(x, y) - a0) % tau) + tau) % tau;
+  if (at <= span) return Math.abs(Math.hypot(x - cx, y - cy) - r);
+  return Math.min(Math.hypot(x - A[0], y - A[1]), Math.hypot(x - B[0], y - B[1]));
+}
+
+/** Signed distance (heart units; negative inside) at (x, y), heart units, y up. */
+function heartSDF(x, y, h) {
+  const px = Math.abs(x);
+  const [cx, cy, S] = h.side;
+  const [, fy, f] = h.tipC;
+  const [, dy, d] = h.dipC;
+  const { T, P, Q } = h;
+  // nearest arc: tip (P' to P, round the bottom), side (P to T), lobe (T over the top to Q), dip (Q to Q', clockwise)
+  const dist = Math.min(
+    arcDistance(px, y, 0, fy, f, [-P[0], P[1]], P),
+    arcDistance(px, y, cx, cy, S, P, T),
+    arcDistance(px, y, h.LX, LOBE_Y, h.R, T, Q),
+    arcDistance(px, y, 0, dy, d, [-Q[0], Q[1]], Q) // a clockwise arc is the anticlockwise one the other way
+  );
+  // inside or out
+  let inside;
+  if (y < P[1]) inside = Math.hypot(px, y - fy) <= f;
+  else if (px <= Q[0] && y >= LOBE_Y) inside = Math.hypot(px, y - dy) >= d && y <= dy;
+  else {
+    const inLobe = Math.hypot(px - h.LX, y - LOBE_Y) <= h.R || Math.hypot(px + h.LX, y - LOBE_Y) <= h.R;
+    // the body: inside the side's circle, on the tip's side of the line from its centre through the lobe's
+    const ux = h.LX - cx, uy = LOBE_Y - cy;
+    const tipSide = ux * (y - cy) - uy * (px - cx) <= 0;
+    inside = inLobe || (tipSide && Math.hypot(px - cx, y - cy) <= S);
+  }
+  return inside ? -dist : dist;
+}
+
+/** The heart's extent (heart units): half width, top and bottom. */
+function heartExtent(h) {
+  return { halfW: h.halfW, top: h.top, bottom: h.bottom };
+}
+
 /** How the heart fits a w × h box (px), 1px in from its edges: px per unit and the box position of the unit origin. */
-export function heartFit(w, h, round = HEART_ROUND) {
-  const halfW = LOBE_X + LOBE_R + round;
-  const top = LOBE_Y + LOBE_R + round;
-  const bottom = -round;
+export function heartFit(w, h, round = HEART_ROUND, dip = HEART_DIP, tip = HEART_TIP, full = HEART_FULL, depth = HEART_DEPTH) {
+  const shape = heartShape(round, dip, tip, full, depth);
+  const { halfW, top, bottom } = heartExtent(shape);
   const s = Math.max(0, Math.min((w - 2) / (2 * halfW), (h - 2) / (top - bottom)));
-  // centred: the unit origin (the tip's centre) sits this far down the box
+  // centred: the unit origin sits this far down the box
   const oy = h / 2 + ((top + bottom) / 2) * s;
-  return { s, ox: w / 2, oy, round };
+  return { s, ox: w / 2, oy, shape };
 }
 
 /** Signed distance (px; negative inside) from a point in the box (px, y down) to the heart's outline. */
 export function heartDistance(x, y, fit) {
-  const px = Math.abs(x - fit.ox) / fit.s;
-  const py = (fit.oy - y) / fit.s;
-  let d;
-  if (px + py > 1) {
-    d = Math.hypot(px - LOBE_X, py - LOBE_Y) - LOBE_R;
-  } else {
-    const k = 0.5 * Math.max(px + py, 0);
-    d = Math.sqrt(Math.min((px ** 2) + (py - 1) ** 2, (px - k) ** 2 + (py - k) ** 2)) * Math.sign(px - py);
-  }
-  return (d - fit.round) * fit.s;
+  return heartSDF((x - fit.ox) / fit.s, (fit.oy - y) / fit.s, fit.shape) * fit.s;
 }
 
 /** The heart's outline in a w × h box, as an SVG path (px, y down), for CSS clip-path and SVG backgrounds. */
-export function heartPath(w, h, round = HEART_ROUND) {
-  const fit = heartFit(w, h, round);
-  const R = LOBE_R + round;
-  const c = Math.SQRT1_2 * round;
-  const pt = (x, y) => `${(fit.ox + x * fit.s).toFixed(2)} ${(fit.oy - y * fit.s).toFixed(2)}`;
-  const notch = LOBE_Y + Math.sqrt(R * R - LOBE_X * LOBE_X); // where the two grown lobes meet
-  const rr = (R * fit.s).toFixed(2);
-  const rt = (round * fit.s).toFixed(2);
-  // From the dip at the top, clockwise: right lobe, right side, rounded tip, left side, left lobe.
-  return `M${pt(0, notch)} A${rr} ${rr} 0 0 1 ${pt(0.5 + c, 0.5 - c)} L${pt(c, -c)} `
-    + `A${rt} ${rt} 0 0 1 ${pt(-c, -c)} L${pt(-0.5 - c, 0.5 - c)} A${rr} ${rr} 0 0 1 ${pt(0, notch)}Z`;
+export function heartPath(w, h, round = HEART_ROUND, dip = HEART_DIP, tip = HEART_TIP, full = HEART_FULL, depth = HEART_DEPTH) {
+  const fit = heartFit(w, h, round, dip, tip, full, depth);
+  // Find the outline along rays from a point inside, densely, clockwise from the top...
+  const cx = w / 2, cy = h * 0.45;
+  const dense = [];
+  for (let i = 0; i < 1440; i++) {
+    const t = (i / 1440) * 2 * Math.PI;
+    const dx = Math.sin(t), dy = -Math.cos(t);
+    let lo = 0, hi = Math.hypot(w, h);
+    for (let k = 0; k < 40; k++) {
+      const m = (lo + hi) / 2;
+      if (heartDistance(cx + dx * m, cy + dy * m, fit) < 0) lo = m; else hi = m;
+    }
+    dense.push([cx + dx * lo, cy + dy * lo]);
+  }
+  // ...then keep only the points needed to stay within 0.02px of it (Douglas–Peucker).
+  const keep = new Uint8Array(dense.length + 1);
+  const ring = [...dense, dense[0]];
+  keep[0] = keep[ring.length - 1] = 1;
+  const simplify = (i0, i1) => {
+    const [x0, y0] = ring[i0], [x1, y1] = ring[i1];
+    const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    let worst = 0, at = -1;
+    for (let i = i0 + 1; i < i1; i++) {
+      const e = Math.abs((x1 - x0) * (y0 - ring[i][1]) - (x0 - ring[i][0]) * (y1 - y0)) / len;
+      if (e > worst) { worst = e; at = i; }
+    }
+    if (worst > 0.02) { keep[at] = 1; simplify(i0, at); simplify(at, i1); }
+  };
+  simplify(0, 720);
+  simplify(720, ring.length - 1);
+  keep[720] = 1;
+  const pts = dense.filter((_, i) => keep[i]);
+  return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join('') + 'Z';
 }
 
 /** The button's box in px of the section: centre from the screen, size before any press animation. */
@@ -194,21 +289,40 @@ uniform vec2 u_margin; // patch margin around the button
 uniform vec2 u_patch;  // patch size
 uniform vec3 u_fit; // the heart in the button: px per heart unit, then the unit origin's x, y
 uniform vec3 u_pink, u_pinkdeep;
-uniform float u_round, u_rim, u_bend, u_clear, u_band, u_wrap, u_sat, u_rimsat, u_bright, u_tint, u_shine;
+uniform vec3 u_side; // the right side's circle: centre x, y and radius (heart units)
+uniform vec3 u_tipc; // the tip's circle
+uniform vec3 u_dipc; // the dip's circle
+uniform vec2 u_T, u_P, u_Q; // where the side meets the lobe, the tip meets the side, the lobe meets the dip
+uniform vec2 u_lobe; // the lobes' centre x and radius
+uniform float u_rim, u_bend, u_clear, u_band, u_wrap, u_sat, u_rimsat, u_bright, u_tint, u_shine;
 
+// Distance to the arc of circle c (centre xy, radius z) from point a to point b, anticlockwise.
+float arc(vec2 p, vec3 c, vec2 a, vec2 b) {
+  float a0 = atan(a.y - c.y, a.x - c.x);
+  float span = mod(atan(b.y - c.y, b.x - c.x) - a0, ${2 * Math.PI});
+  float at = mod(atan(p.y - c.y, p.x - c.x) - a0, ${2 * Math.PI});
+  if (at <= span) return abs(length(p - c.xy) - c.z);
+  return min(length(p - a), length(p - b));
+}
 // Signed distance (px, negative inside) to the heart's outline: heartDistance() in JS.
 float heart(vec2 pos) {
   vec2 p = vec2(abs(pos.x - u_fit.y), u_fit.z - pos.y) / u_fit.x;
-  float d;
-  if (p.x + p.y > 1.0) {
-    d = length(p - vec2(${LOBE_X}, ${LOBE_Y})) - ${LOBE_R};
+  vec3 lobe = vec3(u_lobe.x, ${LOBE_Y}, u_lobe.y);
+  vec2 P2 = vec2(-u_P.x, u_P.y), Q2 = vec2(-u_Q.x, u_Q.y);
+  float dist = min(min(arc(p, u_tipc, P2, u_P), arc(p, u_side, u_P, u_T)),
+                   min(arc(p, lobe, u_T, u_Q), arc(p, u_dipc, Q2, u_Q)));
+  bool inside;
+  if (p.y < u_P.y) {
+    inside = length(p - u_tipc.xy) <= u_tipc.z;
+  } else if (p.x <= u_Q.x && p.y >= ${LOBE_Y}) {
+    inside = length(p - u_dipc.xy) >= u_dipc.z && p.y <= u_dipc.y;
   } else {
-    float k = 0.5 * max(p.x + p.y, 0.0);
-    vec2 a = p - vec2(0.0, 1.0);
-    vec2 b = p - vec2(k);
-    d = sqrt(min(dot(a, a), dot(b, b))) * sign(p.x - p.y);
+    bool inLobe = length(p - lobe.xy) <= lobe.z || length(p + vec2(lobe.x, -lobe.y)) <= lobe.z;
+    vec2 u = lobe.xy - u_side.xy;
+    bool tipSide = u.x * (p.y - u_side.y) - u.y * (p.x - u_side.x) <= 0.0;
+    inside = inLobe || (tipSide && length(p - u_side.xy) <= u_side.z);
   }
-  return (d - u_round) * u_fit.x;
+  return (inside ? -dist : dist) * u_fit.x;
 }
 void main() {
   vec2 q = v_pos;
@@ -451,7 +565,14 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
     gl.uniform2f(lens.at('u_patch'), ow / scale, oh / scale); // the area the rounded texture covers
     const fit = heartFit(box.w, box.h);
     gl.uniform3f(lens.at('u_fit'), fit.s, fit.ox, fit.oy);
-    gl.uniform1f(lens.at('u_round'), fit.round);
+    const hs = fit.shape;
+    gl.uniform3f(lens.at('u_side'), ...hs.side);
+    gl.uniform3f(lens.at('u_tipc'), ...hs.tipC);
+    gl.uniform3f(lens.at('u_dipc'), ...hs.dipC);
+    gl.uniform2f(lens.at('u_T'), ...hs.T);
+    gl.uniform2f(lens.at('u_P'), ...hs.P);
+    gl.uniform2f(lens.at('u_Q'), ...hs.Q);
+    gl.uniform2f(lens.at('u_lobe'), hs.LX, hs.R);
     // tap spacing (in texture coordinates) for a Gaussian of sigma BLUR_PX
     const tap = BLUR_PX / (BLUR_TAPS / 3);
     return { box, patch, bg, scale, cw, ch, bw, bh, stepX: tap / (ow / scale), stepY: tap / (oh / scale) };
