@@ -52,8 +52,9 @@ export const BLOCK = {
     [209, 387, 145, 175, 3],
   ],
 };
-// Depth: each photo trails the drag by up to this many ms, then catches up.
-const LAG_MAX_MS = 90;
+// Depth: each photo trails the drag by its own time in this range (ms), then catches up.
+const LAG_MIN_MS = 10;
+const LAG_MAX_MS = 40;
 // Glide after a flick: speed decays with this time constant (ms), like the panorama.
 const MOMENTUM_MS = 250;
 const MIN_SPEED = 0.02; // px/ms
@@ -142,7 +143,7 @@ export function layoutField(aspects, seed = SEED) {
       w,
       h: w * aspect,
       z: (s.layer - 1) * blocks + s.block + 1, // the block's layering, unique per photo
-      lag: rand() * LAG_MAX_MS,
+      lag: LAG_MIN_MS + rand() * (LAG_MAX_MS - LAG_MIN_MS),
       key: i, // this photo copy's own slot in the tile
       repeat: i >= main.length, // a second copy of a photo shown elsewhere
     };
@@ -197,7 +198,7 @@ export function handLayout(hand, aspectOf, seed = SEED) {
     return {
       index: srcs.indexOf(p.src), slot: i, block: 0,
       x: x / k, y: y / k, w, h: w * aspect,
-      z: 0, lag: rand() * LAG_MAX_MS, key: i, repeat,
+      z: 0, lag: LAG_MIN_MS + rand() * (LAG_MAX_MS - LAG_MIN_MS), key: i, repeat,
     };
   });
   rank.forEach((r, z) => { items[placed.indexOf(r)].z = z + 1; });
