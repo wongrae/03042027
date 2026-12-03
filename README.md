@@ -104,7 +104,7 @@ Tuning: `KEY_STEP` (how far an arrow key moves) and `TOUCH_SLOP_PX` (how far a f
 
 When guests open the site, the first thing they see is a full-screen wall of photos, copied from the phone layout of afterduskmedia.com, that they drag around in any direction with a finger or a mouse. It repeats endlessly, keeps gliding briefly after a flick, and the photos trail the drag by slightly different amounts for a sense of depth (settling back into place when it stops). A mouse wheel or trackpad scroll in any direction, or the arrow keys (after clicking or tabbing to it), also move the photos. The page behind can't be scrolled while the intro is up.
 
-An **Enter** button sits in the middle of the screen. Pressing it fades the intro away and shows the home page at the top of the hero video. The button's look is a **placeholder**: restyle it in `.intro-enter` in `site/css/base.css`, and change its wording in `site/index.html` (`#intro`).
+An **Enter** button sits in the middle of the screen. Pressing it fades the intro away and shows the home page at the top of the hero video. The button has an iOS 26 style "liquid glass" look (without edge refraction): restyle it in `.intro-enter` in `site/css/base.css`, and change its wording in `site/index.html` (`#intro`).
 
 - **When it shows:** on every visit and reload, except when a guest comes back from another page of the site (e.g. "Back" from the RSVP or gallery page), who goes straight to the home page. The rule is in the small script in `<head>` of `site/index.html`, and the intro itself is in `site/js/intro.js`.
 - **Turning it off:** an empty `photoField` list (with no hand-made layout) skips the intro, but that also removes the photos.
