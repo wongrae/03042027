@@ -91,6 +91,7 @@ function el(tag, doc) {
     replaceChildren: () => { e.children = []; },
     remove: () => { if (e.parent) e.parent.children = e.parent.children.filter((k) => k !== e); e.removed = true; },
     setPointerCapture() {},
+    get parentElement() { return e.parent; },
   };
   return e;
 }
@@ -121,6 +122,8 @@ export function fakeGlassPage({ failAt = null, search = '', reduceTransparency =
   doc.documentElement = el('html', doc);
   const button = el('button', doc);
   const section = el('section', doc);
+  const heart = el('div', doc); // the button's wrapper, where the canvas goes
+  heart.append(button);
   button.offsetWidth = 140;
   button.offsetHeight = 46;
   button.getBoundingClientRect = () => ({ left: 125, top: 399, width: 140, height: 46 });
@@ -128,7 +131,11 @@ export function fakeGlassPage({ failAt = null, search = '', reduceTransparency =
   section.clientWidth = 390;
   section.clientHeight = 844;
   const winListeners = {};
+  let frame = null;
+  let frameId = 0;
   const win = {
+    requestAnimationFrame: (fn) => { frame = fn; return ++frameId; },
+    cancelAnimationFrame: () => { frame = null; },
     devicePixelRatio: dpr,
     location: { search },
     matchMedia: (q) => ({
@@ -139,8 +146,10 @@ export function fakeGlassPage({ failAt = null, search = '', reduceTransparency =
     removeEventListener: (t, fn) => { winListeners[t]?.delete(fn); },
     fire: (t) => { for (const fn of [...(winListeners[t] || [])]) fn({ type: t }); },
   };
-  const glassCanvas = () => button.children.find((c) => c.tag === 'canvas');
-  return { doc, button, section, win, winListeners, canvases, gls, glassCanvas };
+  const glassCanvas = () => heart.children.find((c) => c.tag === 'canvas');
+  // runs the pending animation frame at time t; false if none was asked for
+  const step = (t) => { const fn = frame; frame = null; fn?.(t); return !!fn; };
+  return { doc, button, heart, section, win, winListeners, canvases, gls, glassCanvas, step };
 }
 
 /** A loaded photo image, as the photo field would have drawn it. */

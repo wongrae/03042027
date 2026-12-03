@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cameFromSite, initIntro, FADE_MS, OPEN_CLASS, LEAVING_CLASS } from '../site/js/intro.js';
-import { GLASS_CLASS } from '../site/js/glass.js';
+import { cameFromSite, initIntro, FADE_MS, OPEN_CLASS, LEAVING_CLASS, ARRIVE_LIMIT_MS, ARRIVED_CLASS, BOUNCE_CLASS } from '../site/js/intro.js';
+import { GLASS_CLASS, RIPPLE_CLASS } from '../site/js/glass.js';
 import { fakeGL, fake2D } from './fake-gl.mjs';
 
 const HOME = { origin: 'https://example.github.io', pathname: '/site/' };
@@ -59,6 +59,7 @@ function fakeEl(tag) {
     replaceChildren: () => { el.children = []; },
     remove: () => { if (el.parent) el.parent.children = el.parent.children.filter((k) => k !== el); el.removed = true; },
     setPointerCapture() {},
+    get parentElement() { return el.parent; },
   };
   return el;
 }
@@ -89,14 +90,16 @@ function fakePage({ open = true, reduce = false, glass = false, search = '' } = 
   const field = fakeEl('section');
   const button = fakeEl('button');
   const page = fakeEl('div');
-  for (const el of [intro, field, button, page]) el.ownerDocument = doc;
+  const heart = fakeEl('div');
+  for (const el of [intro, field, button, page, heart]) el.ownerDocument = doc;
+  heart.append(button);
   field.clientWidth = 390;
   field.clientHeight = 844;
   field.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 });
   button.offsetWidth = 140;
   button.offsetHeight = 46;
   button.getBoundingClientRect = () => ({ left: 125, top: 399, width: 140, height: 46 });
-  intro.append(field, button);
+  intro.append(field, heart);
   body.append(intro, page);
   intro.querySelector = (sel) => ({ '.intro-field': field, '.intro-enter': button })[sel] || null;
   const timers = [];
@@ -116,7 +119,7 @@ function fakePage({ open = true, reduce = false, glass = false, search = '' } = 
   };
   const runTimers = () => timers.splice(0).forEach((t) => t.fn());
   const isOpen = () => doc.documentElement.classList.contains(OPEN_CLASS);
-  return { doc, intro, field, button, page, win, timers, scrolls, runTimers, isOpen, gls };
+  return { doc, intro, field, button, heart, page, win, timers, scrolls, runTimers, isOpen, gls };
 }
 
 const PHOTOS = Array.from({ length: 20 }, (_, i) => `./img/photo-field/${String(i + 1).padStart(2, '0')}.jpg`);
@@ -194,8 +197,8 @@ test('where it can run, the Enter button gets the bending glass, drawn as the ph
   const p = fakePage({ glass: true });
   const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
   await settle();
-  const canvas = p.button.children.find((c) => c.tag === 'canvas');
-  assert.ok(canvas, 'glass canvas in the button');
+  const canvas = p.heart.children.find((c) => c.tag === 'canvas');
+  assert.ok(canvas, 'glass canvas beside the button');
   assert.ok(p.gls[0].draws() >= 1, 'drawn once the photos were placed');
   assert.equal(p.button.classList.contains(GLASS_CLASS), true);
   p.button.dispatch('click');
@@ -203,7 +206,7 @@ test('where it can run, the Enter button gets the bending glass, drawn as the ph
   p.runTimers();
   await r.entered;
   assert.equal(p.button.classList.contains(GLASS_CLASS), false);
-  assert.equal(p.button.children.some((c) => c.tag === 'canvas'), false, 'canvas removed');
+  assert.equal(p.heart.children.some((c) => c.tag === 'canvas'), false, 'canvas removed');
   assert.equal(p.gls[0].released, true, 'graphics context released');
   assert.equal(p.field.listeners.pointerdown.size, 0, 'field destroyed too');
 });
@@ -214,11 +217,48 @@ test('without graphics support, or with ?glass=css, the button keeps the CSS gla
     const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
     await settle();
     assert.equal(p.button.classList.contains(GLASS_CLASS), false);
-    assert.equal(p.button.children.some((c) => c.tag === 'canvas'), false, 'no blank canvas left behind');
+    assert.equal(p.heart.children.some((c) => c.tag === 'canvas'), false, 'no blank canvas left behind');
     p.button.dispatch('click');
     p.runTimers();
     await r.entered;
     assert.equal(p.intro.removed, true);
     assert.equal(p.isOpen(), false);
   }
+});
+
+// ---------- the heart's arrival ----------
+
+const arrival = async (opts, now = 0) => {
+  const p = fakePage(opts);
+  p.win.performance.now = () => now;
+  const r = initIntro({ photos: PHOTOS, intro: p.intro, page: p.page, win: p.win });
+  assert.equal(p.heart.classList.contains(ARRIVED_CLASS), false, 'not before the photos are placed');
+  await settle();
+  assert.equal(p.heart.classList.contains(ARRIVED_CLASS), true);
+  return { p, r, has: (c) => p.heart.classList.contains(c) };
+};
+
+test('the heart ripples once the photos are placed, and can be pressed mid-ripple', async () => {
+  const { p, r, has } = await arrival({ glass: true });
+  assert.equal(has(RIPPLE_CLASS), true);
+  assert.equal(has(BOUNCE_CLASS), false);
+  p.button.dispatch('click');
+  p.runTimers();
+  await r.entered;
+  assert.equal(p.intro.removed, true);
+  assert.equal(has(RIPPLE_CLASS), false, 'ripple stopped');
+});
+
+test('without the glass the heart bounces; reduced motion or a very late arrival just shows it', async () => {
+  for (const opts of [{ glass: false }, { glass: true, search: '?glass=css' }]) {
+    const { has } = await arrival(opts);
+    assert.equal(has(BOUNCE_CLASS), true);
+  }
+  for (const [opts, now] of [[{ glass: true, reduce: true }, 0], [{ glass: true }, ARRIVE_LIMIT_MS], [{}, ARRIVE_LIMIT_MS + 1]]) {
+    const { has } = await arrival(opts, now);
+    assert.equal(has(BOUNCE_CLASS), false);
+    assert.equal(has(RIPPLE_CLASS), false);
+  }
+  const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
+  assert.match(css, new RegExp(`animation:heart-reveal 0s ${ARRIVE_LIMIT_MS / 1000}s forwards`));
 });

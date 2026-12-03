@@ -13,6 +13,10 @@ import { prefersReducedMotion } from './video-scrub.js';
 
 // Fade-out length; matches the .intro opacity transition in base.css.
 export const FADE_MS = 600;
+// The heart shows by this long after the page starts, photos or not; matches heart-reveal in base.css.
+export const ARRIVE_LIMIT_MS = 4000;
+export const ARRIVED_CLASS = 'arrived'; // on the button's wrapper: show it
+export const BOUNCE_CLASS = 'bounce'; // a simple CSS bounce, where the glass can't ripple
 export const OPEN_CLASS = 'intro-open';
 export const LEAVING_CLASS = 'intro-leaving';
 
@@ -59,10 +63,25 @@ export function initIntro({
   const button = intro.querySelector('.intro-enter');
   // The Enter button's glass redraws whenever the photos move (falls back to CSS glass).
   let glass = null;
+  // The heart arrives once, when the photos are first placed: it pops up and ripples (or
+  // just bounces without the glass). If that takes too long, CSS has already shown it.
+  let arrived = false;
+  const arrive = () => {
+    const heart = button?.parentElement;
+    if (arrived || !heart) return;
+    arrived = true;
+    const late = (win.performance?.now?.() ?? 0) >= ARRIVE_LIMIT_MS;
+    heart.classList.add(ARRIVED_CLASS);
+    if (late || prefersReducedMotion(win)) return;
+    if (!glass?.ripple()) heart.classList.add(BOUNCE_CLASS);
+  };
   const field = initPhotoField({
     photos, layout, win, panWheel: true, section,
     label: 'Photos. Drag, scroll, or use the arrow keys, to move around.',
-    onRender: (drawn) => glass?.update(drawn),
+    onRender: (drawn) => {
+      glass?.update(drawn);
+      arrive();
+    },
   });
   if (!field.active) {
     // No photos configured: show the home page rather than an empty screen.

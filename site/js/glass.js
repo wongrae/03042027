@@ -40,8 +40,28 @@ export const HEART_TIP = 0.11; // how round the tip at the bottom is: its curve'
 export const HEART_DEPTH = 0.03; // how deep the dip is: the lobes sit this much further apart, and smaller by as much (0 = the classic heart's)
 export const HEART_FULL = 0.62; // how full the lower half is: how much its sides curve out on the way to the tip (0 = straight)
 export const MAX_SCALE = 2; // device-pixel cap for the drawing
+// ---- The arrival: the heart appears, beats twice ("lub-dub, lub-dub") and settles ----
+export const RIPPLE_MS = 2000; // all at rest by then
+export const POP_FROM = 0.25; // size it grows from (1 = resting size)
+export const GROW_MS = 260; // time to grow to resting size
+// Each beat: when it starts (ms) and how much bigger the heart gets at its peak. In each pair
+// the first thump is the strong one.
+export const BEATS = [
+  { at: 240, size: 0.17 }, { at: 500, size: 0.1 },
+  { at: 1100, size: 0.15 }, { at: 1360, size: 0.09 },
+];
+export const BEAT_ATTACK_MS = 75; // how quickly a beat swells to its peak
+export const WOBBLE_PX = 3.5; // how far each strong beat shakes the outline
+export const WOBBLE_DECAY_MS = 200;
+export const WOBBLE_PERIOD_MS = 330;
+export const WAVE_PX = 7; // how far the waves from each strong beat bend the picture
+export const WAVE_LENGTH_PX = 30; // from one ring to the next
+export const WAVE_PERIOD_MS = 420; // time for a ring to move on to the next one's place
+// The glass canvas reaches this far past the button on every side, so the wobble isn't cut off.
+export const CANVAS_PAD_PX = 14; // matches .intro-enter-glass in base.css
+export const RIPPLE_CLASS = 'rippling';
 // Room around the button for samples pulled in by the bend or wrap and spread by the blur.
-export const PATCH_MARGIN_PX = BEND_PX + WRAP_PX + 3 * BLUR_PX + 2; // both pull at the very edge
+export const PATCH_MARGIN_PX = CANVAS_PAD_PX + BEND_PX + WRAP_PX + 3 * BLUR_PX + 2; // both pull at the very edge
 
 export const GLASS_CLASS = 'glass-live';
 const BLUR_TAPS = 12; // each side of the centre, spanning 3 sigma
@@ -84,6 +104,41 @@ export function wantsGlass({ search = '', reducedTransparency = false } = {}) {
 /** Drawing scale for a device pixel ratio, capped at MAX_SCALE. */
 export function glassScale(dpr) {
   return Math.min(MAX_SCALE, dpr >= 1 && Number.isFinite(dpr) ? dpr : 1);
+}
+
+/**
+ * The ripple `t` ms after it starts: the heart's size (1 = resting), how far its outline
+ * wobbles and its surface waves bend (px), and their phases (radians). It grows in, then
+ * beats (BEATS); each beat swells quickly, relaxes more slowly and sends a shake through
+ * the glass. `strength` scales the beating. Exactly at rest from RIPPLE_MS.
+ */
+export function rippleAt(t, strength = 1) {
+  const rest = { scale: 1, wobble: 0, wobblePhase: 0, wave: 0, wavePhase: 0, done: true };
+  if (!(t < RIPPLE_MS)) return rest;
+  const at = Math.max(0, t);
+  // eases everything to exactly nothing over the last 15%
+  const x = Math.min(1, Math.max(0, (at / RIPPLE_MS - 0.85) / 0.15));
+  const fade = strength * (1 - x * x * (3 - 2 * x));
+  const turn = (period) => (2 * Math.PI * at) / period;
+  const grown = 1 - (1 - POP_FROM) * (1 - Math.min(1, at / GROW_MS)) ** 3;
+  const strongest = Math.max(...BEATS.map((b) => b.size));
+  let swell = 0;
+  let shake = 0;
+  for (const beat of BEATS) {
+    const since = at - beat.at;
+    if (since <= 0) continue;
+    const k = since / BEAT_ATTACK_MS;
+    swell += beat.size * (k * Math.exp(1 - k)) ** 2; // 1 × size at its peak
+    shake += (beat.size / strongest) ** 2 * Math.min(1, since / 60) * Math.exp(-since / WOBBLE_DECAY_MS);
+  }
+  return {
+    scale: grown * (1 + swell * fade),
+    wobble: WOBBLE_PX * Math.min(1, shake) * fade,
+    wobblePhase: turn(WOBBLE_PERIOD_MS),
+    wave: WAVE_PX * Math.min(1, shake) * fade,
+    wavePhase: turn(WAVE_PERIOD_MS),
+    done: false,
+  };
 }
 
 // ---- The heart ----
@@ -274,9 +329,11 @@ void main() {
 const LENS_VERTEX = `${PRECISION}
 attribute vec2 a_pos;
 uniform vec2 u_size;
+uniform float u_pad;
 varying vec2 v_pos;
 void main() {
-  v_pos = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5) * u_size; // button px, top-left origin
+  // button px, top-left origin; the canvas reaches u_pad past the button on every side
+  v_pos = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5) * (u_size + 2.0 * u_pad) - u_pad;
   gl_Position = vec4(a_pos, 0.0, 1.0);
 }`;
 
@@ -295,6 +352,8 @@ uniform vec3 u_dipc; // the dip's circle
 uniform vec2 u_T, u_P, u_Q; // where the side meets the lobe, the tip meets the side, the lobe meets the dip
 uniform vec2 u_lobe; // the lobes' centre x and radius
 uniform float u_rim, u_bend, u_clear, u_band, u_wrap, u_sat, u_rimsat, u_bright, u_tint, u_shine;
+uniform float u_scale; // canvas pixels per CSS px
+uniform float u_wobble, u_wobblephase, u_wave, u_wavephase; // the ripple (all 0 at rest)
 
 // Distance to the arc of circle c (centre xy, radius z) from point a to point b, anticlockwise.
 float arc(vec2 p, vec3 c, vec2 a, vec2 b) {
@@ -324,20 +383,32 @@ float heart(vec2 pos) {
   }
   return (inside ? -dist : dist) * u_fit.x;
 }
+// The outline moving in and out around the middle while rippling.
+float wobbled(vec2 pos) {
+  vec2 v = pos - 0.5 * u_size;
+  float a = atan(v.x, v.y + 0.0001);
+  float bulge = 0.6 * sin(3.0 * a + u_wobblephase) + 0.4 * sin(2.0 * a - 1.3 * u_wobblephase);
+  return heart(pos) - u_wobble * bulge;
+}
 void main() {
   vec2 q = v_pos;
-  float d = heart(q);
-  float cover = clamp(0.5 - d, 0.0, 1.0);
+  float d = wobbled(q);
+  float cover = clamp(0.5 - d * u_scale, 0.0, 1.0);
   if (cover <= 0.0) discard;
   vec2 e = vec2(0.5, 0.0);
-  vec2 n = vec2(heart(q + e.xy) - heart(q - e.xy), heart(q + e.yx) - heart(q - e.yx));
+  vec2 n = vec2(wobbled(q + e.xy) - wobbled(q - e.xy), wobbled(q + e.yx) - wobbled(q - e.yx));
   n = length(n) > 0.0001 ? normalize(n) : vec2(0.0);
   // Lens: 0 in the middle, rising to 1 at the edge; the picture is pulled in from outside.
   float t = clamp(1.0 + d / u_rim, 0.0, 1.0);
   // The thick edge: 0 inside the band, 1 at the outline; it reaches much further out.
   float w = clamp(1.0 + d / u_band, 0.0, 1.0);
   w *= w;
-  vec2 uv = (v_pos + n * (u_bend * t * t + u_wrap * w) + u_margin) / u_patch;
+  // surface waves: rings moving out from the middle, bending the picture as they go
+  vec2 from = v_pos - 0.5 * u_size;
+  float r = length(from);
+  float ring = sin(r * ${(2 * Math.PI) / WAVE_LENGTH_PX} - u_wavephase);
+  vec2 wave = r > 0.001 ? from / r * (u_wave * ring * min(1.0, r / 10.0)) : vec2(0.0);
+  vec2 uv = (v_pos + n * (u_bend * t * t + u_wrap * w) + wave + u_margin) / u_patch;
   vec3 blurred = texture2D(u_blurred, uv).rgb;
   // toward the rim some of the sharp picture, so the bending shows; in the band smooth colour
   vec3 c = mix(blurred, texture2D(u_sharp, uv).rgb, u_clear * t * t * (1.0 - w));
@@ -352,6 +423,7 @@ void main() {
   float glint = abs(dot(n, vec2(-0.7071, -0.7071)));
   vec3 light = mix(clamp(c * 1.35 + 0.08, 0.0, 1.0), vec3(1.0), 0.35);
   c = mix(c, light, clamp(u_shine * edge * (0.25 + 0.75 * glint * glint), 0.0, 1.0));
+  c = clamp(c + ring * u_wave * 0.008 * smoothstep(4.0, 30.0, r), 0.0, 1.0); // crests catch the light
   gl_FragColor = vec4(c * cover, cover);
 }`;
 
@@ -424,6 +496,7 @@ function setupGL(gl) {
   gl.uniform3f(lens.at('u_pink'), ...rgb(TINT_COLOR));
   gl.uniform3f(lens.at('u_pinkdeep'), ...rgb(TINT_DEEP));
   gl.uniform1f(lens.at('u_shine'), SHINE);
+  gl.uniform1f(lens.at('u_pad'), CANVAS_PAD_PX);
   return { blur, lens, sharp: texture(gl), across: target(gl), down: target(gl) };
 }
 
@@ -441,14 +514,17 @@ function sizeTarget(gl, t, w, h) {
 }
 
 /**
- * Starts the glass on `button`, which sits over `section` (the photo field).
- * Call update(photos) with each onRender report; destroy() removes it.
+ * Starts the glass on `button`, which sits over `section` (the photo field). The canvas
+ * goes in the button's parent, behind it, so the button's heart-shaped clip doesn't cut
+ * off the wobble. Call update(photos) with each onRender report; ripple() plays the
+ * arrival ripple (false if the glass isn't showing); destroy() removes it.
  * @param {{ button?: HTMLElement|null, section?: HTMLElement|null, win?: Window }} options
- * @returns {{ active: boolean, update: (photos: object[]) => void, destroy: () => void }}
+ * @returns {{ active: boolean, update: (photos: object[]) => void, ripple: () => boolean, destroy: () => void }}
  */
 export function initGlass({ button, section, win = globalThis.window } = {}) {
-  const inactive = { active: false, update() {}, destroy() {} };
-  if (!button || !section || !win) return inactive;
+  const inactive = { active: false, update() {}, ripple: () => false, destroy() {} };
+  const host = button?.parentElement;
+  if (!button || !host || !section || !win) return inactive;
   const reducedTransparency = !!win.matchMedia?.('(prefers-reduced-transparency: reduce)')?.matches;
   if (!wantsGlass({ search: win.location?.search || '', reducedTransparency })) return inactive;
   const doc = button.ownerDocument;
@@ -463,6 +539,9 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
   let geom = null; // sizes and positions, until the next resize
   let ro = null;
   const waiting = new Set(); // images still loading
+  let rip = rippleAt(Infinity); // the ripple as it is now
+  let raf = 0;
+  let rippleStart = null;
   // Each photo shrunk once, in halving steps, to about the size it is drawn at, so that
   // drawing it each frame scales it only a little (shrinking a big photo a lot in one
   // step skips pixels, which flickers as it moves).
@@ -492,7 +571,34 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
   const onLost = (e) => { e?.preventDefault?.(); fail(); };
   const onResize = () => { geom = null; redraw(); };
 
+  function endRipple() {
+    if (raf) win.cancelAnimationFrame(raf);
+    raf = 0;
+    rip = rippleAt(Infinity);
+    host.classList.remove(RIPPLE_CLASS);
+    host.style.transform = '';
+  }
+  function showRipple(state) {
+    rip = state;
+    host.style.transform = `scale(${state.scale.toFixed(4)})`;
+    draw(last);
+  }
+  function step(now) {
+    raf = 0;
+    if (failed) return;
+    rippleStart ??= now; // from the first frame shown, e.g. after a hidden tab
+    const state = rippleAt(now - rippleStart);
+    if (state.done) {
+      endRipple();
+      draw(last); // the resting heart
+      return;
+    }
+    showRipple(state);
+    if (!failed) raf = win.requestAnimationFrame(step);
+  }
+
   function teardown() {
+    endRipple();
     button.classList.remove(GLASS_CLASS);
     win.removeEventListener?.('resize', onResize);
     ro?.disconnect?.();
@@ -523,7 +629,7 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
     if (!ctx) throw new Error('no 2D canvas');
     gpu = setupGL(gl);
     canvas.addEventListener('webglcontextlost', onLost);
-    button.prepend(canvas);
+    host.prepend(canvas);
   } catch {
     fail();
     return inactive;
@@ -538,8 +644,8 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
     const box = buttonBox(button.getBoundingClientRect(), section.getBoundingClientRect(), button.offsetWidth, button.offsetHeight);
     const scale = glassScale(win.devicePixelRatio);
     const patch = glassPatch(box);
-    const cw = Math.max(1, Math.round(box.w * scale));
-    const ch = Math.max(1, Math.round(box.h * scale));
+    const cw = Math.max(1, Math.round((box.w + 2 * CANVAS_PAD_PX) * scale));
+    const ch = Math.max(1, Math.round((box.h + 2 * CANVAS_PAD_PX) * scale));
     if (canvas.width !== cw) canvas.width = cw;
     if (canvas.height !== ch) canvas.height = ch;
     const ow = Math.max(1, Math.round(patch.w * scale));
@@ -561,6 +667,7 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
     const { lens } = gpu;
     gl.useProgram(lens.prog);
     gl.uniform2f(lens.at('u_size'), box.w, box.h);
+    gl.uniform1f(lens.at('u_scale'), scale);
     gl.uniform2f(lens.at('u_margin'), box.x - patch.x, box.y - patch.y);
     gl.uniform2f(lens.at('u_patch'), ow / scale, oh / scale); // the area the rounded texture covers
     const fit = heartFit(box.w, box.h);
@@ -619,6 +726,10 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, geom.cw, geom.ch);
       gl.useProgram(lens.prog);
+      gl.uniform1f(lens.at('u_wobble'), rip.wobble);
+      gl.uniform1f(lens.at('u_wobblephase'), rip.wobblePhase);
+      gl.uniform1f(lens.at('u_wave'), rip.wave);
+      gl.uniform1f(lens.at('u_wavephase'), rip.wavePhase);
       gl.bindTexture(gl.TEXTURE_2D, sharp);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, down.tex);
@@ -643,6 +754,16 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
       if (failed) return;
       last = photos;
       draw(photos);
+    },
+    ripple() {
+      if (failed || !button.classList.contains(GLASS_CLASS)) return false;
+      endRipple();
+      rippleStart = null;
+      host.classList.add(RIPPLE_CLASS);
+      showRipple(rippleAt(0));
+      if (failed) return false;
+      raf = win.requestAnimationFrame(step);
+      return true;
     },
     destroy() {
       if (failed) return;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   glassPatch, photosUnder, wantsGlass, glassScale, buttonBox, initGlass, heartFit, heartDistance, heartPath, rgb,
-  GLASS_CLASS, MAX_SCALE, PATCH_MARGIN_PX, BEND_PX, BLUR_PX, WRAP_PX,
+  rippleAt, GLASS_CLASS, RIPPLE_CLASS, RIPPLE_MS, CANVAS_PAD_PX, MAX_SCALE, PATCH_MARGIN_PX, BEND_PX, BLUR_PX, WRAP_PX,
 } from '../site/js/glass.js';
 import { fakeGlassPage, photo } from './fake-gl.mjs';
 
@@ -159,10 +159,13 @@ test('every copy of the heart in base.css is heartPath() for the button\'s size,
   // the SVG pictures are drawn for the same box
   for (const v of css.matchAll(/viewBox='([^']+)'/g)) assert.equal(v[1], `0 0 ${w} ${h}`);
   // the shadow behind it is the same size
-  const shadow = css.match(/\.intro::after\{([^}]*)\}/)[1];
+  const shadow = css.match(/\.intro-heart::before\{([^}]*)\}/)[1];
   assert.match(shadow, new RegExp(`width:${w}px; height:${h}px`));
   const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
-  assert.match(html, /<button class="intro-enter" type="button" aria-label="Enter"><\/button>/, 'no visible text, named Enter');
+  assert.match(html, /<div class="intro-heart"><button class="intro-enter" type="button" aria-label="Enter"><\/button><\/div>/, 'no visible text, named Enter');
+  const canvasRule = css.match(/\.intro-enter-glass\{([^}]*)\}/)[1];
+  assert.match(canvasRule, new RegExp(`left:-${CANVAS_PAD_PX}px; top:-${CANVAS_PAD_PX}px`));
+  assert.match(canvasRule, new RegExp(`width:calc\\(100% \\+ ${2 * CANVAS_PAD_PX}px\\)`));
 });
 
 test('hex colours convert for the shader', () => {
@@ -189,8 +192,8 @@ test('it draws on each report: photos under the button into the patch, uploads i
   const g = initGlass({ button: p.button, section: p.section, win: p.win });
   assert.equal(g.active, true);
   const canvas = p.glassCanvas();
-  assert.ok(canvas, 'a canvas inside the button');
-  assert.equal(p.button.children[0], canvas, 'before the label');
+  assert.ok(canvas, 'a canvas beside the button');
+  assert.equal(p.heart.children[0], canvas, 'behind the button');
   assert.equal(canvas.attrs['aria-hidden'], 'true');
   assert.equal(p.button.classList.contains(GLASS_CLASS), false, 'not before the first draw');
   const gl = canvas.gl;
@@ -201,8 +204,8 @@ test('it draws on each report: photos under the button into the patch, uploads i
   assert.equal(gl.draws(), 1);
   assert.equal(p.button.classList.contains(GLASS_CLASS), true);
   // capped at 2x on a 3x screen
-  assert.equal(canvas.width, 280);
-  assert.equal(canvas.height, 92);
+  assert.equal(canvas.width, (140 + 2 * CANVAS_PAD_PX) * 2);
+  assert.equal(canvas.height, (46 + 2 * CANVAS_PAD_PX) * 2);
   const off = patchCanvas(p);
   const m = PATCH_MARGIN_PX;
   assert.equal(off.width, (140 + 2 * m) * 2, 'the picture behind at the same 2x as the canvas');
@@ -319,4 +322,57 @@ test('destroy() removes the canvas, the class and the listeners, and releases th
   p.win.fire('resize');
   assert.equal(gl.draws(), 1, 'nothing more drawn');
   g.destroy(); // twice is fine
+});
+
+// ---------- the arrival ripple ----------
+
+test('the ripple starts small, overshoots, wobbles, and is exactly at rest by 2s', () => {
+  assert.ok(rippleAt(0).scale < 0.5);
+  const times = Array.from({ length: RIPPLE_MS / 10 }, (_, i) => i * 10);
+  const peaks = times.filter((t, i) => i && rippleAt(t).scale > 1.05 && rippleAt(t).scale > rippleAt(t - 10).scale && rippleAt(t).scale >= rippleAt(t + 10).scale);
+  assert.equal(peaks.length, 4, 'lub-dub, lub-dub');
+  assert.ok(rippleAt(300).wobble > 1 && rippleAt(300).wave > 1);
+  // never past the room the canvas has
+  assert.ok(times.every((t) => rippleAt(t).wobble < CANVAS_PAD_PX));
+  assert.ok(RIPPLE_MS <= 2000);
+  // eases into rest, with no jump at the end
+  const last = rippleAt(RIPPLE_MS - 10);
+  assert.ok(Math.abs(last.scale - 1) < 0.001 && last.wobble < 0.02 && last.wave < 0.02, 'still at the end');
+  for (const t of [RIPPLE_MS, 5000, Infinity]) {
+    const r = rippleAt(t);
+    assert.deepEqual([r.scale, r.wobble, r.wave, r.done], [1, 0, 0, true]);
+  }
+  assert.equal(rippleAt(300, 0.5).wobble, rippleAt(300).wobble / 2);
+});
+
+test('ripple() redraws every frame until at rest, then stops', () => {
+  const p = fakeGlassPage();
+  const g = initGlass({ button: p.button, section: p.section, win: p.win });
+  assert.equal(g.ripple(), false, 'nothing to ripple before the first draw');
+  g.update(PHOTOS());
+  const gl = p.glassCanvas().gl;
+  assert.equal(g.ripple(), true);
+  assert.equal(p.heart.classList.contains(RIPPLE_CLASS), true);
+  assert.match(p.heart.style.transform, /^scale\(0\./, 'starts small');
+  let frames = 0;
+  while (p.step(1000 + frames * 100)) frames += 1;
+  assert.equal(frames, RIPPLE_MS / 100 + 1);
+  assert.equal(gl.draws(), 2 + frames, 'the first report, the start, and one per frame');
+  assert.equal(p.heart.style.transform, '');
+  assert.equal(p.heart.classList.contains(RIPPLE_CLASS), false);
+  assert.equal(gl.calls.filter((c) => c[1] === 'u_wobble').at(-1)[2], 0, 'the last drawing is the resting heart');
+});
+
+test('destroy() and a lost context stop the ripple', () => {
+  for (const stop of [(p, g) => g.destroy(), (p) => p.glassCanvas().dispatch('webglcontextlost')]) {
+    const p = fakeGlassPage();
+    const g = initGlass({ button: p.button, section: p.section, win: p.win });
+    g.update(PHOTOS());
+    g.ripple();
+    stop(p, g);
+    assert.equal(p.step(100), false, 'no frame left');
+    assert.equal(p.heart.style.transform, '');
+    assert.equal(p.heart.classList.contains(RIPPLE_CLASS), false);
+    assert.equal(g.ripple(), false);
+  }
 });
