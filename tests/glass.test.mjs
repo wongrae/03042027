@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
-  glassPatch, photosUnder, wantsGlass, glassScale, buttonBox, initGlass,
+  glassPatch, photosUnder, wantsGlass, glassScale, buttonBox, initGlass, heartFit, heartDistance, heartPath, rgb,
   GLASS_CLASS, MAX_SCALE, PATCH_MARGIN_PX, BEND_PX, BLUR_PX, WRAP_PX,
 } from '../site/js/glass.js';
 import { fakeGlassPage, photo } from './fake-gl.mjs';
@@ -61,6 +62,93 @@ test('the button box keeps its centre but ignores the press animation\'s scaling
   assert.equal(box.w, 140);
   assert.equal(box.h, 46);
   assert.deepEqual(buttonBox({ left: 10, top: 20, width: 30, height: 40 }, { left: 0, top: 0 }, 0, 0), { x: 10, y: 20, w: 30, h: 40 });
+});
+
+// ---------- the heart ----------
+
+// Points along the heart's SVG path (M, L and circular A commands only, as heartPath writes them).
+function pathPoints(d, steps = 40) {
+  const out = [];
+  const cmds = d.match(/[MLAZ][^MLAZ]*/g);
+  let cur = null;
+  for (const c of cmds) {
+    const n = (c.slice(1).match(/-?[\d.]+/g) || []).map(Number);
+    if (c[0] === 'M') { cur = n; out.push(cur); }
+    if (c[0] === 'L') {
+      for (let i = 1; i <= steps; i++) out.push([cur[0] + ((n[0] - cur[0]) * i) / steps, cur[1] + ((n[1] - cur[1]) * i) / steps]);
+      cur = n;
+    }
+    if (c[0] === 'A') {
+      const [r, , , large, sweep, x, y] = n;
+      // centre of a circular arc from cur to (x, y), clockwise on screen (sweep 1), small arc
+      assert.equal(sweep, 1); assert.equal(large, 0);
+      const mx = (cur[0] + x) / 2, my = (cur[1] + y) / 2;
+      const half = Math.hypot(x - cur[0], y - cur[1]) / 2;
+      const h = Math.sqrt(Math.max(0, r * r - half * half));
+      const ux = (x - cur[0]) / (2 * half), uy = (y - cur[1]) / (2 * half);
+      const cx = mx - uy * h, cy = my + ux * h; // clockwise on screen: centre to the right of the chord
+      let a0 = Math.atan2(cur[1] - cy, cur[0] - cx), a1 = Math.atan2(y - cy, x - cx);
+      if (a1 < a0) a1 += 2 * Math.PI;
+      for (let i = 1; i <= steps; i++) { const a = a0 + ((a1 - a0) * i) / steps; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+      cur = [x, y];
+    }
+  }
+  return out;
+}
+
+test('the heart\'s SVG path runs along the outline the shader draws', () => {
+  for (const [w, h] of [[132, 120], [200, 100], [80, 120]]) {
+    const fit = heartFit(w, h);
+    const pts = pathPoints(heartPath(w, h));
+    assert.ok(pts.length > 100);
+    for (const [x, y] of pts) assert.ok(Math.abs(heartDistance(x, y, fit)) < 0.1, `${w}×${h}: (${x.toFixed(1)}, ${y.toFixed(1)}) is ${heartDistance(x, y, fit).toFixed(3)}px off`);
+  }
+});
+
+test('the heart fits its box, 1px in, centred, with a dip at the top and a rounded tip', () => {
+  const [w, h] = [132, 120];
+  const fit = heartFit(w, h);
+  let minX = w, maxX = 0, minY = h, maxY = 0;
+  for (let x = 0; x <= w; x += 0.25) {
+    for (let y = 0; y <= h; y += 0.25) {
+      if (heartDistance(x, y, fit) < 0) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+    }
+  }
+  assert.ok(minX >= 1 && maxX <= w - 1 && minY >= 1 && maxY <= h - 1, 'inside the box');
+  assert.ok(Math.abs((minX + maxX) / 2 - w / 2) < 0.5 && Math.abs((minY + maxY) / 2 - h / 2) < 0.5, 'centred');
+  assert.ok(maxX - minX > w - 4 || maxY - minY > h - 4, 'fills the box one way');
+  // the dip: the middle of the top is outside, below it inside; the lobes reach higher
+  const top = (x) => { for (let y = 0; y < h; y += 0.25) if (heartDistance(x, y, fit) < 0) return y; return h; };
+  assert.ok(top(w / 2) - top(w / 2 - 0.22 * w) > 3, 'a dip between the lobes');
+  // the tip is rounded: the bottom row of the heart is several px wide
+  let bottomWidth = 0;
+  for (let x = 0; x <= w; x += 0.25) if (heartDistance(x, maxY - 1, fit) < 0) bottomWidth += 0.25;
+  assert.ok(bottomWidth > 4, `tip ${bottomWidth}px wide 1px up`);
+  assert.ok(heartDistance(w / 2, h / 2, fit) < -30, 'the middle is well inside');
+  assert.ok(heartDistance(1, h - 1, fit) > 20 && heartDistance(w - 1, h - 1, fit) > 20, 'bottom corners are outside');
+});
+
+test('every copy of the heart in base.css is heartPath() for the button\'s size, and the button is named "Enter"', () => {
+  const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.intro-enter\{([^}]*)\}/)[1];
+  const w = Number(rule.match(/width:(\d+)px/)[1]);
+  const h = Number(rule.match(/height:(\d+)px/)[1]);
+  const want = heartPath(w, h);
+  const copies = [...css.matchAll(/path\('([^']+)'\)|[^i]d='([^']+)'/g)].map((m) => m[1] || m[2]);
+  assert.ok(copies.length >= 4, 'clip, rim glint, focus ring and shadow');
+  for (const c of copies) assert.equal(c, want);
+  // the SVG pictures are drawn for the same box
+  for (const v of css.matchAll(/viewBox='([^']+)'/g)) assert.equal(v[1], `0 0 ${w} ${h}`);
+  // the shadow behind it is the same size
+  const shadow = css.match(/\.intro::after\{([^}]*)\}/)[1];
+  assert.match(shadow, new RegExp(`width:${w}px; height:${h}px`));
+  const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<button class="intro-enter" type="button" aria-label="Enter"><\/button>/, 'no visible text, named Enter');
+});
+
+test('hex colours convert for the shader', () => {
+  assert.deepEqual(rgb('#FF0080'), [1, 0, 128 / 255]);
+  assert.deepEqual(rgb('000000'), [0, 0, 0]);
 });
 
 // ---------- initGlass with a fake page ----------

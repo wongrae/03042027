@@ -27,8 +27,14 @@ export const WRAP_PX = 28; // how far out it reaches for colour
 export const SATURATION = 1.9; // 1 = unchanged colour
 export const RIM_SATURATION = 2.6; // colour strength in the wrap band
 export const BRIGHTNESS = 1.06;
-export const TINT = 0.16; // how much white is mixed in (keeps the label readable)
+// The heart's colour: a rose tint, pale blush at the top deepening to a candy pink at
+// the tip, mixed in by TINT (less toward the rim, so the clear edge and its wrapped
+// colours show). Light enough that the photos stay visible through it, like the pill.
+export const TINT = 0.42;
+export const TINT_COLOR = '#FFD3E1'; // top
+export const TINT_DEEP = '#FF86AE'; // tip
 export const SHINE = 0.75; // strength of the edge highlights (tinted by the colours at the rim)
+export const HEART_ROUND = 0.06; // how rounded the heart is (0 = a sharp-tipped heart)
 export const MAX_SCALE = 2; // device-pixel cap for the drawing
 // Room around the button for samples pulled in by the bend or wrap and spread by the blur.
 export const PATCH_MARGIN_PX = BEND_PX + WRAP_PX + 3 * BLUR_PX + 2; // both pull at the very edge
@@ -74,6 +80,54 @@ export function wantsGlass({ search = '', reducedTransparency = false } = {}) {
 /** Drawing scale for a device pixel ratio, capped at MAX_SCALE. */
 export function glassScale(dpr) {
   return Math.min(MAX_SCALE, dpr >= 1 && Number.isFinite(dpr) ? dpr : 1);
+}
+
+// ---- The heart ----
+// The exact heart distance function (Inigo Quilez): two circular lobes, centred at
+// (±0.25, 0.75) with radius √2/4, joined by straight sides to a point at (0, 0);
+// y up, in "heart units". Grown outward by HEART_ROUND, which blunts the tip and
+// softens the tip and the dip slightly.
+const LOBE_X = 0.25;
+const LOBE_Y = 0.75;
+const LOBE_R = Math.SQRT2 / 4;
+
+/** How the heart fits a w × h box (px), 1px in from its edges: px per unit and the box position of the unit origin. */
+export function heartFit(w, h, round = HEART_ROUND) {
+  const halfW = LOBE_X + LOBE_R + round;
+  const top = LOBE_Y + LOBE_R + round;
+  const bottom = -round;
+  const s = Math.max(0, Math.min((w - 2) / (2 * halfW), (h - 2) / (top - bottom)));
+  // centred: the unit origin (the tip's centre) sits this far down the box
+  const oy = h / 2 + ((top + bottom) / 2) * s;
+  return { s, ox: w / 2, oy, round };
+}
+
+/** Signed distance (px; negative inside) from a point in the box (px, y down) to the heart's outline. */
+export function heartDistance(x, y, fit) {
+  const px = Math.abs(x - fit.ox) / fit.s;
+  const py = (fit.oy - y) / fit.s;
+  let d;
+  if (px + py > 1) {
+    d = Math.hypot(px - LOBE_X, py - LOBE_Y) - LOBE_R;
+  } else {
+    const k = 0.5 * Math.max(px + py, 0);
+    d = Math.sqrt(Math.min((px ** 2) + (py - 1) ** 2, (px - k) ** 2 + (py - k) ** 2)) * Math.sign(px - py);
+  }
+  return (d - fit.round) * fit.s;
+}
+
+/** The heart's outline in a w × h box, as an SVG path (px, y down), for CSS clip-path and SVG backgrounds. */
+export function heartPath(w, h, round = HEART_ROUND) {
+  const fit = heartFit(w, h, round);
+  const R = LOBE_R + round;
+  const c = Math.SQRT1_2 * round;
+  const pt = (x, y) => `${(fit.ox + x * fit.s).toFixed(2)} ${(fit.oy - y * fit.s).toFixed(2)}`;
+  const notch = LOBE_Y + Math.sqrt(R * R - LOBE_X * LOBE_X); // where the two grown lobes meet
+  const rr = (R * fit.s).toFixed(2);
+  const rt = (round * fit.s).toFixed(2);
+  // From the dip at the top, clockwise: right lobe, right side, rounded tip, left side, left lobe.
+  return `M${pt(0, notch)} A${rr} ${rr} 0 0 1 ${pt(0.5 + c, 0.5 - c)} L${pt(c, -c)} `
+    + `A${rt} ${rt} 0 0 1 ${pt(-c, -c)} L${pt(-0.5 - c, 0.5 - c)} A${rr} ${rr} 0 0 1 ${pt(0, notch)}Z`;
 }
 
 /** The button's box in px of the section: centre from the screen, size before any press animation. */
@@ -138,21 +192,31 @@ uniform sampler2D u_blurred;
 uniform vec2 u_size;   // button size
 uniform vec2 u_margin; // patch margin around the button
 uniform vec2 u_patch;  // patch size
-uniform float u_radius, u_rim, u_bend, u_clear, u_band, u_wrap, u_sat, u_rimsat, u_bright, u_tint, u_shine;
+uniform vec3 u_fit; // the heart in the button: px per heart unit, then the unit origin's x, y
+uniform vec3 u_pink, u_pinkdeep;
+uniform float u_round, u_rim, u_bend, u_clear, u_band, u_wrap, u_sat, u_rimsat, u_bright, u_tint, u_shine;
 
-// Signed distance to the button's rounded rectangle (negative inside).
-float box(vec2 q) {
-  vec2 hs = u_size * 0.5;
-  vec2 d = abs(q) - hs + u_radius;
-  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - u_radius;
+// Signed distance (px, negative inside) to the heart's outline: heartDistance() in JS.
+float heart(vec2 pos) {
+  vec2 p = vec2(abs(pos.x - u_fit.y), u_fit.z - pos.y) / u_fit.x;
+  float d;
+  if (p.x + p.y > 1.0) {
+    d = length(p - vec2(${LOBE_X}, ${LOBE_Y})) - ${LOBE_R};
+  } else {
+    float k = 0.5 * max(p.x + p.y, 0.0);
+    vec2 a = p - vec2(0.0, 1.0);
+    vec2 b = p - vec2(k);
+    d = sqrt(min(dot(a, a), dot(b, b))) * sign(p.x - p.y);
+  }
+  return (d - u_round) * u_fit.x;
 }
 void main() {
-  vec2 q = v_pos - u_size * 0.5;
-  float d = box(q);
+  vec2 q = v_pos;
+  float d = heart(q);
   float cover = clamp(0.5 - d, 0.0, 1.0);
   if (cover <= 0.0) discard;
   vec2 e = vec2(0.5, 0.0);
-  vec2 n = vec2(box(q + e.xy) - box(q - e.xy), box(q + e.yx) - box(q - e.yx));
+  vec2 n = vec2(heart(q + e.xy) - heart(q - e.xy), heart(q + e.yx) - heart(q - e.yx));
   n = length(n) > 0.0001 ? normalize(n) : vec2(0.0);
   // Lens: 0 in the middle, rising to 1 at the edge; the picture is pulled in from outside.
   float t = clamp(1.0 + d / u_rim, 0.0, 1.0);
@@ -165,8 +229,9 @@ void main() {
   vec3 c = mix(blurred, texture2D(u_sharp, uv).rgb, u_clear * t * t * (1.0 - w));
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = clamp(mix(vec3(l), c, mix(u_sat, u_rimsat, w)) * u_bright, 0.0, 1.0);
-  // white tint, a little stronger at the top, like light on the glass; none in the band
-  c = mix(c, vec3(1.0), u_tint * (1.4 - 0.8 * v_pos.y / u_size.y) * (1.0 - w));
+  // rose tint, blush at the top deepening toward the tip; lighter toward the rim, none in the band
+  float down = clamp(v_pos.y / u_size.y, 0.0, 1.0);
+  c = mix(c, mix(u_pink, u_pinkdeep, down * down), u_tint * (1.0 - 0.45 * t) * (1.0 - w));
   // inner glow and the glint along the edge (top-left and bottom-right brightest),
   // in a lightened version of the colour there rather than plain white
   float edge = exp(d / 5.0);
@@ -175,6 +240,12 @@ void main() {
   c = mix(c, light, clamp(u_shine * edge * (0.25 + 0.75 * glint * glint), 0.0, 1.0));
   gl_FragColor = vec4(c * cover, cover);
 }`;
+
+/** '#RRGGBB' as [r, g, b] from 0 to 1. */
+export function rgb(hex) {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+}
 
 function compile(gl, type, source) {
   const s = gl.createShader(type);
@@ -236,6 +307,8 @@ function setupGL(gl) {
   gl.uniform1f(lens.at('u_sat'), SATURATION);
   gl.uniform1f(lens.at('u_bright'), BRIGHTNESS);
   gl.uniform1f(lens.at('u_tint'), TINT);
+  gl.uniform3f(lens.at('u_pink'), ...rgb(TINT_COLOR));
+  gl.uniform3f(lens.at('u_pinkdeep'), ...rgb(TINT_DEEP));
   gl.uniform1f(lens.at('u_shine'), SHINE);
   return { blur, lens, sharp: texture(gl), across: target(gl), down: target(gl) };
 }
@@ -376,7 +449,9 @@ export function initGlass({ button, section, win = globalThis.window } = {}) {
     gl.uniform2f(lens.at('u_size'), box.w, box.h);
     gl.uniform2f(lens.at('u_margin'), box.x - patch.x, box.y - patch.y);
     gl.uniform2f(lens.at('u_patch'), ow / scale, oh / scale); // the area the rounded texture covers
-    gl.uniform1f(lens.at('u_radius'), Math.min(box.w, box.h) / 2); // the button is a pill
+    const fit = heartFit(box.w, box.h);
+    gl.uniform3f(lens.at('u_fit'), fit.s, fit.ox, fit.oy);
+    gl.uniform1f(lens.at('u_round'), fit.round);
     // tap spacing (in texture coordinates) for a Gaussian of sigma BLUR_PX
     const tap = BLUR_PX / (BLUR_TAPS / 3);
     return { box, patch, bg, scale, cw, ch, bw, bh, stepX: tap / (ow / scale), stepY: tap / (oh / scale) };

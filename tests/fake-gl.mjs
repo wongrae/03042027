@@ -43,6 +43,7 @@ export function fakeGL({ failAt = null } = {}) {
     uniform1i: rec('uniform1i'),
     uniform1f: rec('uniform1f'),
     uniform2f: rec('uniform2f'),
+    uniform3f: rec('uniform3f'),
     viewport: rec('viewport'),
     texImage2D: (...a) => { if (failAt === 'upload') throw new Error('upload failed'); calls.push(['texImage2D', ...a]); },
     clearColor: rec('clearColor'),
