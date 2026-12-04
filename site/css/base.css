@@ -43,8 +43,7 @@ a:hover{color:var(--clay-dark);}
   text-align:center; text-decoration:none; display:block;
   box-shadow:0 4px 12px rgba(40,30,20,.12);
 }
-a.float-pill{cursor:pointer;}
-a.float-pill:hover{color:var(--clay);}
+a.float-pill{cursor:pointer;} /* its glass: see LIQUID GLASS BUTTONS */
 div.float-pill{cursor:default;}
 .float-pill .sub{display:block; font-size:10px; opacity:.75; margin-top:2px;}
 
@@ -83,6 +82,7 @@ div.float-pill{cursor:default;}
    half pixel. It also runs 1px past the stage's top and bottom, so its edges are clipped off:
    on iPhone a video's edge row can otherwise show as a faint line against the next section. */
 #hero-still, .hero-stage > .scrub-video, #hero-bw{position:absolute; top:-1px; bottom:auto; left:0; right:0; margin:0 auto; height:calc(100% + 2px); width:min(100%, max(var(--hero-vh, 100vh), 560px) * 2 / 3); object-fit:cover; object-position:50% 83%;}
+
 
 /* ---- opening (spiral.js): the black-and-white first frame sits over the video until the guest scrolls;
    from then the video and still under it are greyed, easing back to colour. The spiral is drawn on a
@@ -251,28 +251,20 @@ textarea.field.invalid{border-color:var(--clay-dark);}
 .field-error{font-family:"Jost",sans-serif; font-size:12.5px; color:var(--clay-dark); margin:6px 0 0;}
 
 .pill-choice{
-  font-family:"Jost",sans-serif; font-size:13.5px; padding:11px 18px; border-radius:20px;
+  font-family:"Jost",sans-serif; font-size:13.5px; padding:11px 18px;
   box-sizing:border-box; text-align:center; cursor:pointer;
-  background:transparent; color:var(--ink-muted); border:1px solid var(--line);
 }
-.pill-choice[aria-pressed="true"],
-.pill-choice[aria-checked="true"]{background:var(--clay); color:#FFF8F0; border-color:var(--clay);}
-.pill-choice:focus-visible, .btn-primary:focus-visible, .btn-outline:focus-visible{outline:2px solid var(--clay-dark); outline-offset:2px;}
 
 .btn-primary{
   display:inline-block; width:100%; box-sizing:border-box; text-align:center;
-  background:var(--clay); color:#FFF8F0; font-family:"Jost",sans-serif; font-size:14px;
-  letter-spacing:.03em; padding:15px 0; border-radius:4px; text-decoration:none; cursor:pointer;
-  border:none;
+  font-family:"Jost",sans-serif; font-size:14px;
+  letter-spacing:.03em; padding:15px 0; text-decoration:none; cursor:pointer;
 }
-.btn-primary:hover{background:var(--clay-dark); color:#FFF8F0;}
-.btn-primary:disabled{opacity:.6; cursor:default;}
 .btn-outline{
-  display:inline-block; text-align:center; background:transparent; color:var(--clay);
+  display:inline-block; text-align:center;
   font-family:"Jost",sans-serif; font-size:13.5px; letter-spacing:.03em; padding:13px 26px;
-  border:1px solid var(--clay); border-radius:4px; text-decoration:none; cursor:pointer;
+  text-decoration:none; cursor:pointer;
 }
-.btn-outline:hover{color:var(--clay-dark); border-color:var(--clay-dark);}
 
 .link-button{
   background:none; border:none; padding:0; font:inherit; cursor:pointer;
@@ -285,10 +277,9 @@ textarea.field.invalid{border-color:var(--clay-dark);}
 
 .stepper{display:inline-flex; align-items:center; gap:14px;}
 .stepper button{
-  width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:transparent;
-  color:var(--clay); font-size:18px; line-height:1; cursor:pointer; font-family:"Jost",sans-serif;
+  width:36px; height:36px; padding:0;
+  font-size:18px; line-height:1; cursor:pointer; font-family:"Jost",sans-serif;
 }
-.stepper button:disabled{opacity:.4; cursor:default;}
 .stepper output{min-width:2ch; text-align:center; font-size:18px;}
 
 .rsvp-shell{padding:72px 24px 120px;}
@@ -297,6 +288,97 @@ textarea.field.invalid{border-color:var(--clay-dark);}
   .rsvp-shell{padding:40px 20px 90px;}
   .rsvp-title{font-size:30px;}
   .pill-choice{font-size:12.5px; padding:10px 12px;}
+}
+
+/* ============ LIQUID GLASS BUTTONS ============ */
+/* Clear liquid glass for the RSVP page's buttons and the home page's floating RSVP link. Nothing is
+   bent; the look is all light:
+   - blooms of light in opposite corners, over a body shaded very slightly grey, so white shows up
+     even on the pale page;
+   - shaded sides and crisp crescents of light just inside the edge, for thickness;
+   - a thin rim (::after) that turns bright, dim and bright again, with a faint rainbow glint below;
+   - a wide soft shadow.
+   Frosted matte while pressed, and for as long as a pill is chosen. The transparent border shows up in
+   forced-colours mode. The countdown (div.float-pill) is not a button. */
+.btn-primary, .btn-outline, .pill-choice, .stepper button, a.float-pill{
+  border:1px solid transparent; border-radius:999px;
+  background-color:rgba(255,255,255,.1);
+  background-image:
+    radial-gradient(70% 110% at 12% -10%, rgba(255,255,255,.75), rgba(255,255,255,0) 60%),
+    radial-gradient(55% 95% at 90% 112%, rgba(255,255,255,.6), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(255,255,255,.3), rgba(150,156,180,.03) 42%, rgba(104,112,140,.07) 76%, rgba(255,255,255,.2));
+  background-origin:border-box;
+  color:var(--ink);
+  box-shadow:
+    inset 1.5px 2px 2px -1px #fff, inset -1.5px -2px 3px -1px rgba(255,255,255,.8),
+    inset 9px 0 12px -11px rgba(52,60,88,.2), inset -9px 0 12px -11px rgba(52,60,88,.2),
+    inset 0 -6px 10px -6px rgba(255,255,255,.6),
+    0 1px 2px rgba(40,46,66,.07), 0 6px 14px -4px rgba(40,46,66,.13);
+  transition:scale .35s cubic-bezier(.3,1.6,.5,1), box-shadow .2s, background-color .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+/* the rim: a gradient masked down to a 1.5px ring */
+.btn-primary::after, .btn-outline::after, .pill-choice::after, .stepper button::after, a.float-pill::after{
+  content:""; position:absolute; inset:-1px; z-index:-1; border-radius:inherit; padding:1px; pointer-events:none;
+  background:
+    linear-gradient(90deg, transparent 28%, rgba(110,215,180,.2) 38%, rgba(255,216,130,.25) 45%, rgba(255,140,180,.2) 52%, rgba(140,160,255,.16) 60%, transparent 70%) bottom / 100% 1px no-repeat,
+    linear-gradient(168deg, #fff 8%, rgba(255,255,255,.85) 24%, rgba(86,94,120,.24) 48%, rgba(86,94,120,.14) 66%, #fff 84%, rgba(86,94,120,.26));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  transition:opacity .35s ease;
+}
+.stepper button{border-radius:50%;}
+.btn-outline:hover, .btn-primary:hover, a.float-pill:hover{color:var(--ink);}
+/* The frosted matte is a layer between the glass and its label, so that it can come on at once and
+   fade away after a quick tap. Behind the form's buttons is one flat colour, with nothing to blur,
+   so the frost is a milky fill with a fine grain. */
+.btn-primary, .btn-outline, .pill-choice, .stepper button{position:relative;} /* a.float-pill is already fixed */
+.btn-primary, .btn-outline, .pill-choice, .stepper button, a.float-pill{isolation:isolate;}
+.btn-primary::before, .btn-outline::before, .pill-choice::before, .stepper button::before, a.float-pill::before{
+  content:""; position:absolute; inset:-1px; z-index:-1; border-radius:inherit; pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='80' height='80' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E"), rgba(228,228,233,.95);
+  box-shadow:inset 0 0 10px rgba(255,255,255,.75), inset 0 0 0 1px rgba(80,80,88,.12);
+  opacity:0; transition:opacity .35s ease;
+}
+.btn-primary:active:not(:disabled)::before, .btn-outline:active::before, .pill-choice:active::before,
+.stepper button:active:not(:disabled)::before, a.float-pill:active::before, .pill-choice[aria-checked="true"]::before{opacity:1; transition:none;}
+.btn-primary:active:not(:disabled)::after, .btn-outline:active::after, .pill-choice:active::after,
+.stepper button:active:not(:disabled)::after, a.float-pill:active::after, .pill-choice[aria-checked="true"]::after{opacity:0; transition:none;}
+/* matte lies flatter: only a short shadow */
+.btn-primary:active:not(:disabled), .btn-outline:active, .pill-choice:active, .stepper button:active:not(:disabled),
+a.float-pill:active, .pill-choice[aria-checked="true"]{box-shadow:0 0 0 1px rgba(80,80,88,.18), 0 2px 5px rgba(80,80,88,.12);}
+.pill-choice[aria-checked="true"]{font-weight:500;}
+/* The floating link sits over video and photos, so it blurs them, as the heart does. Its label has a
+   light halo, to stay legible over dark pictures. */
+a.float-pill{
+  -webkit-backdrop-filter:blur(7px) saturate(180%) brightness(1.05);
+  backdrop-filter:blur(7px) saturate(180%) brightness(1.05);
+  text-shadow:0 0 3px #fff, 0 0 6px #fff, 0 0 10px rgba(255,255,255,.8);
+}
+a.float-pill::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='80' height='80' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E"), rgba(236,236,240,.6);}
+@media (hover:hover){
+  .btn-primary:hover:not(:disabled), .btn-outline:hover, .pill-choice:hover, .stepper button:hover:not(:disabled), a.float-pill:hover{background-color:rgba(255,255,255,.32);}
+  .btn-primary:hover:not(:disabled), .btn-outline:hover, .pill-choice:hover, .stepper button:hover:not(:disabled), a.float-pill:hover{scale:1.03;}
+}
+.btn-primary:active:not(:disabled), .btn-outline:active, .pill-choice:active, .stepper button:active:not(:disabled), a.float-pill:active{scale:.95;}
+.btn-primary:disabled, .stepper button:disabled{opacity:.45; cursor:default; box-shadow:none;}
+.btn-primary:focus-visible, .btn-outline:focus-visible, .pill-choice:focus-visible, .stepper button:focus-visible, a.float-pill:focus-visible{outline:2px solid var(--clay-dark); outline-offset:3px;}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  a.float-pill{background:rgba(255,255,255,.92);}
+}
+@media (prefers-reduced-transparency: reduce){
+  .btn-primary, .btn-outline, .pill-choice, .stepper button{background:#fff !important; box-shadow:0 0 0 1px rgba(80,80,88,.35);} /* !important: also over the hover fill */
+  .btn-primary::after, .btn-outline::after, .pill-choice::after, .stepper button::after, a.float-pill::after{display:none;}
+  .btn-primary::before, .btn-outline::before, .pill-choice::before, .stepper button::before, a.float-pill::before{background:#E4E4E9;}
+  a.float-pill{background:rgba(255,255,255,.96) !important; -webkit-backdrop-filter:none; backdrop-filter:none;}
+}
+@media (prefers-reduced-motion: reduce){
+  .btn-primary, .btn-outline, .pill-choice, .stepper button, a.float-pill{transition:none;}
+  .btn-primary::before, .btn-outline::before, .pill-choice::before, .stepper button::before, a.float-pill::before,
+  .btn-primary::after, .btn-outline::after, .pill-choice::after, .stepper button::after, a.float-pill::after{transition:none;}
+  /* !important: must beat every hover and press rule above */
+  .btn-primary, .btn-outline, .pill-choice, .stepper button, a.float-pill{scale:none !important;}
 }
 
 /* ============ GALLERY PAGE ============ */
