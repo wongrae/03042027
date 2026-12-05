@@ -53,6 +53,14 @@ export const DRAG_IDLE_MS = 150;
 export const LOAD_MARGIN = '100% 0px'; // one screen above or below
 export const LABEL = 'Photos. Swipe or drag left, or press the Right arrow, to add one; the other way to take it back.';
 export const GIVE = { ratio: 0.15, max: 24 }; // how the top print yields past either end (px)
+// The teaser: an undeveloped print that waits at the edge after the last photo. It can be
+// pulled out to show its words, never reaches the pile, and springs back.
+export const TEASER_PULL = 0.75; // furthest it comes out beyond the peek, in print widths
+export const TEASER_EASE = 0.8; // resistance: lower stiffens sooner
+export const TEASER_SPRING_MS = 650;
+export const TEASER_OUT_MS = 320; // trackpad or key: time to slide out,
+export const TEASER_HOLD_MS = 120; // and to wait there before springing back
+export const TEASER_READ_MS = 1500; // the wait with reduced motion, which doesn't slide
 
 // Real print sizes in mm. Mini, square, wide, and a mini lying sideways.
 const PRINTS = [{ w: 54, h: 86 }, { w: 72, h: 86 }, { w: 108, h: 86 }, { w: 86, h: 54 }];
@@ -167,12 +175,14 @@ export function settleTime(distance, speed) {
 }
 
 /**
- * @param {{ section?: HTMLElement|null, sources?: string[], captions?: (string | { ink: string, text: string })[], win?: Window }} options
+ * @param {{ section?: HTMLElement|null, sources?: string[], captions?: (string | { ink: string, text: string })[],
+ *   teaser?: { src: string, text: string }|null, win?: Window }} options
  *   `captions[i]` is written on the bottom border of the print at `sources[i]`:
  *   typed words, or a picture of handwriting (`ink`) with the words it says (`text`).
+ *   `teaser`: one more print after the last, its picture (`src`) and the words written on it (`text`).
  * @returns {{ active: boolean, progress: () => number, target: () => number, destroy: () => void }}
  */
-export function initPolaroidStack({ section = document.getElementById('stack'), sources = [], captions = [], win = window } = {}) {
+export function initPolaroidStack({ section = document.getElementById('stack'), sources = [], captions = [], teaser = null, win = window } = {}) {
   let active = false;
   let destroyed = false;
   let images = []; // the prints that loaded, bottom first: a picture, or a picture and its caption
@@ -186,6 +196,16 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
   let wheel = null; // the trackpad swipe in progress
   let idle = 0; // timer for a paused mouse drag
   let observer = null; // waits for the section to come near before loading
+  let teasing = false; // the teaser's picture loaded, and is the last of `images`
+  let pull = 0; // px the teaser is drawn out beyond its peek
+  let nudgeTimer = 0;
+
+  /** How far `p` can go: every photo on the pile. The teaser, if any, is one more image. */
+  const lastRest = () => images.length - (teasing ? 1 : 0);
+  const maxPull = () => geometry.cards[images.length - 1].width * TEASER_PULL;
+  /** Finger travel past the end → how far the teaser comes out, stiffer the further it is. */
+  const pullFor = (travelled) => maxPull() * (1 - Math.exp(-travelled / (maxPull() * TEASER_EASE)));
+  const travelFor = (pulled) => -Math.log(1 - clamp(pulled / maxPull(), 0, 0.99)) * maxPull() * TEASER_EASE;
 
   const render = () => {
     if (!geometry) return;
@@ -193,7 +213,8 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
     images.forEach((img, i) => {
       const card = geometry.cards[i];
       const pose = cardPose(card, i, p);
-      const x = pose.x + (i === top ? give : 0) - card.width / 2;
+      const drawnOut = teasing && i === images.length - 1 ? pull : 0;
+      const x = pose.x + (i === top ? give : 0) - drawnOut - card.width / 2;
       const y = pose.y - card.height / 2;
       img.style.visibility = pose.visible ? 'visible' : 'hidden';
       img.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${pose.rot.toFixed(2)}deg) scale(${(1 + 0.03 * pose.lift).toFixed(4)})`;
@@ -215,17 +236,21 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
 
   const stopSettle = () => {
     if (raf) win.cancelAnimationFrame(raf);
+    if (nudgeTimer) win.clearTimeout(nudgeTimer);
     raf = 0;
+    nudgeTimer = 0;
   };
   const settle = (to, duration = SETTLE_MS) => {
     stopSettle();
     target = to;
     const from = p;
     const fromGive = give;
-    if (from === to && !fromGive) return;
+    const fromPull = pull;
+    if (from === to && !fromGive && !fromPull) return;
     if (prefersReducedMotion(win)) {
       p = to;
       give = 0;
+      pull = 0;
       render();
       return;
     }
@@ -236,8 +261,11 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
       const eased = 1 - (1 - t) ** 3;
       p = t < 1 ? mix(from, to, eased) : to;
       give = t < 1 ? fromGive * (1 - eased) : 0;
+      // The teaser springs back: a touch past its peek, then still.
+      const s = fromPull ? clamp((now - started) / TEASER_SPRING_MS, 0, 1) : 1;
+      pull = s < 1 ? fromPull * Math.exp(-5 * s) * Math.cos(8 * s) : 0;
       render();
-      raf = t < 1 ? win.requestAnimationFrame(frame) : 0;
+      raf = t < 1 || s < 1 ? win.requestAnimationFrame(frame) : 0;
     };
     raf = win.requestAnimationFrame(frame);
   };
@@ -246,7 +274,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
     if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
     stopIdle();
     stopSettle(); // touching a moving print catches it
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, start: p, base: target, samples: [{ t: e.timeStamp, x: e.clientX }], panning: false };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, start: p, base: target, pulled: pull > 0 ? travelFor(pull) : 0, samples: [{ t: e.timeStamp, x: e.clientX }], panning: false };
     // Mouse drags keep tracking outside the section; touch stays free for the browser's own scrolling.
     if (e.pointerType === 'mouse') {
       section.setPointerCapture?.(e.pointerId);
@@ -263,11 +291,13 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
       if (Math.abs(dx) < TOUCH_SLOP_PX || Math.abs(dx) <= Math.abs(e.clientY - drag.y)) return;
       drag.panning = true;
     }
-    const last = images.length; // every print on the pile
+    const last = lastRest();
     const raw = drag.start - (dx * DRAG_GAIN) / geometry.travel;
     p = dragProgress(raw, drag.base, last + 1);
     // Pulling past either end of the stack: the top (or waiting) print yields a little.
-    const past = raw < 0 ? raw : raw > last ? raw - last : 0;
+    // With a teaser, the far end pulls it out instead of nudging the top print.
+    if (teasing) pull = drag.base === last ? pullFor(Math.max(0, drag.pulled - dx)) : 0;
+    const past = raw < 0 ? raw : raw > last && !teasing ? raw - last : 0;
     give = clamp((-past * geometry.travel * GIVE.ratio) / DRAG_GAIN, -GIVE.max, GIVE.max);
     render();
     if (e.pointerType === 'mouse') {
@@ -283,7 +313,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
   const release = (x, time) => {
     const perPx = DRAG_GAIN / geometry.travel; // steps per px of finger
     const velocity = releaseVelocity(drag.samples, time);
-    const to = releaseTarget({ base: drag.base, moved: (drag.x - x) * perPx, velocity, count: images.length + 1 });
+    const to = releaseTarget({ base: drag.base, moved: (drag.x - x) * perPx, velocity, count: lastRest() + 1 });
     return { to, duration: settleTime(to - p, -velocity * perPx * Math.sign(to - p)) };
   };
   const endDrag = () => {
@@ -306,13 +336,47 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
     if (!drag) return;
     const last = drag.samples[drag.samples.length - 1];
     const { to, duration } = release(last.x, last.t);
-    if (to === drag.base) return; // not far enough: keep following
+    // A flicked teaser goes back at once (a three-finger drag releases late); one
+    // pulled slowly stays out while it is held.
+    const flicked = pull > 0 && releaseVelocity(drag.samples, last.t) <= -FLICK_SPEED;
+    if (to === drag.base && !flicked) return; // not far enough: keep following
     endDrag();
     settle(to, duration);
   };
 
   /** One print on (1) or back (−1), for the trackpad and arrow keys. */
-  const step = (direction) => settle(clamp(target + direction, 0, images.length));
+  const step = (direction) => {
+    if (teasing && direction > 0 && target === lastRest()) nudge();
+    else settle(clamp(target + direction, 0, lastRest()));
+  };
+  /** The trackpad and arrow keys can't hold the teaser, so it slides out and back by itself. */
+  const nudge = () => {
+    stopSettle();
+    const back = (ms) => {
+      nudgeTimer = win.setTimeout(() => {
+        nudgeTimer = 0;
+        settle(target);
+      }, ms);
+    };
+    p = target;
+    give = 0;
+    if (prefersReducedMotion(win)) {
+      pull = maxPull();
+      render();
+      back(TEASER_READ_MS);
+      return;
+    }
+    const from = pull;
+    const started = win.performance.now();
+    const frame = (now) => {
+      const t = clamp((now - started) / TEASER_OUT_MS, 0, 1);
+      pull = mix(from, maxPull() * 0.92, 1 - (1 - t) ** 3);
+      render();
+      raf = t < 1 ? win.requestAnimationFrame(frame) : 0;
+      if (t >= 1) back(TEASER_HOLD_MS);
+    };
+    raf = win.requestAnimationFrame(frame);
+  };
 
   const onWheel = (e) => {
     // Only mostly-sideways wheel/trackpad gestures; vertical ones scroll the page.
@@ -381,7 +445,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
     return card;
   };
 
-  const activate = (loaded) => {
+  const activate = (loaded, extra) => {
     if (destroyed) return;
     if (!loaded.length) {
       section.hidden = true; // no empty block
@@ -389,6 +453,12 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
     }
     images = loaded.map(({ img, caption }) => (caption ? captioned(img, caption) : img));
     prints = loaded.map(({ img }) => printSize(img.naturalWidth, img.naturalHeight));
+    if (extra) {
+      teasing = true;
+      extra.alt = teaser.text;
+      images.push(extra);
+      prints.push(printSize(extra.naturalWidth, extra.naturalHeight));
+    }
     for (const img of images) section.append(img);
     active = true;
     section.classList.add('stack-active');
@@ -418,12 +488,14 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
 
   // Waits for every print (or its failure), so their order and sizes are known.
   const load = () => {
-    let waiting = sources.length;
-    const loaded = new Array(sources.length);
+    const wanted = teaser ? [...sources, teaser.src] : sources;
+    let waiting = wanted.length;
+    const loaded = new Array(wanted.length);
     const done = () => {
-      if (--waiting === 0) activate(loaded.filter(Boolean));
+      if (--waiting) return;
+      activate(loaded.slice(0, sources.length).filter(Boolean), loaded[sources.length]?.img);
     };
-    sources.forEach((src, i) => {
+    wanted.forEach((src, i) => {
       const img = win.document.createElement('img');
       img.className = 'stack-card';
       img.alt = '';

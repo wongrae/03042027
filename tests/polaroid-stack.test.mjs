@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   printSize, rotatedBox, stackLayout, cardPose, dragProgress, releaseTarget, initPolaroidStack,
-  settleTime, WHEEL_IDLE_MS, DRAG_IDLE_MS, LOAD_MARGIN, LABEL, PEEK, MAX_CARD_PX, GIVE, SETTLE_MS, MIN_SETTLE_MS, DRAG_GAIN,
+  settleTime, TEASER_PULL, TEASER_HOLD_MS, TEASER_READ_MS, WHEEL_IDLE_MS, DRAG_IDLE_MS, LOAD_MARGIN, LABEL, PEEK, MAX_CARD_PX, GIVE, SETTLE_MS, MIN_SETTLE_MS, DRAG_GAIN,
 } from '../site/js/polaroid-stack.js';
 
 const WIDE = { w: 108, h: 86 };
@@ -88,7 +88,7 @@ test('a quicker flick lands sooner, within limits', () => {
 
 // ---- initPolaroidStack with a minimal fake page ----
 
-function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], captions, broken = [], observed = null } = {}) {
+function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], captions, teaser, broken = [], observed = null } = {}) {
   const children = [];
   const made = [];
   const classes = new Set();
@@ -134,7 +134,7 @@ function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], captions, broke
       disconnect() { observed.watching = false; }
     };
   }
-  const stack = initPolaroidStack({ section, sources, captions, win });
+  const stack = initPolaroidStack({ section, sources, captions, teaser, win });
   /** Every print asked for so far arrives, or fails. */
   const arrive = () => {
     // Only the prints themselves: a handwriting picture made later has no handlers.
@@ -428,4 +428,103 @@ test('a caption can be a picture of handwriting, which says its words to screen 
   const { children } = setup({ sources: ['a'], captions: [{ ink: 'hand.webp', text: 'under the blossoms' }] });
   const [ink] = children[0].kids[1].kids;
   assert.deepEqual([ink.className, ink.src, ink.alt], ['stack-ink', 'hand.webp', 'under the blossoms']);
+});
+
+// ---- the teaser print after the last photo ----
+
+const TEASER = { src: 'teaser', text: 'developing, the story continues' };
+const leftOf = (card) => Number(card.style.transform.match(/translate3d\((-?[\d.]+)px/)[1]);
+/** A stack with a teaser and every photo on the pile. */
+function atTheEnd(options) {
+  const page = setup({ teaser: TEASER, ...options });
+  for (let i = 0; i < 4; i++) { page.swipe(-200); page.run(2000); }
+  const card = page.children.at(-1);
+  return { ...page, card, peek: leftOf(card), width: parseFloat(card.style.width) };
+}
+
+test('the teaser is one more print, saying its words, peeking after the last photo', () => {
+  const { stack, children, card } = atTheEnd();
+  assert.equal(children.length, 5);
+  assert.equal(stack.progress(), 4);
+  assert.equal(card.style.visibility, 'visible');
+  assert.deepEqual([card.src, card.alt], [TEASER.src, TEASER.text]);
+});
+
+test('the teaser pulls out only so far, never joins the pile, and springs back', () => {
+  const { stack, card, peek, width, pointer, run } = atTheEnd();
+  pointer('pointerdown', 300);
+  pointer('pointermove', 200);
+  pointer('pointermove', -2000);
+  const out = peek - leftOf(card);
+  assert.ok(out > width * TEASER_PULL * 0.9 && out <= width * TEASER_PULL + 0.01);
+  assert.equal(stack.progress(), 4);
+  pointer('pointerup', -2000, { wait: 5 });
+  run(2000);
+  assert.equal(stack.progress(), 4);
+  assert.equal(leftOf(card), peek);
+});
+
+test('one swipe from the photo before adds the last photo without pulling the teaser', () => {
+  const { stack, children, pointer, swipe, run } = setup({ teaser: TEASER });
+  for (let i = 0; i < 3; i++) { swipe(-200); run(2000); }
+  pointer('pointerdown', 300);
+  pointer('pointermove', -2000);
+  pointer('pointerup', -2000, { wait: 5 });
+  run(2000);
+  assert.equal(stack.progress(), 4);
+  const { cards } = stackLayout(390, 427, [WIDE, WIDE, WIDE, WIDE, WIDE]);
+  assert.ok(Math.abs(leftOf(children[4]) - (cards[4].peek.x - cards[4].width / 2)) < 0.01);
+});
+
+test('swiping right from the end still takes the last photo back', () => {
+  const { stack, swipe, run } = atTheEnd();
+  swipe(150, { hold: true });
+  run(2000);
+  assert.equal(stack.progress(), 3);
+});
+
+test('a flicked mouse drag lets the teaser go without waiting for the button', () => {
+  const { card, peek, pointer, pause, run } = atTheEnd();
+  pointer('pointerdown', 300, { pointerType: 'mouse' });
+  pointer('pointermove', 220, { pointerType: 'mouse' });
+  pointer('pointermove', 100, { pointerType: 'mouse' });
+  pause();
+  run(2000);
+  assert.equal(leftOf(card), peek);
+});
+
+test('a slowly pulled teaser stays out while the mouse holds it', () => {
+  const { card, peek, pointer, pause } = atTheEnd();
+  const opts = { pointerType: 'mouse', wait: 100 };
+  pointer('pointerdown', 300, opts);
+  for (let x = 290; x >= 200; x -= 10) pointer('pointermove', x, opts);
+  pause();
+  assert.ok(peek - leftOf(card) > 20);
+});
+
+for (const [name, reduce, hold] of [['slides out and back', false, TEASER_HOLD_MS], ['appears and goes with reduced motion', true, TEASER_READ_MS]]) {
+  test(`at the end, the Right arrow makes the teaser ${name}`, () => {
+    const page = setup({ teaser: TEASER, reduce });
+    const { stack, children, fire, run, win } = page;
+    const timers = [];
+    win.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return 1; };
+    for (let i = 0; i < 4; i++) { fire('keydown', { key: 'ArrowRight' }); run(2000); }
+    const card = children.at(-1);
+    const peek = leftOf(card);
+    fire('keydown', { key: 'ArrowRight' });
+    run(2000);
+    assert.ok(peek - leftOf(card) > 20);
+    assert.equal(timers.at(-1).ms, hold);
+    timers.at(-1).fn();
+    run(2000);
+    assert.equal(leftOf(card), peek);
+    assert.equal(stack.progress(), 4);
+  });
+}
+
+test('if the teaser picture fails to load, the stack ends at the last photo', () => {
+  const { children, swipe, run, stack } = setup({ teaser: TEASER, broken: ['teaser'] });
+  assert.deepEqual(children.map((c) => c.src), ['a', 'b', 'c', 'd']);
+  for (let i = 0; i < 6; i++) { swipe(-200); run(2000); }
+  assert.equal(stack.progress(), 4);
 });

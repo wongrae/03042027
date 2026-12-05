@@ -60,4 +60,12 @@ export const config = {
     { ink: './img/stack/hand-06.webp', text: 'Got scolded: Rae posed too little, Rayven too much' },
     { ink: './img/stack/hand-07.webp', text: 'Wedding planning boot camp' },
   ],
+
+  // An undeveloped print that waits at the edge after the last photo. Pulling it
+  // shows its handwriting, then it springs back. `text` is what it says, for
+  // screen readers. null: no such print.
+  stackTeaser: {
+    src: './img/stack/teaser.webp',
+    text: 'developing... watch this space! the story continues :)',
+  },
 };

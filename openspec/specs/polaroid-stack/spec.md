@@ -29,7 +29,7 @@ At first, the pile SHALL be empty, with only the first polaroid peeking in from 
 - **THEN** the first polaroid lands in the middle and the second starts peeking
 
 ### Requirement: Next polaroid peeks
-While any polaroid has not yet been added, the next one SHALL peek in from the right edge. After the last one is added, nothing SHALL show at the edge.
+While any polaroid has not yet been added, the next one SHALL peek in from the right edge. After the last one is added, only the teaser print (see Teaser print) SHALL show at the edge; with no teaser, nothing SHALL.
 
 #### Scenario: Partway through
 - **WHEN** a visitor has added a polaroid and more remain
@@ -37,7 +37,7 @@ While any polaroid has not yet been added, the next one SHALL peek in from the r
 
 #### Scenario: Complete stack
 - **WHEN** the last polaroid is on the stack
-- **THEN** no polaroid shows at the right edge
+- **THEN** the teaser print peeks at the right edge
 
 ### Requirement: Swiping left adds a polaroid
 Moving a finger from right to left across the section SHALL bring the peeking polaroid toward the stack, moving with the finger. Released far enough along, or with a flick leftward, it SHALL settle on top of the stack; otherwise it SHALL return to the edge.
@@ -85,7 +85,26 @@ The stack SHALL start empty and end with the last polaroid. Swiping past the end
 
 #### Scenario: Past the end
 - **WHEN** every polaroid is on the stack and the visitor swipes from right to left
-- **THEN** the stack stays as it is
+- **THEN** the stack stays as it is, and only the teaser print comes further out
+
+### Requirement: Teaser print
+After the last polaroid, an undeveloped polaroid supplied by Rae SHALL peek at the right edge, with handwriting saying more is to come in its picture area and on its bottom border, hidden or nearly so while it only peeks. Pulling it leftward SHALL bring it partly further out, with rising resistance, enough to read the words. It SHALL never join the pile, and SHALL spring back to peeking when let go.
+
+#### Scenario: Pulling the teaser
+- **WHEN** every polaroid is on the stack and the visitor drags leftward and holds
+- **THEN** the blank polaroid comes partly out, showing its words, and stays while held
+
+#### Scenario: Letting go
+- **WHEN** the visitor lets go or flicks it
+- **THEN** it springs back to the edge and the stack is unchanged
+
+#### Scenario: Teaser picture missing
+- **WHEN** its image cannot be loaded
+- **THEN** the stack ends at the last polaroid with nothing peeking
+
+#### Scenario: Trackpad or keyboard
+- **WHEN** the visitor two-finger swipes left or presses Right arrow at the end
+- **THEN** the blank polaroid slides out and back by itself
 
 ### Requirement: Hand-placed landing positions
 Each polaroid SHALL come to rest near the middle with its own slight offset and angle, so that earlier ones show around the edges. A polaroid SHALL rest in the same place every time, for every visitor. Later polaroids SHALL lie above earlier ones.

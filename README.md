@@ -90,6 +90,7 @@ Between "Big plans are" and "in the works", above the calendar, is a pile of ins
 
 - **Change the prints:** put numbered scans in `source-media/stack/` and run `npm run photos`; see [`MEDIA-GUIDE.md`](MEDIA-GUIDE.md).
 
+- **Teaser:** after the last photo, an undeveloped print waits at the edge. Pulling it left shows its handwriting; it never joins the pile and springs back. On a trackpad or the → key it slides out and back by itself. It is `stackTeaser` in `site/js/config.js` (`null` for no teaser): `src` is the picture, `site/img/stack/teaser.webp` (827 × 1000, transparent around the print, lettering included; made from `source-media/stack-teaser/teaser-print.png`, with the bottom line redrawn from the handwriting file, larger, bolder and multiplied onto the paper to match the other captions, and left alone by `npm run photos`), and `text` is what it says, for screen readers.
 - **Which prints:** `stackPhotos` in `site/js/config.js`, bottom of the pile first. Each is a WebP with everything around the print transparent. Mini, square and wide prints, and a mini lying sideways, are sized true to each other. An empty list hides the section.
 - **Handwriting:** `stackCaptions` in `site/js/config.js` is written on each print's bottom border, in the same order as `stackPhotos`; reorder them together. Keep each to about two short lines. An entry is typed words, or `{ ink, text }`: a transparent picture of real handwriting (`site/img/stack/hand-NN.webp`) with the words it says, for screen readers. The current seven are Rayven's own writing in an HB pencil grey (`#4f5054`). Typed words are made to look like thin marker (soft black with a faint bleed); their font is Sue Ellen Francisco (Google Fonts), shown in the case it is typed, styled by `.stack-caption` in `site/css/base.css`; its size is `CAPTION_SIZE` in `site/js/polaroid-stack.js`.
 - **Loading and failures:** the prints are fetched once the section is within a screen of view. One that fails to load is left out; if none load, or without JavaScript, the section isn't shown.
@@ -107,6 +108,8 @@ Tuning, in `site/js/polaroid-stack.js`:
 | `SETTLE_MS`, `MIN_SETTLE_MS` | How long a print takes to land after letting go |
 | `WHEEL_STEP_PX`, `WHEEL_IDLE_MS`, `WHEEL_AGAIN_MS`, `WHEEL_AGAIN_PX` | Trackpad: when a swipe counts, and when the next one starts |
 | `DRAG_IDLE_MS` | How long a mouse drag pauses before the print lands by itself |
+| `TEASER_PULL`, `TEASER_EASE` | How far the teaser comes out, and how stiffly |
+| `TEASER_SPRING_MS`, `TEASER_OUT_MS`, `TEASER_HOLD_MS`, `TEASER_READ_MS` | Its spring back, and its slide out and wait for trackpad and keys |
 
 `tests/polaroid-stack.test.mjs` covers it.
 

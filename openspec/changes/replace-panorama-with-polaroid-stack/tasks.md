@@ -24,4 +24,9 @@
 - [ ] 4.3 Prepare Rae's scans, tune offsets for them and drop the prototype list; verify every print is cut out cleanly and Rae approves the stack on a phone
 - [x] 4.4 Write a caption on each print's bottom border (`stackCaptions`); verify all fit in two lines at 390 px wide
 
+## 5. Teaser print
+
+- [x] 5.1 Add the blank "more to come" print after the last photo (`stackTeaser`), with tests; verify `npm test` passes
+- [ ] 5.2 Rae tries the teaser on a phone (pull distance, spring, wording fit); verify Rae approves
+
 > The spec changes are already synced into `openspec/specs/`: archive with `--skip-specs`.
