@@ -59,9 +59,10 @@ export const LEAVING_CLASS = 'intro-leaving';
 /**
  * True when the visitor came here from another page of this same site (e.g. "Back"
  * from the RSVP page), so the intro is skipped. `location` needs origin and pathname.
+ * `navType` is the navigation entry's type: a reload keeps the old referrer but is not an arrival.
  */
-export function cameFromSite(referrer, location) {
-  if (!referrer || !location) return false;
+export function cameFromSite(referrer, location, navType) {
+  if (navType === 'reload' || !referrer || !location) return false;
   try {
     const from = new URL(referrer);
     return from.origin === location.origin && from.pathname !== location.pathname;

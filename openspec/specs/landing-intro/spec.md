@@ -89,7 +89,11 @@ While the intro is showing, the home page behind it SHALL NOT scroll by any mean
 - **THEN** focus stays on the intro's photo field and Enter button, never the RSVP pill or links behind it
 
 ### Requirement: Returning guests skip the intro
-When a visitor arrives at the home page from another page of this site (for example the "Back" link on the RSVP or gallery page), the home page SHALL show directly with no intro.
+When a visitor arrives at the home page from another page of this site (for example the "Back" link on the RSVP or gallery page), the home page SHALL show directly with no intro. Reloading the page is not arriving: it SHALL show the intro.
+
+#### Scenario: Reload after coming back
+- **WHEN** a guest returns from the RSVP page and then reloads the home page
+- **THEN** the intro shows
 
 #### Scenario: Back from RSVP
 - **WHEN** a guest on the RSVP page clicks "Back to the website"

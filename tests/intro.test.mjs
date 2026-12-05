@@ -15,7 +15,7 @@ const HOME = { origin: 'https://example.github.io', pathname: '/site/' };
 const REFERRERS = [
   ['https://example.github.io/site/rsvp/', true],
   ['https://example.github.io/site/gallery/?x=1', true],
-  ['https://example.github.io/site/', false], // same page (e.g. a reload that kept it)
+  ['https://example.github.io/site/', false], // same page
   ['https://other.example.com/site/rsvp/', false],
   ['https://wa.me/', false],
   ['', false],
@@ -25,6 +25,9 @@ const REFERRERS = [
 test('cameFromSite: only another page of the same site counts', () => {
   for (const [ref, expected] of REFERRERS) assert.equal(cameFromSite(ref, HOME), expected, ref || '(empty)');
   assert.equal(cameFromSite('https://example.github.io/site/rsvp/', null), false);
+  // a refresh keeps the referrer, but shows the intro again
+  assert.equal(cameFromSite('https://example.github.io/site/rsvp/', HOME, 'reload'), false);
+  assert.equal(cameFromSite('https://example.github.io/site/rsvp/', HOME, 'navigate'), true);
 });
 
 test('the inline <head> script in index.html makes the same decision as cameFromSite', () => {
@@ -32,11 +35,12 @@ test('the inline <head> script in index.html makes the same decision as cameFrom
   const head = html.slice(0, html.indexOf('</head>'));
   const code = head.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(code && code.includes(OPEN_CLASS), 'the head has the intro script');
-  for (const [ref, fromSite] of REFERRERS) {
+  for (const navType of ['navigate', 'reload', 'back_forward', undefined]) for (const [ref] of REFERRERS) {
+    const performance = { getEntriesByType: () => (navType ? [{ type: navType }] : []) };
     const classes = new Set();
     const document = { referrer: ref, documentElement: { classList: { add: (c) => classes.add(c) } } };
-    new Function('document', 'location', code)(document, HOME);
-    assert.equal(classes.has(OPEN_CLASS), !fromSite, ref || '(empty)');
+    new Function('document', 'location', 'performance', code)(document, HOME, performance);
+    assert.equal(classes.has(OPEN_CLASS), !cameFromSite(ref, HOME, navType), `${navType} ${ref || '(empty)'}`);
   }
 });
 
