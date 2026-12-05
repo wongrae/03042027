@@ -84,9 +84,9 @@ The hero is one video scrubbed at **two paces**: the couple running (the first s
 
 Scrubbing is skipped (the still image stays) for visitors who ask their device for reduced motion, and on browsers that cannot pin the hero; if the video fails to load it retries once, then falls back to the still. When a visitor leaves the tab and comes back, iOS can leave the video unable to redraw when scrubbed, so a fresh video element is swapped in on top of the old one and the old one is removed once the new one shows the right frame (`site/js/video-scrub.js`). An error while the tab is hidden is ignored for the same reason. Scrubbing never seeks to the exact end of the clip (it stops 5 ms short, still inside the last frame): on iPhone a video at its very end counts as "ended", is drawn shrunk instead of cropped to fill, and jumps when scrolled back (`END_MARGIN` in `site/js/video-scrub.js`). If iPhone seeking is still jerky with your clip, the fallback is to draw an image sequence onto a `<canvas>` using the same scroll progress: ask Claude to add that.
 
-## Polaroid stack (below the info section)
+## Polaroid stack (in the "Big plans" frame)
 
-The section under the date/time/venue text is a pile of instant prints that guests build up. The pile starts empty, with the first print peeking in from the right edge. Swiping from right to left brings it onto the pile; swiping from left to right sends the top one back out the way it came. One swipe moves one print, and the pile starts and ends (no looping). Each print always lands in the same place, at its own angle. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a two-finger trackpad swipe, a mouse drag (including macOS three-finger drag) or the ← → keys (after tabbing to it) work too. Reduced-motion visitors can still swipe; prints just move into place without animating.
+Between "Big plans are" and "in the works", above the calendar, is a pile of instant prints that guests build up. The pile starts empty, with the first print peeking in from the right edge. Swiping from right to left brings it onto the pile; swiping from left to right sends the top one back out the way it came. One swipe moves one print, and the pile starts and ends (no looping). Each print always lands in the same place, at its own angle; the first sits inside the four corner marks drawn in the artwork. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a two-finger trackpad swipe, a mouse drag (including macOS three-finger drag) or the ← → keys (after tabbing to it) work too. Reduced-motion visitors can still swipe; prints just move into place without animating.
 
 It currently shows a **placeholder**: one print (`site/img/stack/prototype.webp`) four times.
 
@@ -94,7 +94,7 @@ It currently shows a **placeholder**: one print (`site/img/stack/prototype.webp`
 
 - **Which prints:** `stackPhotos` in `site/js/config.js`, bottom of the pile first. Each is a WebP with everything around the print transparent. Mini, square and wide prints, and a mini lying sideways, are sized true to each other. An empty list hides the section.
 - **Loading and failures:** the prints are fetched once the section is within a screen of view. One that fails to load is left out; if none load, or without JavaScript, the section isn't shown.
-- **Size on screen:** the section spans the full window, 928/848 as tall as the screen is wide and never taller than the screen (`.stack-shell` in `site/css/base.css`).
+- **Size on screen:** the section spans the full window, over the artwork's frame; its height sets the size of the prints (`.bigplans` and `.stack-shell` in `site/css/base.css`). The first print's fit in the corner marks assumes a wide-format print; new "Big plans" artwork or a different first print needs it checked (`LANDINGS[0]` and that CSS).
 
 Tuning, in `site/js/polaroid-stack.js`:
 

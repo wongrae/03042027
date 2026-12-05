@@ -90,9 +90,13 @@ div.float-pill{cursor:default;}
 .hero-stage.spiral-grey > #hero-still, .hero-stage.spiral-grey > .scrub-video{filter:grayscale(var(--spiral-grey, 1));}
 canvas.spiral{position:fixed; left:0; top:0; z-index:102; pointer-events:none;}
 
-/* ---- polaroid stack: the full window width (it sits outside the .column wrappers), 928/848 as tall as it is wide (capped at the screen
-   height); polaroid-stack.js adds the prints and places them ---- */
-.stack-shell{display:block; position:relative; overflow:hidden; background:var(--bg); height:min(calc(100vw * 928 / 848), 100vh); height:min(calc(100vw * 928 / 848), 100svh);}
+/* ---- polaroid stack: over the frame in "Big plans". Full window width, so the next print peeks in from the screen's edge; its
+   height sets the size of the prints. --art is the picture's width, in whose 1290 px the frame's middle is at 615, 578.
+   polaroid-stack.js adds the prints and places them ---- */
+.bigplans{--art:min(100vw, 430px); position:relative; width:100vw; margin-left:calc(50% - 50vw);}
+.bigplans img.invite-bigplans{display:block; width:100%; height:auto; mix-blend-mode:multiply; filter:brightness(1.0495);}
+.stack-shell{display:block; position:absolute; overflow:hidden; left:calc(var(--art) * -60 / 1290); width:calc(100% + var(--art) * 60 / 1290);
+  top:calc(var(--art) * .098); height:calc(var(--art) * .744);}
 .stack-card{position:absolute; left:0; top:0; display:block; max-width:none; will-change:transform; pointer-events:none;}
 /* Only once polaroid-stack.js is running: the browser keeps vertical pans (page scroll), JS gets horizontal ones. */
 .stack-active{touch-action:pan-y; overscroll-behavior-x:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
@@ -239,7 +243,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 /* Not clipped to the column: the first phrase starts left of it, so a phone's screen edge cuts it, as
    designed, while a wider window shows it whole. */
 .info-art img{display:block; width:100%; height:auto;}
-.invite-calendar{aspect-ratio:1290 / 540; margin-bottom:calc(min(100vw, 430px) * 31 / 1290);} /* the design's gap above the venue */
+.invite-calendar{aspect-ratio:1290 / 540; margin-bottom:calc(min(100vw, 430px) * 45 / 1290);} /* the design's gap above the venue */
 .info-art .invite-dates{position:absolute; left:0; top:6.667%;} /* 36 / 540 */
 .invite-circle{position:absolute; left:35.349%; top:7.778%; width:30.233%; aspect-ratio:390 / 405;} /* 456, 42, 390 */
 .invite-circle svg{display:block; width:100%; height:100%; overflow:visible; fill:rgb(189,82,79); opacity:.92;} /* the picture's ink */
@@ -248,6 +252,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .info-art .invite-time{position:absolute; transition:opacity .5s ease, transform .5s ease;}
 .info-art .invite-time.waiting{opacity:0; transform:translateY(10px);}
 /* pointer-events: the section lets taps through while it overlaps the hero. */
+.invite-rsvp{position:absolute; z-index:1; pointer-events:auto;}
 .invite-directions{position:absolute; z-index:1; pointer-events:auto;}
 .info-art .invite-words, .info-art .invite-plane{position:absolute;}
 .invite-trail{display:none; position:absolute; height:20px; overflow:visible; pointer-events:none;}
@@ -261,7 +266,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
   72%{transform:translate(14%, -4%) rotate(-4deg);}
   86%{transform:translate(0, 0) rotate(0);}
 }
-.info-art .invite-rest, .info-art .invite-bigplans{filter:brightness(1.0495);} /* 255 / 243 */
+.info-art .invite-rest{filter:brightness(1.0495);} /* 255 / 243 */
 .info-art .invite-hearts{position:absolute;}
 .info-art .invite-line{position:absolute; transition:opacity .35s ease, transform .35s ease;}
 .info-art .invite-line.waiting{opacity:0; transform:translateY(14px);}

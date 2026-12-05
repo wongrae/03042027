@@ -16,7 +16,7 @@ import { releaseVelocity, wheelPixels } from './gesture.js';
 // Where each print comes to rest, in order (repeating if there are more): offset
 // from the middle in mm of a real print, and angle in degrees.
 export const LANDINGS = [
-  { dx: -2, dy: -1, rot: -5 },
+  { dx: 0, dy: 0, rot: 3.4 }, // square in the corner marks of "Big plans"
   { dx: 4, dy: 3, rot: 4 },
   { dx: -5, dy: 6, rot: -9 },
   { dx: 2, dy: -4, rot: 1.5 },

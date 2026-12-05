@@ -15,7 +15,7 @@ export const END = 1 + EDGE + SCRIBBLE;
 // The fastest the pen moves (progress per second), so a quick scroll still shows it drawing.
 export const SPEED = 0.8;
 // Where the line sits in the design's lower part (the picture the layers lie over, 1290 px wide).
-const LINE = { x: 373, y: 355 };
+const LINE = { x: 391, y: 355 };
 
 /** Where scrolling has got to, for the line's top `top` px down the screen and its height `height`. */
 export function target(top, height, viewportHeight) {
