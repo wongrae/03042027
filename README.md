@@ -51,7 +51,7 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 
 | Folder | What's in it | Published? |
 |---|---|---|
-| `source-media/hero/` | The Premiere master of the hero clip (`Sequence 02_3.mp4`, 50 fps, 94 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
+| `source-media/hero/` | The Premiere master of the hero clip (`Sequence 02_update.mp4`, 50 fps, 94 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
 | `source-media/stack/` | Scans of the polaroid stack's prints | No (git-ignored, this computer only: back it up) |
 | `site/video/` | Web encode the site plays: `hero.mp4` | Yes |
 | `site/img/` | The still shown while the hero video loads (`hero-still.jpg`), the polaroid stack's prints (`stack/`), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
@@ -66,7 +66,7 @@ To use a different clip:
 1. Make it **short, silent and all-keyframe**: every frame a keyframe is what lets it scrub smoothly *backwards* as well as forwards (especially on iPhones). With [ffmpeg](https://ffmpeg.org/):
 
    ```bash
-   ffmpeg -i "source-media/hero/Sequence 02_3.mp4" -an \
+   ffmpeg -i "source-media/hero/Sequence 02_update.mp4" -an \
      -c:v libx264 -preset slow -crf 21 -g 1 -pix_fmt yuv420p -movflags +faststart \
      site/video/hero.mp4
    ffmpeg -i site/video/hero.mp4 -frames:v 1 -q:v 2 site/img/hero-still.jpg
