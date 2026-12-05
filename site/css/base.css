@@ -34,20 +34,6 @@ a:hover{color:var(--clay-dark);}
   object-fit:cover;
 }
 
-.float-pill{
-  position:fixed; right:26px; bottom:26px;
-  background:var(--bg); border-width:1px; border-style:solid;
-  border-color:var(--clay); color:var(--clay);
-  border-radius:24px; padding:12px 22px;
-  font-family:'Jost',sans-serif; font-size:13.5px; letter-spacing:.02em;
-  text-align:center; text-decoration:none; display:block;
-  box-shadow:0 4px 12px rgba(40,30,20,.12);
-}
-a.float-pill{cursor:pointer;}
-a.float-pill:hover{color:var(--clay);}
-div.float-pill{cursor:default;}
-.float-pill .sub{display:block; font-size:10px; opacity:.75; margin-top:2px;}
-
 .marquee-wrap{overflow:hidden; mask-image:linear-gradient(to right, transparent 0, #000 48px, #000 calc(100% - 48px), transparent 100%);}
 /* padding-right = the gap, so the duplicated track's -50% shift lands exactly
    one set-width + gap along and the loop has no visible jump. */
@@ -232,7 +218,6 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
   .couple-tagline{font-size:14.5px; max-width:260px;}
   .info-shell{padding:56px 0; min-height:420px;}
   .gallery-head{padding:0 24px;}
-  .float-pill{right:16px; bottom:16px; padding:10px 18px; font-size:12px;}
 }
 
 /* PREVIEW of the designer's text section. multiply makes the layers look printed on whatever is under
@@ -252,7 +237,42 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .info-art .invite-time{position:absolute; transition:opacity .5s ease, transform .5s ease;}
 .info-art .invite-time.waiting{opacity:0; transform:translateY(10px);}
 /* pointer-events: the section lets taps through while it overlaps the hero. */
-.invite-rsvp{position:absolute; z-index:1; pointer-events:auto;}
+/* RSVP: the designer's button, with three pen flicks. Every few seconds, and when pressed, it dips and they flick. */
+.invite-rsvp{position:absolute; z-index:1; pointer-events:auto; left:66.279%; top:40.063%; width:22.171%; -webkit-tap-highlight-color:transparent;} /* 855, 1915, 286 */
+.invite-rsvp::after{content:""; position:absolute; inset:-20% -4%;} /* a finger-sized tap area: the button is only 30px tall on a phone */
+.invite-rsvp > svg{display:block; width:100%; height:auto; overflow:visible;}
+.rsvp-pressed{opacity:0; transition:opacity .2s;}
+.rsvp-pressed rect{fill:#111;}
+.rsvp-pressed image{filter:invert(1);}
+.rsvp-give{transform-origin:140px 50px; animation:rsvp-give 3.2s ease-in-out infinite;}
+.rsvp-flicks{fill:none; stroke:rgb(185,70,66); stroke-width:5; stroke-linecap:round; opacity:0; animation:rsvp-flick 3.2s ease-out infinite;}
+@keyframes rsvp-give{0%, 62%, 74%, 100%{transform:none;} 68%{transform:scale(.93);}}
+@keyframes rsvp-flick{0%, 62%, 72%, 100%{opacity:0;} 65%, 69%{opacity:1;}} /* gone as the button springs back */
+/* Hover only with a real pointer: on a phone it would stick after a tap. */
+@media (hover: hover){ .invite-rsvp:hover .rsvp-pressed{opacity:1;} }
+.invite-rsvp:active .rsvp-pressed, .invite-rsvp.pressed .rsvp-pressed{opacity:1;}
+/* The dip and the flicks last only as long as the finger is down; the black fill stays until the page changes. */
+.invite-rsvp:active .rsvp-give{animation:none; transform:scale(.93);}
+.invite-rsvp:active .rsvp-flicks{animation:none; opacity:1;}
+.invite-rsvp.pressed .rsvp-give, .invite-rsvp.pressed .rsvp-flicks{animation:none;}
+@media (prefers-reduced-motion: reduce){ .rsvp-give, .rsvp-flicks{animation:none;} }
+/* After the deadline, in the button's place: a doodled calendar whose top page tears off. */
+.invite-countdown{position:absolute; z-index:1; left:65.504%; top:38.7%; width:25.581%;}
+.invite-countdown svg{display:block; width:100%; height:auto; overflow:visible;}
+.invite-countdown text{font-family:'Amatic SC',cursive; font-weight:700; fill:rgb(185,70,66); text-anchor:middle;}
+.invite-countdown .number{font-size:112px;}
+.invite-countdown .label{font-size:50px; letter-spacing:.04em;}
+.invite-countdown .paper{fill:#fff;}
+.invite-countdown .pen{fill:none; stroke:rgb(185,70,66); stroke-width:5; stroke-linecap:round; stroke-linejoin:round;}
+.invite-countdown .today{opacity:0; transition:opacity 0s .5s;}
+.invite-countdown .old{transform-origin:200px 74px;}
+.invite-countdown.torn .today{opacity:1;}
+.invite-countdown.torn .old{animation:page-tear 1.1s .5s ease-in forwards;}
+@keyframes page-tear{25%{transform:translate(2px,6px) rotate(5deg); opacity:1;} 70%{opacity:1;} 100%{transform:translate(46px,95px) rotate(26deg); opacity:0;}}
+@media (prefers-reduced-motion: reduce){
+  .invite-countdown .old{display:none;}
+  .invite-countdown .today{opacity:1; transition:none;}
+}
 .invite-directions{position:absolute; z-index:1; pointer-events:auto;}
 .info-art .invite-words, .info-art .invite-plane{position:absolute;}
 .invite-trail{display:none; position:absolute; height:20px; overflow:visible; pointer-events:none;}

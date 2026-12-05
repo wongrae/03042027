@@ -7,7 +7,7 @@
 <meta name="description" content="Rae and Rayven are getting married on 3 April 2027. Lunch reception at Red House Seafood, Grand Copthorne.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Amatic+SC:wght@700&amp;family=Jost:wght@400;500&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./css/base.css">
 <script>
   // Full-screen photo intro (site/js/intro.js). Decided here, before the first paint, so the home page never
@@ -78,15 +78,15 @@
       <img class="invite-rest" src="./img/invite-rest.jpg" width="1290" height="4780" alt="Red House Seafood, Grand Copthorne. See you there.">
       <!-- "Get directions": invite-directions.js flies the plane in; the link is the tap area over both. -->
       <svg class="invite-trail" aria-hidden="true"><path/></svg>
-      <img class="invite-words" src="./img/invite-directions-words.png" alt="" style="left:40.930%; top:5.042%; width:16.124%;">
-      <img class="invite-plane" src="./img/invite-plane.png" alt="" style="left:58.295%; top:4.728%; width:7.364%;">
-      <a class="invite-directions" href="https://maps.app.goo.gl/b9ka4vdLvXxvpiTo8" target="_blank" rel="noopener" aria-label="Get directions (opens Google Maps)" style="left:39.379%; top:4.079%; width:27.907%; height:2.720%;"></a>
-      <!-- The drawn RSVP button is part of the picture; this is its tap area. -->
-      <a class="invite-rsvp" href="./rsvp/" aria-label="RSVP" style="left:68.992%; top:39.351%; width:19.845%; height:2.301%;"></a>
+      <img class="invite-words" src="./img/invite-directions-words.png" alt="" style="left:39.147%; top:5.167%; width:20.155%;">
+      <img class="invite-plane" src="./img/invite-plane.png" alt="" style="left:60.233%; top:4.895%; width:7.364%;">
+      <a class="invite-directions" href="https://maps.app.goo.gl/b9ka4vdLvXxvpiTo8" target="_blank" rel="noopener" aria-label="Get directions (opens Google Maps)" style="left:37.984%; top:4.200%; width:31.395%; height:2.720%;"></a>
+      <!-- The RSVP button until the deadline, then the countdown: main.js fills this from the templates below. -->
+      <div id="rsvp-slot"></div>
       <!-- The line and heart, which invite-timeline.js draws. -->
       <svg class="invite-timeline" viewBox="0 0 1290 4780" aria-hidden="true">
-        <image class="invite-line-picture" href="./img/invite-timeline.png" x="391" y="355" width="598" height="1439"/>
-        <g transform="translate(738 1676)"><image class="invite-heart-picture" href="./img/invite-heart.png" width="191" height="192"/></g>
+        <image class="invite-line-picture" href="./img/invite-timeline.svg" x="391" y="355" width="598" height="1439"/>
+        <g transform="translate(709.6 1704.9) rotate(15.7 77.3 81.3)"><image class="invite-heart-picture" href="./img/invite-heart.png" width="191" height="192"/></g>
       </svg>
       <img class="invite-time" src="./img/invite-time-1.png" alt="11.15am, doors open" data-at="229" style="left:10.388%; top:10.858%; width:74.961%;">
       <img class="invite-time" src="./img/invite-time-2.png" alt="11.45am, be seated" data-at="644" style="left:18.605%; top:17.908%; width:69.147%;">
@@ -100,21 +100,45 @@
 
   <!-- ============ GALLERY (wedding day only — mounted by main.js in Phase 3) ============ -->
   <div id="gallery-slot"></div>
-
-  <!-- ============ FLOATING ELEMENT (RSVP link in Phase 1, countdown in Phase 2, absent in Phase 3) ============ -->
-  <div id="pill-slot"></div>
 </div>
 </div>
 
 <!-- Inert templates: nothing inside them is rendered or fetched until main.js clones it for the right phase. -->
-<template id="tpl-pill-rsvp">
-  <a href="./rsvp/" class="float-pill"><span>RSVP</span></a>
+<template id="tpl-rsvp">
+      <!-- The designer's button, with three pen flicks of ours. Units are the artwork's pixels. -->
+      <a class="invite-rsvp" href="./rsvp/" aria-label="RSVP">
+        <svg viewBox="0 0 286 111" aria-hidden="true">
+          <g class="rsvp-give">
+            <image class="rsvp-art" href="./img/invite-rsvp.png" width="286" height="111"/>
+            <!-- pressed: filled black, with the same lettering in white -->
+            <g class="rsvp-pressed">
+              <rect x="9" y="6" width="262" height="89" rx="44.5"/>
+              <svg x="55" y="18" width="170" height="64" viewBox="55 18 170 64"><image href="./img/invite-rsvp.png" width="286" height="111"/></svg>
+            </g>
+          </g>
+          <path class="rsvp-flicks" d="M246 0q-1-11 3-21M264 12q8-11 19-17M276 29q11-5 23-5"/>
+        </svg>
+      </a>
 </template>
 
-<template id="tpl-pill-countdown">
-  <div class="float-pill" role="timer" aria-label="Time until the wedding">
-    <span data-countdown>000 : 00 : 00</span>
-    <span class="sub">days &middot; hrs &middot; min</span>
+<!-- From the deadline on (0 from the wedding day): a doodled tear-off calendar. invite-countdown.js writes the numbers; the page on top
+     (yesterday's number) tears off as it comes into view. -->
+<template id="tpl-countdown">
+  <div class="invite-countdown" role="img">
+    <svg viewBox="50 0 330 240" aria-hidden="true">
+      <path class="paper" d="M122 40Q200 35 279 39Q283 112 278 182Q200 187 123 183Q117 112 122 40Z"/>
+      <g class="today">
+        <path class="paper" d="M123 74Q200 70 278 73Q281 128 277 181Q200 186 124 182Q119 128 123 74Z"/>
+        <text class="number" x="200" y="165"></text>
+      </g>
+      <g class="old">
+        <path class="paper" d="M123 74Q200 70 278 73Q281 128 277 181Q200 186 124 182Q119 128 123 74Z"/>
+        <text class="number" x="200" y="165"></text>
+      </g>
+      <path class="pen" d="M122 41Q200 35 279 39Q283 112 278 182Q200 188 123 183Q117 112 122 40M127 186Q200 193 274 187M121 72Q200 67 280 71"/>
+      <path class="pen" d="M157 52C148 48 150 20 160 21C169 22 166 44 160 47M241 51C232 47 234 19 244 20C253 21 250 43 244 46"/>
+      <text class="label" x="201" y="232">days to go</text>
+    </svg>
   </div>
 </template>
 

@@ -34,7 +34,7 @@ On `localhost` / `127.0.0.1` only, add `?now=<date>` to simulate the current tim
 |---|---|
 | 1 — RSVP open | `http://localhost:8080/?now=2026-12-01` (any date before the deadline) |
 | 2 — RSVP closed | `http://localhost:8080/?now=2027-03-20` (between deadline and wedding) |
-| 3 — wedding day | `http://localhost:8080/?now=2027-04-03` |
+| 3 — wedding day (countdown shows 0; the gallery is off until `showGallery` in `site/js/config.js` is `true`) | `http://localhost:8080/?now=2027-04-03` |
 
 The preview date is remembered for the browser session, so it carries to the RSVP and gallery pages (`?now=` with no value clears it). It is ignored on the deployed site.
 

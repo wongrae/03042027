@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getPhase, countdownParts, formatCountdown, resolveNow } from '../site/js/phase.js';
+import { getPhase, daysToGo, resolveNow } from '../site/js/phase.js';
 
 const cfg = {
   weddingDate: '2027-04-03T00:00:00+08:00',
@@ -41,24 +41,18 @@ test('config dates written in another offset still compare correctly', () => {
   assert.equal(getPhase(at('2027-04-03T00:00:00+08:00'), utcCfg), 3);
 });
 
-test('countdown shows 123 : 04 : 20 for 123 days 4 hours 20 minutes', () => {
-  const now = at('2027-04-03T00:00:00+08:00') - (123 * 24 * 60 + 4 * 60 + 20) * 60 * 1000;
-  const parts = countdownParts(now, cfg);
-  assert.deepEqual(parts, { days: '123', hours: '04', minutes: '20' });
-  assert.equal(formatCountdown(parts), '123 : 04 : 20');
+test('days to go counts calendar days to the wedding', () => {
+  assert.equal(daysToGo(at('2027-01-31T00:00:00+08:00'), cfg), 62);
+  assert.equal(daysToGo(at('2027-01-31T23:59:59+08:00'), cfg), 62);
 });
 
-test('countdown floors partial minutes and zero-pads the days', () => {
-  const now = at('2027-04-03T00:00:00+08:00') - (5 * 24 * 3600 + 3 * 3600 + 9 * 60 + 59) * 1000;
-  assert.deepEqual(countdownParts(now, cfg), { days: '005', hours: '03', minutes: '09' });
+test('days to go is 1 all through the day before', () => {
+  assert.equal(daysToGo(at('2027-04-02T00:00:00+08:00'), cfg), 1);
+  assert.equal(daysToGo(at('2027-04-02T23:59:59+08:00'), cfg), 1);
 });
 
-test('countdown never goes negative once the wedding has started', () => {
-  assert.deepEqual(countdownParts(at('2027-05-01T00:00:00+08:00'), cfg), {
-    days: '000',
-    hours: '00',
-    minutes: '00',
-  });
+test('days to go never goes negative once the wedding has started', () => {
+  assert.equal(daysToGo(at('2027-05-01T00:00:00+08:00'), cfg), 0);
 });
 
 const loc = (hostname, search) => ({ hostname, search });
