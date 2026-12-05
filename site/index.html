@@ -48,13 +48,13 @@
     <!-- Top of the section in separate layers: the lettering, the phrases (moved by invite-stack.js) and the hearts. -->
     <div class="invite-canvas invite-top">
       <img class="invite-love" src="./img/invite-love.png" width="1290" height="1360" alt="You are invited!">
-      <img class="invite-line" src="./img/invite-line-1.png" alt="" style="left:-11.085%; top:39.926%; width:26.822%;">
-      <img class="invite-line" src="./img/invite-line-2.png" alt="" style="left:0.155%; top:53.015%; width:26.822%;">
-      <img class="invite-line" src="./img/invite-line-3.png" alt="" style="left:12.326%; top:64.191%; width:26.822%;">
-      <img class="invite-line" src="./img/invite-line-4.png" alt="" style="left:23.256%; top:73.603%; width:26.822%;">
-      <img class="invite-line" src="./img/invite-line-5.png" alt="" style="left:34.729%; top:80.147%; width:26.822%;">
-      <img class="invite-line" src="./img/invite-line-6.png" alt="" style="left:46.202%; top:85.956%; width:26.822%;">
-      <img class="invite-hearts" src="./img/invite-hearts.png" alt="" style="left:64.264%; top:73.235%; width:30.930%;">
+      <img class="invite-line" src="./img/invite-line-1.png" alt="" style="left:-7.674%; top:34.485%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-2.png" alt="" style="left:3.798%; top:51.985%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-3.png" alt="" style="left:16.047%; top:63.824%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-4.png" alt="" style="left:27.054%; top:73.235%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-5.png" alt="" style="left:38.682%; top:80.662%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-6.png" alt="" style="left:50.155%; top:86.765%; width:26.822%;">
+      <img class="invite-hearts" src="./img/invite-hearts.png" alt="" style="left:68.217%; top:74.118%; width:30.698%;">
     </div>
     <!-- The calendar, and the circle round the date, which invite-circle.js redraws as disappearing ink. -->
     <div class="invite-canvas invite-calendar">
@@ -64,6 +64,11 @@
     <!-- Everything from the venue down: one flat picture, with the timeline as layers over it. -->
     <div class="invite-canvas">
       <img class="invite-rest" src="./img/invite-rest.jpg" width="1290" height="6100" alt="Red House Seafood, Grand Copthorne. Big plans are in the works. It all started under a tree. See you there.">
+      <!-- "Get directions": invite-directions.js flies the plane in; the link is the tap area over both. -->
+      <svg class="invite-trail" aria-hidden="true"><path/></svg>
+      <img class="invite-words" src="./img/invite-directions-words.png" alt="" style="left:39.612%; top:3.951%; width:16.124%;">
+      <img class="invite-plane" src="./img/invite-plane.png" alt="" style="left:56.977%; top:3.721%; width:7.364%;">
+      <a class="invite-directions" href="https://maps.app.goo.gl/b9ka4vdLvXxvpiTo8" target="_blank" rel="noopener" aria-label="Get directions (opens Google Maps)" style="left:37.984%; top:3.197%; width:27.907%; height:2.131%;"></a>
       <!-- The line and heart, which invite-timeline.js draws. -->
       <svg class="invite-timeline" viewBox="0 0 1290 6100" aria-hidden="true">
         <image class="invite-line-picture" href="./img/invite-timeline.png" x="373" y="355" width="598" height="1439"/>

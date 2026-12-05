@@ -15,6 +15,7 @@ import { initReveal } from './reveal.js';
 import { initInviteStack } from './invite-stack.js';
 import { initInviteCircle } from './invite-circle.js';
 import { initInviteTimeline } from './invite-timeline.js';
+import { initInviteDirections } from './invite-directions.js';
 
 const pillSlot = document.getElementById('pill-slot');
 const gallerySlot = document.getElementById('gallery-slot');
@@ -77,6 +78,7 @@ initReveal();
 initInviteStack();
 initInviteCircle();
 initInviteTimeline();
+initInviteDirections();
 
 (async () => {
   clock = await syncClock({ timeoutMs: 2000 });
