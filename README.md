@@ -54,7 +54,7 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 | `source-media/hero/` | The Premiere master of the hero clip (`Sequence 02_3.mp4`, 50 fps, 94 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
 | `source-media/stack/` | Scans of the polaroid stack's prints | No (git-ignored, this computer only: back it up) |
 | `site/video/` | Web encode the site plays: `hero.mp4` | Yes |
-| `site/img/` | The still shown while the hero video loads (`hero-still.jpg`), the polaroid stack's prints (`stack/`, placeholder), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
+| `site/img/` | The still shown while the hero video loads (`hero-still.jpg`), the polaroid stack's prints (`stack/`), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
 | `design-reference/placeholder-images/` | Original mockup placeholders, kept as reference only; the site doesn't load them | Committed, not served |
 
 ## Hero video (scroll-scrubbing)
@@ -88,13 +88,12 @@ Scrubbing is skipped (the still image stays) for visitors who ask their device f
 
 Between "Big plans are" and "in the works", above the calendar, is a pile of instant prints that guests build up. The pile starts empty, with the first print peeking in from the right edge. Swiping from right to left brings it onto the pile; swiping from left to right sends the top one back out the way it came. One swipe moves one print, and the pile starts and ends (no looping). Each print always lands in the same place, at its own angle; the first sits inside the four corner marks drawn in the artwork. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a two-finger trackpad swipe, a mouse drag (including macOS three-finger drag) or the ← → keys (after tabbing to it) work too. Reduced-motion visitors can still swipe; prints just move into place without animating.
 
-It currently shows a **placeholder**: one print (`site/img/stack/prototype.webp`) four times.
-
-- **Use the real prints:** put numbered scans in `source-media/stack/` and run `npm run photos`; see [`MEDIA-GUIDE.md`](MEDIA-GUIDE.md).
+- **Change the prints:** put numbered scans in `source-media/stack/` and run `npm run photos`; see [`MEDIA-GUIDE.md`](MEDIA-GUIDE.md).
 
 - **Which prints:** `stackPhotos` in `site/js/config.js`, bottom of the pile first. Each is a WebP with everything around the print transparent. Mini, square and wide prints, and a mini lying sideways, are sized true to each other. An empty list hides the section.
+- **Handwriting:** `stackCaptions` in `site/js/config.js` is written on each print's bottom border, in the same order as `stackPhotos`; reorder them together. Keep each to about two short lines. An entry is typed words, or `{ ink, text }`: a transparent picture of real handwriting (`site/img/stack/hand-NN.webp`) with the words it says, for screen readers. It is made to look like thin marker (soft black with a faint bleed). The font is Sue Ellen Francisco (Google Fonts), shown in the case it is typed, styled by `.stack-caption` in `site/css/base.css`; its size is `CAPTION_SIZE` in `site/js/polaroid-stack.js`.
 - **Loading and failures:** the prints are fetched once the section is within a screen of view. One that fails to load is left out; if none load, or without JavaScript, the section isn't shown.
-- **Size on screen:** the section spans the full window, over the artwork's frame; its height sets the size of the prints (`.bigplans` and `.stack-shell` in `site/css/base.css`). The first print's fit in the corner marks assumes a wide-format print; new "Big plans" artwork or a different first print needs it checked (`LANDINGS[0]` and that CSS).
+- **Size on screen:** the section spans the full window, over the artwork's frame; its height sets the size of the prints (`.bigplans` and `.stack-shell` in `site/css/base.css`). The corner marks are drawn for a square print. `site/img/invite-bigplans.jpg` differs from the designer's export, so a fresh export needs the same: the corner marks are moved out (97 px sideways of 1290 px wide, 50 up, 44 down, around a frame centred 46 px lower), the swipe hint sits 46 px lower, and "in the works" 192 px lower so that no print covers it. "Big plans are" stays put; the prints overlap its bottom a little. Also, new "Big plans" artwork or a different first print needs it checked (`LANDINGS[0]` and that CSS).
 
 Tuning, in `site/js/polaroid-stack.js`:
 

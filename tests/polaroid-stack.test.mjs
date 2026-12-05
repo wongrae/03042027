@@ -88,7 +88,7 @@ test('a quicker flick lands sooner, within limits', () => {
 
 // ---- initPolaroidStack with a minimal fake page ----
 
-function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], broken = [], observed = null } = {}) {
+function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], captions, broken = [], observed = null } = {}) {
   const children = [];
   const made = [];
   const classes = new Set();
@@ -119,10 +119,10 @@ function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], broken = [], ob
     setTimeout: (fn, ms) => { timer = { fn, ms }; return 1; },
     clearTimeout: () => { timer = null; },
     document: {
-      createElement: () => {
-        const img = { style: {}, naturalWidth: 797, naturalHeight: 638, remove() {} };
-        made.push(img);
-        return img;
+      createElement: (tag) => {
+        const el = { tag, style: {}, naturalWidth: 797, naturalHeight: 638, remove() {}, append(...kids) { this.kids = kids; } };
+        if (tag === 'img') made.push(el);
+        return el;
       },
     },
   });
@@ -134,10 +134,11 @@ function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], broken = [], ob
       disconnect() { observed.watching = false; }
     };
   }
-  const stack = initPolaroidStack({ section, sources, win });
+  const stack = initPolaroidStack({ section, sources, captions, win });
   /** Every print asked for so far arrives, or fails. */
   const arrive = () => {
-    for (const img of made) (broken.includes(img.src) ? img.onerror : img.onload)();
+    // Only the prints themselves: a handwriting picture made later has no handlers.
+    for (const img of made.filter((el) => el.onload)) (broken.includes(img.src) ? img.onerror : img.onload)();
   };
   arrive();
 
@@ -412,4 +413,19 @@ test('a resize or rotation keeps the same prints on the stack, laid out anew', (
     const pose = cardPose(cards[i], i, 2);
     assert.ok(img.style.transform.startsWith(`translate3d(${(pose.x - cards[i].width / 2).toFixed(2)}px`), `print ${i}`);
   });
+});
+
+test('each caption stays with its own print, even when one before it is missing', () => {
+  const { children } = setup({ captions: ['one', 'two', 'three'], broken: ['b'] });
+  const [first, third, fourth] = children;
+  assert.deepEqual([first, third].map((c) => c.kids.map((k) => k.src ?? k.textContent)), [['a', 'one'], ['c', 'three']]);
+  assert.equal(first.className, 'stack-card');
+  assert.ok(parseFloat(first.style.fontSize) > 0);
+  assert.equal(fourth.src, 'd'); // no caption: the bare picture
+});
+
+test('a caption can be a picture of handwriting, which says its words to screen readers', () => {
+  const { children } = setup({ sources: ['a'], captions: [{ ink: 'hand.webp', text: 'under the blossoms' }] });
+  const [ink] = children[0].kids[1].kids;
+  assert.deepEqual([ink.className, ink.src, ink.alt], ['stack-ink', 'hand.webp', 'under the blossoms']);
 });

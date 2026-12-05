@@ -105,6 +105,9 @@ The whole info section (the text with the date, time and venue) gets replaced by
 ### Naming
 Number the files from the **bottom of the pile to the top**: `01.jpg`, `02.jpg`, `03.jpg` …
 
+### Handwriting
+Each print can carry a line on its white border: `stackCaptions` in `site/js/config.js`, in the same order as the prints. Two short lines at most; an upright mini holds the least (about 30 characters).
+
 ### Preparing them
 1. Put all the stack's scans in `source-media/stack/` (create the folder). This folder isn't published or committed, so keep a backup of the originals.
 2. Run:

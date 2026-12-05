@@ -35,10 +35,25 @@ export const config = {
 
   // Prints for the swipeable polaroid stack below the info section, bottom first:
   // WebP with everything around the print transparent. `npm run photos` rewrites
-  // this list from the scans in source-media/stack/. Until there are some, it is a
-  // PLACEHOLDER: one print four times. An empty list hides the section.
+  // this list from the scans in source-media/stack/. An empty list hides the
+  // section.
   stackPhotos: [
-    './img/stack/prototype.webp', './img/stack/prototype.webp',
-    './img/stack/prototype.webp', './img/stack/prototype.webp',
+    './img/stack/01.webp', './img/stack/02.webp',
+    './img/stack/03.webp', './img/stack/04.webp',
+    './img/stack/05.webp', './img/stack/06.webp',
+    './img/stack/07.webp',
+  ],
+
+  // The handwriting on each stack print, in the same order as stackPhotos. If you
+  // reorder the scans, reorder these too. Keep each to about two short lines.
+  // Typed words, or { ink, text }: a picture of real handwriting and what it says.
+  stackCaptions: [
+    { ink: './img/stack/hand-01.webp', text: 'It all began under the blossoms' },
+    { ink: './img/stack/hand-02.webp', text: 'We tasted so yall wont suffer' },
+    { ink: './img/stack/hand-03.webp', text: 'One ring was not enough' },
+    { ink: './img/stack/hand-04.webp', text: 'D-day body prep for Rayven' },
+    { ink: './img/stack/hand-05.webp', text: 'meanwhile Rae.....' },
+    { ink: './img/stack/hand-06.webp', text: 'Got scolded: Rae posed too little, Rayven too much' },
+    { ink: './img/stack/hand-07.webp', text: 'Wedding planning boot camp' },
   ],
 };

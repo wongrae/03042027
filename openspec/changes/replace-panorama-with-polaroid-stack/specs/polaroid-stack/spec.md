@@ -168,6 +168,21 @@ The stack's polaroids SHALL be Rae's scans, one per print, stacked in the order 
 - **WHEN** a scan cannot be cut out
 - **THEN** the command says which file and why, and leaves it out
 
+### Requirement: Handwritten captions
+Each polaroid SHALL be able to carry a caption on its bottom white border, in a tall, narrow handwritten style that suits the page's lettering, keeping capitals and small letters as written,, looking written with a thin black marker. The caption SHALL move and turn with its polaroid, stay on its own polaroid when another fails to load, and take no more than two lines on a phone.
+
+#### Scenario: Captioned polaroid
+- **WHEN** a polaroid with a caption is swiped on or off the pile
+- **THEN** the caption stays in place on its bottom border throughout
+
+#### Scenario: Handwritten picture
+- **WHEN** a caption is a picture of real handwriting
+- **THEN** it is shown in black on the bottom border, and its words are available to screen readers
+
+#### Scenario: No caption
+- **WHEN** a polaroid has no caption
+- **THEN** it is shown as the picture alone
+
 ### Requirement: Fallbacks
 A polaroid whose image fails to load SHALL be left out, with no broken-image icon or empty step. If none load, or JavaScript is unavailable, the section SHALL be hidden and the rest of the page SHALL work normally.
 

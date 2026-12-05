@@ -16,9 +16,9 @@ import { releaseVelocity, wheelPixels } from './gesture.js';
 // Where each print comes to rest, in order (repeating if there are more): offset
 // from the middle in mm of a real print, and angle in degrees.
 export const LANDINGS = [
-  { dx: 0, dy: 0, rot: 3.4 }, // square in the corner marks of "Big plans"
+  { dx: 0, dy: 0, rot: 1.9 }, // fills the tilted corner marks of "Big plans"
   { dx: 4, dy: 3, rot: 4 },
-  { dx: -5, dy: 6, rot: -9 },
+  { dx: -5, dy: 2, rot: -3 },
   { dx: 2, dy: -4, rot: 1.5 },
   { dx: -4, dy: 2, rot: 7 },
   { dx: 5, dy: -2, rot: -3 },
@@ -28,6 +28,7 @@ export const PEEK_TILT = 6; // extra degrees while it waits there
 export const CENTRE_Y = 0.47; // middle of the pile, in section heights (a little high, clear of the RSVP pill)
 export const FILL = { x: 0.94, y: 0.9 }; // how much of the section a resting print may reach
 export const MAX_CARD_PX = 480; // longest side of a print on big screens
+export const CAPTION_SIZE = 0.076; // handwriting size, as a share of the print's height
 
 // A finger has to move this far (px), more sideways than up or down, before a
 // print follows it, so the start of a page scroll doesn't nudge it.
@@ -166,13 +167,15 @@ export function settleTime(distance, speed) {
 }
 
 /**
- * @param {{ section?: HTMLElement|null, sources?: string[], win?: Window }} options
+ * @param {{ section?: HTMLElement|null, sources?: string[], captions?: (string | { ink: string, text: string })[], win?: Window }} options
+ *   `captions[i]` is written on the bottom border of the print at `sources[i]`:
+ *   typed words, or a picture of handwriting (`ink`) with the words it says (`text`).
  * @returns {{ active: boolean, progress: () => number, target: () => number, destroy: () => void }}
  */
-export function initPolaroidStack({ section = document.getElementById('stack'), sources = [], win = window } = {}) {
+export function initPolaroidStack({ section = document.getElementById('stack'), sources = [], captions = [], win = window } = {}) {
   let active = false;
   let destroyed = false;
-  let images = []; // the prints that loaded, bottom first
+  let images = []; // the prints that loaded, bottom first: a picture, or a picture and its caption
   let prints = []; // their real sizes
   let geometry = null;
   let p = 0;
@@ -205,6 +208,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
     images.forEach((img, i) => {
       img.style.width = `${geometry.cards[i].width}px`;
       img.style.height = `${geometry.cards[i].height}px`;
+      img.style.fontSize = `${geometry.cards[i].height * CAPTION_SIZE}px`;
     });
     render();
   };
@@ -358,14 +362,33 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
     ['keydown', onKey],
   ];
 
+  /** The picture and its handwritten line, moving as one card. */
+  const captioned = (img, caption) => {
+    const card = win.document.createElement('div');
+    const line = win.document.createElement('span');
+    card.className = 'stack-card';
+    img.className = 'stack-photo';
+    line.className = 'stack-caption';
+    if (caption.ink) {
+      const ink = win.document.createElement('img');
+      ink.className = 'stack-ink';
+      ink.alt = caption.text;
+      ink.draggable = false;
+      ink.src = caption.ink;
+      line.append(ink);
+    } else line.textContent = caption;
+    card.append(img, line);
+    return card;
+  };
+
   const activate = (loaded) => {
     if (destroyed) return;
     if (!loaded.length) {
       section.hidden = true; // no empty block
       return;
     }
-    images = loaded;
-    prints = images.map((img) => printSize(img.naturalWidth, img.naturalHeight));
+    images = loaded.map(({ img, caption }) => (caption ? captioned(img, caption) : img));
+    prints = loaded.map(({ img }) => printSize(img.naturalWidth, img.naturalHeight));
     for (const img of images) section.append(img);
     active = true;
     section.classList.add('stack-active');
@@ -406,7 +429,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
       img.alt = '';
       img.draggable = false;
       img.onload = () => {
-        loaded[i] = img;
+        loaded[i] = { img, caption: captions[i] };
         done();
       };
       img.onerror = done;

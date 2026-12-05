@@ -73,7 +73,7 @@ const hero = initHero({ src: config.heroVideo });
 spiral = initSpiral({ source: hero });
 if (!intro.active) spiral?.showAll();
 // Polaroid stack below the info section (all phases).
-initPolaroidStack({ sources: config.stackPhotos });
+initPolaroidStack({ sources: config.stackPhotos, captions: config.stackCaptions });
 initReveal();
 initInviteStack();
 initInviteCircle();

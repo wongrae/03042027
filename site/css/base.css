@@ -91,13 +91,22 @@ div.float-pill{cursor:default;}
 canvas.spiral{position:fixed; left:0; top:0; z-index:102; pointer-events:none;}
 
 /* ---- polaroid stack: over the frame in "Big plans". Full window width, so the next print peeks in from the screen's edge; its
-   height sets the size of the prints. --art is the picture's width, in whose 1290 px the frame's middle is at 615, 578.
+   height sets the size of the prints. --art is the picture's width, in whose 1290 px the frame's middle is at 597, 690
+   (the section's own middle is a few px off that: a print sits slightly left of and above its picture's middle).
    polaroid-stack.js adds the prints and places them ---- */
 .bigplans{--art:min(100vw, 430px); position:relative; width:100vw; margin-left:calc(50% - 50vw);}
 .bigplans img.invite-bigplans{display:block; width:100%; height:auto; mix-blend-mode:multiply; filter:brightness(1.0495);}
-.stack-shell{display:block; position:absolute; overflow:hidden; left:calc(var(--art) * -60 / 1290); width:calc(100% + var(--art) * 60 / 1290);
-  top:calc(var(--art) * .098); height:calc(var(--art) * .744);}
+.stack-shell{display:block; position:absolute; overflow:hidden; left:calc(var(--art) * -87 / 1290); width:calc(100% + var(--art) * 87 / 1290);
+  top:calc(var(--art) * 170 / 1290); height:calc(var(--art) * 1116 / 1290);}
 .stack-card{position:absolute; left:0; top:0; display:block; max-width:none; will-change:transform; pointer-events:none;}
+/* The handwriting on a print's bottom border (site/js/config.js: stackCaptions); the size is set by polaroid-stack.js. */
+.stack-photo{display:block; width:100%; height:100%;}
+.stack-caption{position:absolute; left:7%; right:7%; top:80.5%; height:15.5%; display:flex; align-items:center; justify-content:center;
+  text-align:center; text-wrap:balance; font-family:'Sue Ellen Francisco', cursive; line-height:1.04; letter-spacing:.03em;
+  /* Thin marker: soft black that sinks into the paper, with the faintest bleed round each stroke. */
+  color:#252329; mix-blend-mode:multiply; text-shadow:0 0 .6px rgba(37,35,41,.85);}
+/* Rayven's own handwriting, in place of typed words. */
+.stack-ink{display:block; width:100%; height:100%; object-fit:contain;}
 /* Only once polaroid-stack.js is running: the browser keeps vertical pans (page scroll), JS gets horizontal ones. */
 .stack-active{touch-action:pan-y; overscroll-behavior-x:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
 .stack-active.dragging{cursor:grabbing;}
