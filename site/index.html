@@ -12,12 +12,15 @@
 <script>
   // Full-screen photo intro (site/js/intro.js). Decided here, before the first paint, so the home page never
   // flashes up first: shown unless the visitor came from another page of this site (e.g. "Back" from RSVP).
+  // A refresh always shows it: the browser keeps the old referrer across one.
   // Same rule as cameFromSite() in intro.js; tests/intro.test.mjs checks they agree.
   (function () {
     var show = true;
     try {
+      var nav = performance.getEntriesByType('navigation')[0];
+      var reload = nav && nav.type === 'reload';
       var from = document.referrer && new URL(document.referrer);
-      if (from && from.origin === location.origin && from.pathname !== location.pathname) show = false;
+      if (!reload && from && from.origin === location.origin && from.pathname !== location.pathname) show = false;
     } catch (e) {}
     if (show) document.documentElement.classList.add('intro-open');
   })();
