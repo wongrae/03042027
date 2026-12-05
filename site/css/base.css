@@ -235,9 +235,13 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
   .float-pill{right:16px; bottom:16px; padding:10px 18px; font-size:12px;}
 }
 
-/* PREVIEW of the designer's text section, one flat picture; #F3F3F3 is the picture's own background. */
-.info-art{width:100vw; margin-left:calc(50% - 50vw); background:#F3F3F3;}
-.info-art img{display:block; width:100%; max-width:430px; height:auto; margin:0 auto;}
+/* PREVIEW of the designer's text section, one flat picture. brightness() turns its #F3F3F3 background
+   white, and multiply makes white vanish: only the ink shows, over the page or over the hero's polaroid. */
+.info-art{position:relative; z-index:1; width:100vw; margin-left:calc(50% - 50vw); mix-blend-mode:multiply;}
+.info-art img{display:block; width:100%; max-width:430px; height:auto; margin:0 auto; filter:brightness(1.0495);} /* 255 / 243 */
+/* With the scrubbing hero, start the picture over the foot of the last frame, so the top of its lettering
+   lands on the polaroid's bottom border. A share of the hero's height, as the polaroid scales with it. */
+.hero-scrub + .info-art{margin-top:calc(-0.15 * max(100vh, 560px)); pointer-events:none;}
 
 /* ============ RSVP PAGE ============ */
 .field-label{font-family:"Jost",sans-serif; font-size:12.5px; color:var(--ink-muted); margin-bottom:8px; display:block;}
