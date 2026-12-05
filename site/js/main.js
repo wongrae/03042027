@@ -1,8 +1,9 @@
-// Landing page: picks the phase and mounts the matching floating pill and
-// gallery teaser. Nothing for another phase is ever put in the DOM (so in
-// Phases 1/2 the gallery photos aren't even requested).
+// Landing page: picks the phase and mounts what belongs to it: the RSVP button, then the countdown in its
+// place, and from the wedding day the gallery teaser too
+// (off for now: config.showGallery). Nothing for another phase is ever put in the DOM (so in Phases 1/2
+// the gallery photos aren't even requested).
 import { config } from './config.js';
-import { getPhase, countdownParts, formatCountdown } from './phase.js';
+import { getPhase, daysToGo } from './phase.js';
 import { syncClock } from './clock.js';
 import { pageNowMs } from './page-now.js';
 import { setupMarquee } from './marquee.js';
@@ -11,35 +12,38 @@ import { initPolaroidStack } from './polaroid-stack.js';
 import { initIntro, LOW_MS } from './intro.js';
 import { initSpiral } from './spiral.js';
 import { photoLayout } from './photo-layout.js';
-import { initReveal } from './reveal.js';
 import { initInviteStack } from './invite-stack.js';
 import { initInviteCircle } from './invite-circle.js';
 import { initInviteTimeline } from './invite-timeline.js';
 import { initInviteDirections } from './invite-directions.js';
+import { initInviteRsvp } from './invite-rsvp.js';
+import { initInviteCountdown } from './invite-countdown.js';
 
-const pillSlot = document.getElementById('pill-slot');
+const rsvpSlot = document.getElementById('rsvp-slot');
 const gallerySlot = document.getElementById('gallery-slot');
 
 const clone = (id) => document.getElementById(id).content.cloneNode(true);
 
 let clock = { now: Date.now };
 let mountedPhase = null;
-let countdownEl = null;
+let countdown = null;
 
 const nowMs = () => pageNowMs(clock);
 
 function mount(phase) {
-  pillSlot.replaceChildren();
+  rsvpSlot.replaceChildren();
   gallerySlot.replaceChildren();
-  countdownEl = null;
+  countdown = null;
 
   if (phase === 1) {
-    pillSlot.append(clone('tpl-pill-rsvp'));
-  } else if (phase === 2) {
-    pillSlot.append(clone('tpl-pill-countdown'));
-    countdownEl = pillSlot.querySelector('[data-countdown]');
+    rsvpSlot.append(clone('tpl-rsvp'));
+    initInviteRsvp(rsvpSlot.querySelector('.invite-rsvp'));
   } else {
-    // Phase 3: no pill at all; show the gallery teaser.
+    // From the wedding day the countdown stays, at 0.
+    rsvpSlot.append(clone('tpl-countdown'));
+    countdown = initInviteCountdown(rsvpSlot.querySelector('.invite-countdown'));
+  }
+  if (phase === 3 && config.showGallery) {
     gallerySlot.append(clone('tpl-gallery'));
     setupMarquee(gallerySlot);
   }
@@ -50,7 +54,7 @@ function render() {
   const now = nowMs();
   const phase = getPhase(now, config);
   if (phase !== mountedPhase) mount(phase);
-  if (countdownEl) countdownEl.textContent = formatCountdown(countdownParts(now, config));
+  countdown?.show(daysToGo(now, config));
 }
 
 // Re-render on each minute boundary so the countdown stays current and the
@@ -74,7 +78,6 @@ spiral = initSpiral({ source: hero });
 if (!intro.active) spiral?.showAll();
 // Polaroid stack below the info section (all phases).
 initPolaroidStack({ sources: config.stackPhotos, captions: config.stackCaptions });
-initReveal();
 initInviteStack();
 initInviteCircle();
 initInviteTimeline();

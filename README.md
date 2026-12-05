@@ -3,7 +3,7 @@
 Wedding website: the date, time and venue are set in the site itself (`site/`), not repeated here.
 Plain static HTML/CSS/JS in `site/`, hosted on GitHub Pages. RSVPs and the guest list live in a private Google Sheet, accessed through a Google Apps Script web app (`backend/`).
 
-The plan lives in `openspec/changes/initial-site-build/` (proposal, specs, design, tasks).
+What the site should do is written in `openspec/specs/`; work in progress is in `openspec/changes/`.
 
 ## Layout
 
@@ -34,7 +34,7 @@ On `localhost` / `127.0.0.1` only, add `?now=<date>` to simulate the current tim
 |---|---|
 | 1 — RSVP open | `http://localhost:8080/?now=2026-12-01` (any date before the deadline) |
 | 2 — RSVP closed | `http://localhost:8080/?now=2027-03-20` (between deadline and wedding) |
-| 3 — wedding day | `http://localhost:8080/?now=2027-04-03` |
+| 3 — wedding day (countdown shows 0; the gallery is off until `showGallery` in `site/js/config.js` is `true`) | `http://localhost:8080/?now=2027-04-03` |
 
 The preview date is remembered for the browser session, so it carries to the RSVP and gallery pages (`?now=` with no value clears it). It is ignored on the deployed site.
 
@@ -59,7 +59,7 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 
 ## Hero video (scroll-scrubbing)
 
-The hero is a scroll-scrubbed video with no text over it (the names are in the info section below). The frame follows how far you have scrolled, forwards and backwards (no autoplay). It is already switched on with `site/video/hero.mp4` (`heroVideo` in `site/js/config.js`), and `site/img/hero-still.jpg` is the picture shown while it loads and as the fallback.
+The hero is a scroll-scrubbed video with no text over it (the invitation wording is in the section below). The frame follows how far you have scrolled, forwards and backwards (no autoplay). It is already switched on with `site/video/hero.mp4` (`heroVideo` in `site/js/config.js`), and `site/img/hero-still.jpg` is the picture shown while it loads and as the fallback.
 
 To use a different clip:
 
@@ -91,7 +91,7 @@ Between "Big plans are" and "in the works", above the calendar, is a pile of ins
 - **Change the prints:** put numbered scans in `source-media/stack/` and run `npm run photos`; see [`MEDIA-GUIDE.md`](MEDIA-GUIDE.md).
 
 - **Which prints:** `stackPhotos` in `site/js/config.js`, bottom of the pile first. Each is a WebP with everything around the print transparent. Mini, square and wide prints, and a mini lying sideways, are sized true to each other. An empty list hides the section.
-- **Handwriting:** `stackCaptions` in `site/js/config.js` is written on each print's bottom border, in the same order as `stackPhotos`; reorder them together. Keep each to about two short lines. An entry is typed words, or `{ ink, text }`: a transparent picture of real handwriting (`site/img/stack/hand-NN.webp`) with the words it says, for screen readers. It is made to look like thin marker (soft black with a faint bleed). The font is Sue Ellen Francisco (Google Fonts), shown in the case it is typed, styled by `.stack-caption` in `site/css/base.css`; its size is `CAPTION_SIZE` in `site/js/polaroid-stack.js`.
+- **Handwriting:** `stackCaptions` in `site/js/config.js` is written on each print's bottom border, in the same order as `stackPhotos`; reorder them together. Keep each to about two short lines. An entry is typed words, or `{ ink, text }`: a transparent picture of real handwriting (`site/img/stack/hand-NN.webp`) with the words it says, for screen readers. The current seven are Rayven's own writing in an HB pencil grey (`#4f5054`). Typed words are made to look like thin marker (soft black with a faint bleed); their font is Sue Ellen Francisco (Google Fonts), shown in the case it is typed, styled by `.stack-caption` in `site/css/base.css`; its size is `CAPTION_SIZE` in `site/js/polaroid-stack.js`.
 - **Loading and failures:** the prints are fetched once the section is within a screen of view. One that fails to load is left out; if none load, or without JavaScript, the section isn't shown.
 - **Size on screen:** the section spans the full window, over the artwork's frame; its height sets the size of the prints (`.bigplans` and `.stack-shell` in `site/css/base.css`). The corner marks are drawn for a square print. `site/img/invite-bigplans.jpg` differs from the designer's export, so a fresh export needs the same: the corner marks are moved out (97 px sideways of 1290 px wide, 50 up, 44 down, around a frame centred 46 px lower), the swipe hint sits 46 px lower, and "in the works" 192 px lower so that no print covers it. "Big plans are" stays put; the prints overlap its bottom a little. Also, new "Big plans" artwork or a different first print needs it checked (`LANDINGS[0]` and that CSS).
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Drive the site through its three life-cycle phases (RSVP open, RSVP closed, wedding day) automatically from configured dates, and define how the landing page's floating pill and gallery teaser behave in each phase.
+Drive the site through its three life-cycle phases (RSVP open, RSVP closed, wedding day) automatically from configured dates, and define how the landing page's RSVP button, countdown and gallery teaser behave in each phase.
 
 ## Requirements
 
@@ -43,46 +43,66 @@ The `rsvpDeadline` SHALL be configurable in one documented place for the site an
 - **WHEN** Rae's chosen deadline is entered in the documented configuration locations and the site is redeployed
 - **THEN** phase determination and backend write acceptance both use the new deadline
 
-### Requirement: Phase 1 floating RSVP pill
-In Phase 1 the landing page SHALL show a fixed, bottom-right floating pill reading "RSVP" that links to the RSVP page. Guests who have already responded SHALL still be able to use it to view or change their response.
+### Requirement: Phase 1 RSVP button
+In Phase 1 the landing page SHALL show an "RSVP" button in the invitation section (per `invitation-section`), below the timeline, that links to the RSVP page. It SHALL show no deadline date. Guests who have already responded SHALL still be able to use it to view or change their response.
 
-#### Scenario: Pill in Phase 1
+#### Scenario: Button in Phase 1
 - **WHEN** the landing page loads in Phase 1
-- **THEN** a floating pill reading "RSVP" is shown and activating it opens the RSVP page
+- **THEN** the RSVP button is shown and activating it opens the RSVP page
+- **AND** no countdown is on the page
 
 #### Scenario: Returning guest in Phase 1
-- **WHEN** a guest who has already submitted an RSVP returns in Phase 1 and activates the pill
+- **WHEN** a guest who has already submitted an RSVP returns in Phase 1 and activates the button
 - **THEN** they reach their existing response (see `rsvp-flow`), and nothing blocks the repeat visit
 
-### Requirement: Phase 2 countdown pill
-In Phase 2 the floating pill SHALL show a non-interactive countdown to `weddingDate` in the format `DDD : HH : MM` with the sub-label "days · hrs · min". It SHALL not link anywhere, and it SHALL stay current while the page is open.
+### Requirement: RSVP button invites a press
+The button SHALL dip briefly every few seconds with three hand-drawn red strokes at its top right, which are gone as it springs back. While pressed it SHALL be dipped, filled black with light lettering and show the strokes; the strokes SHALL go the moment it is released. For visitors who request reduced motion it SHALL not move by itself.
 
-#### Scenario: Countdown display
-- **WHEN** the landing page loads in Phase 2, 123 days, 4 hours and 20 minutes before `weddingDate`
-- **THEN** the pill reads "123 : 04 : 20" with the sub-label "days · hrs · min"
-- **AND** clicking or tapping the pill does nothing
+#### Scenario: Releasing the button
+- **WHEN** a visitor presses the button and lets go
+- **THEN** the strokes disappear on release and the RSVP page opens a moment later
 
-#### Scenario: Countdown ticks while open
-- **WHEN** the landing page stays open in Phase 2 across a minute boundary
-- **THEN** the countdown updates without a page reload
+#### Scenario: Reduced motion
+- **WHEN** a visitor with `prefers-reduced-motion: reduce` sees the button
+- **THEN** it stays still, with no strokes until pressed
 
-### Requirement: Phase 3 removes the floating pill
-In Phase 3 the floating pill SHALL be absent from the page, not merely hidden.
+### Requirement: Countdown takes the button's place
+From `rsvpDeadline` the landing page SHALL show, in place of the RSVP button, a hand-drawn tear-off calendar with the number of days to `weddingDate` and the words "days to go" ("day to go" for 1). A part day SHALL count as one day. The countdown SHALL not link anywhere and SHALL stay current while the page is open. The first time it comes into view, the page showing one day more SHALL tear off; with reduced motion the current number SHALL simply be shown.
 
-#### Scenario: No pill on the wedding day
+#### Scenario: After the deadline
+- **WHEN** the landing page loads in Phase 2 on 31 January 2027
+- **THEN** the calendar reads "62 days to go" and there is no RSVP button
+- **AND** clicking or tapping the calendar goes nowhere
+
+#### Scenario: The day before
+- **WHEN** the landing page loads at any time on 2 April 2027
+- **THEN** the calendar reads "1 day to go"
+
+#### Scenario: Wedding day onward
 - **WHEN** the landing page loads in Phase 3
-- **THEN** no floating pill element exists in the page
+- **THEN** the calendar reads "0 days to go"
 
-### Requirement: Gallery teaser visibility follows phase
-The landing page's gallery teaser section SHALL render only in Phase 3, positioned below the info section. In Phases 1 and 2 it SHALL not render at all.
+### Requirement: No floating pill
+The landing page SHALL have no floating RSVP or countdown pill in any phase.
+
+#### Scenario: Any phase
+- **WHEN** the landing page loads in Phase 1, 2 or 3
+- **THEN** nothing is fixed over the page after the intro
+
+### Requirement: Gallery teaser visibility follows phase and a switch
+The gallery isn't finished, so it SHALL be switched off by one documented setting (`showGallery`), off until Rae turns it on. The landing page's gallery teaser SHALL render only in Phase 3 with the setting on, positioned below the invitation section. Otherwise it SHALL not render at all.
 
 #### Scenario: Teaser absent before the wedding
 - **WHEN** the landing page loads in Phase 1 or Phase 2
 - **THEN** no gallery teaser section and no link to the full gallery is present
 
-#### Scenario: Teaser present on the wedding day
-- **WHEN** the landing page loads in Phase 3
-- **THEN** the gallery teaser renders below the info section (behavior per `gallery`)
+#### Scenario: Gallery switched off
+- **WHEN** the landing page loads in Phase 3 with the setting off
+- **THEN** no gallery teaser section and no link to the full gallery is present
+
+#### Scenario: Gallery switched on
+- **WHEN** the landing page loads in Phase 3 with the setting on
+- **THEN** the gallery teaser renders below the invitation section (behavior per `gallery`)
 
 ### Requirement: Phase can be previewed for testing without affecting guests
 For QA, the site SHALL allow simulating a different current date/time only when served from a local development host. On the deployed site, any such override SHALL be ignored.

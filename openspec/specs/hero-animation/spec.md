@@ -33,7 +33,7 @@ Scrolling back up through the hero section SHALL scrub the animation backward to
 - **THEN** the animation moves backward, showing the frame that matches each scroll position
 
 ### Requirement: Single uploaded asset drives the effect
-The hero animation SHALL be driven by a single asset supplied by Rae: a video, or an equivalent image sequence. This is one of three manual media uploads in the design. The others are the info section's collage photo and the panorama section's image.
+The hero animation SHALL be driven by a single asset supplied by Rae: a video, or an equivalent image sequence. The other manual media uploads in the design are the polaroid stack's scans and the invitation artwork.
 
 #### Scenario: Asset supplied
 - **WHEN** Rae's hero asset is added to the site and deployed
@@ -51,11 +51,11 @@ Until the asset is supplied, and for visitors who request reduced motion or whos
 - **THEN** they see a still image instead of scroll-driven animation
 
 ### Requirement: Hero shows footage only
-The hero SHALL show only the video (or its still), with no gradient overlaid and no text other than the opening spiral described in `spiral-opening`, which is gone once the guest has scrolled past the opening. The invitation text ("We are getting married", the couple's names and the reception line) SHALL appear at the top of the info section instead, above Date / Time / Venue.
+The hero SHALL show only the video (or its still), with no gradient overlaid and no text other than the opening spiral described in `spiral-opening`, which is gone once the guest has scrolled past the opening. The invitation wording SHALL appear in the invitation section below instead (per `invitation-section`).
 
 #### Scenario: Landing on the page
 - **WHEN** a visitor opens the landing page
-- **THEN** the hero shows its first frame with only the spiral over it, and the names appear in the info section with the rest of the wedding details
+- **THEN** the hero shows its first frame with only the spiral over it, and the invitation wording is in the section below
 
 #### Scenario: Past the opening
 - **WHEN** a visitor has scrolled about one screen into the hero

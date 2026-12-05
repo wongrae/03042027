@@ -23,3 +23,5 @@
 - [x] 4.2 Document in `MEDIA-GUIDE.md` how to scan, name and prepare the stack's prints, replacing the panorama section; verify the documented command runs as written
 - [ ] 4.3 Prepare Rae's scans, tune offsets for them and drop the prototype list; verify every print is cut out cleanly and Rae approves the stack on a phone
 - [x] 4.4 Write a caption on each print's bottom border (`stackCaptions`); verify all fit in two lines at 390 px wide
+
+> The spec changes are already synced into `openspec/specs/`: archive with `--skip-specs`.

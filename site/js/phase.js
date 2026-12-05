@@ -6,9 +6,7 @@ export const PHASE_RSVP_OPEN = 1;
 export const PHASE_RSVP_CLOSED = 2;
 export const PHASE_WEDDING = 3;
 
-const MIN = 60 * 1000;
-const HOUR = 60 * MIN;
-const DAY = 24 * HOUR;
+const DAY = 24 * 60 * 60 * 1000;
 
 /** Current phase: 1 before rsvpDeadline, 2 until weddingDate, 3 from weddingDate on. */
 export function getPhase(nowMs, cfg) {
@@ -19,22 +17,9 @@ export function getPhase(nowMs, cfg) {
   return PHASE_RSVP_OPEN;
 }
 
-/** Time left until weddingDate as zero-padded strings: days (3 digits), hours, minutes. */
-export function countdownParts(nowMs, cfg) {
-  const left = Math.max(0, Date.parse(cfg.weddingDate) - nowMs);
-  const days = Math.floor(left / DAY);
-  const hours = Math.floor((left % DAY) / HOUR);
-  const minutes = Math.floor((left % HOUR) / MIN);
-  return {
-    days: String(days).padStart(3, '0'),
-    hours: String(hours).padStart(2, '0'),
-    minutes: String(minutes).padStart(2, '0'),
-  };
-}
-
-/** "123 : 04 : 20" */
-export function formatCountdown(parts) {
-  return `${parts.days} : ${parts.hours} : ${parts.minutes}`;
+/** Days until the wedding, counting a part day as one: 1 all through the day before, 0 from the day itself. */
+export function daysToGo(nowMs, cfg) {
+  return Math.max(0, Math.ceil((Date.parse(cfg.weddingDate) - nowMs) / DAY));
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);

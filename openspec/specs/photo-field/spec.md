@@ -7,7 +7,7 @@ The scattered wall of photos that fills the screen in the home page's full-scree
 ## Requirements
 
 ### Requirement: Section placement and visibility
-The photo field SHALL appear only in the full-screen intro (per `landing-intro`), in every site phase. The home page SHALL NOT have a photo field section of its own below the panorama.
+The photo field SHALL appear only in the full-screen intro (per `landing-intro`), in every site phase. The home page SHALL NOT have a photo field section of its own below the invitation section.
 
 #### Scenario: Any phase
 - **WHEN** a visitor opens the home page in Phase 1, 2 or 3
@@ -15,7 +15,7 @@ The photo field SHALL appear only in the full-screen intro (per `landing-intro`)
 
 #### Scenario: Wedding day
 - **WHEN** a visitor enters the home page in Phase 3
-- **THEN** the gallery teaser appears directly below the panorama, with no photo field between them
+- **THEN** there is no photo field section below the invitation section, whether or not the gallery teaser is switched on
 
 ### Requirement: Afterdusk's arrangement, with no overlay
 The section SHALL arrange the photos in the same composition as the narrow-screen field of afterduskmedia.com: its block of 11 photo slots, with their measured positions, sizes, gaps and overlaps, repeated once per 11 photos. Each photo SHALL keep its own aspect ratio (no cropping) and have no added frame, border, caption, heading or wordmark.

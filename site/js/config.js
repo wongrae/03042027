@@ -10,6 +10,10 @@ export const config = {
   // (see backend/README.md) — the backend enforces it independently.
   rsvpDeadline: '2027-01-30T23:59:59+08:00',
 
+  // The gallery isn't finished: while false, neither its teaser on the home page nor the gallery page
+  // appears, even from the wedding day. Set to true to bring both back.
+  showGallery: false,
+
   // Google Apps Script web app URL (the "/exec" address). Filled in once the
   // backend is deployed (task 4.7).
   apiUrl: 'https://script.google.com/macros/s/AKfycbz6pbqn2zkO7po8BTij4MKpIgE4R93UMHapd2_AqbWXinW_sRWsB67VLOZZC3j1kr4y/exec',

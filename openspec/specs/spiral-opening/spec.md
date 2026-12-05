@@ -88,7 +88,7 @@ With `prefers-reduced-motion: reduce`, or where the hero video cannot be scrubbe
 The spiral SHALL NOT block taps, clicks or scrolling. Its words SHALL be available to screen readers as "I'm happy we get to be together in this world".
 
 #### Scenario: Tapping through
-- **WHEN** a guest taps the floating RSVP link while the spiral is over the page
+- **WHEN** a guest taps anything under the spiral while it is over the page
 - **THEN** the link works
 
 #### Scenario: Screen reader
