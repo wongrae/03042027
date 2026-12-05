@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Section placement and visibility
-The photo field SHALL appear only in the full-screen intro (per `landing-intro`), in every site phase. The home page SHALL NOT have a photo field section of its own below the polaroid stack.
+The photo field SHALL appear only in the full-screen intro (per `landing-intro`), in every site phase. The home page SHALL NOT have a photo field section of its own below the invitation section.
 
 #### Scenario: Any phase
 - **WHEN** a visitor opens the home page in Phase 1, 2 or 3
@@ -11,4 +11,4 @@ The photo field SHALL appear only in the full-screen intro (per `landing-intro`)
 
 #### Scenario: Wedding day
 - **WHEN** a visitor enters the home page in Phase 3
-- **THEN** the gallery teaser appears directly below the polaroid stack, with no photo field between them
+- **THEN** there is no photo field section below the invitation section, whether or not the gallery teaser is switched on

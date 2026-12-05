@@ -203,24 +203,15 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 
 /* ---- responsive sizing (desktop defaults, phone overrides below) ---- */
 .hero-shell{min-height:560px;}
-.couple-name{font-size:72px;}
-.couple-and{font-size:28px;}
-.couple-tagline{font-size:18px; max-width:360px;}
-.info-shell{padding:90px 0; min-height:560px;}
-.info-text{max-width:380px; padding:0 24px; box-sizing:border-box;}
 .gallery-head{padding:0 64px;}
 
 @media (max-width:680px){
   .hero-shell{min-height:420px;}
   .hero-scrub > .hero-stage{min-height:420px;}
-  .couple-name{font-size:40px;}
-  .couple-and{font-size:18px; margin:4px 0 !important;}
-  .couple-tagline{font-size:14.5px; max-width:260px;}
-  .info-shell{padding:56px 0; min-height:420px;}
   .gallery-head{padding:0 24px;}
 }
 
-/* PREVIEW of the designer's text section. multiply makes the layers look printed on whatever is under
+/* The designer's invitation section. multiply makes the layers look printed on whatever is under
    them (the page, or the hero's polaroid). The lower part is still one flat picture: brightness() turns
    its #F3F3F3 background white, which multiply then makes vanish. */
 .info-art{position:relative; z-index:1; width:100vw; margin-left:calc(50% - 50vw); mix-blend-mode:multiply;}
@@ -366,11 +357,3 @@ textarea.field.invalid{border-color:var(--clay-dark);}
 .flow .photo{width:100%; box-shadow:0 2px 10px rgba(40,30,20,.1);}
 @media (max-width:860px){ .flow{column-count:2;} }
 @media (max-width:520px){ .flow{column-count:1;} }
-
-/* ---- scroll reveal (only applied when reveal.js has run) ---- */
-.reveal-on [data-reveal]{
-  opacity:0; transform:translateY(22px);
-  transition:opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1);
-  transition-delay:var(--reveal-delay, 0ms);
-}
-.reveal-on [data-reveal].is-visible{opacity:1; transform:none;}

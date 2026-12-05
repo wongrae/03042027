@@ -7,11 +7,11 @@ A full-screen opening for the home page, like afterduskmedia.com: the drag-aroun
 ## Requirements
 
 ### Requirement: Intro fills the screen on arrival
-When a visitor opens the home page, the site SHALL first show the photo field (per `photo-field`) filling the whole visible screen, in every site phase, above all other page content including the floating RSVP or countdown pill. The home page SHALL NOT be visible before the intro appears, even briefly.
+When a visitor opens the home page, the site SHALL first show the photo field (per `photo-field`) filling the whole visible screen, in every site phase, above all other page content. The home page SHALL NOT be visible before the intro appears, even briefly.
 
 #### Scenario: Opening the site
 - **WHEN** a visitor opens the home page from a link, a bookmark or by typing the address
-- **THEN** the screen is filled edge to edge with the photo field, with no hero, info text or floating pill showing, and the hero never flashes up first
+- **THEN** the screen is filled edge to edge with the photo field, with no hero or invitation section showing, and the hero never flashes up first
 
 #### Scenario: Reload
 - **WHEN** a visitor reloads the home page
@@ -86,7 +86,7 @@ While the intro is showing, the home page behind it SHALL NOT scroll by any mean
 
 #### Scenario: Tabbing during the intro
 - **WHEN** a keyboard user presses Tab repeatedly during the intro
-- **THEN** focus stays on the intro's photo field and Enter button, never the RSVP pill or links behind it
+- **THEN** focus stays on the intro's photo field and Enter button, never the RSVP button or links behind it
 
 ### Requirement: Returning guests skip the intro
 When a visitor arrives at the home page from another page of this site (for example the "Back" link on the RSVP or gallery page), the home page SHALL show directly with no intro. Reloading the page is not arriving: it SHALL show the intro.

@@ -22,3 +22,5 @@
 - [x] 4.1 Extend `npm run photos` to prepare `source-media/stack/` into `site/img/stack/` in file-name order and accept a sideways mini, with tests in `tests/add-photos.test.mjs`; verify the photo wall's files and list are unchanged
 - [x] 4.2 Document in `MEDIA-GUIDE.md` how to scan, name and prepare the stack's prints, replacing the panorama section; verify the documented command runs as written
 - [ ] 4.3 Prepare Rae's scans, tune offsets for them and drop the prototype list; verify every print is cut out cleanly and Rae approves the stack on a phone
+
+> The spec changes are already synced into `openspec/specs/`: archive with `--skip-specs`.

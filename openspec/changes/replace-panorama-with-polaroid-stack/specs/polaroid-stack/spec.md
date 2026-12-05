@@ -2,20 +2,20 @@
 
 ## Purpose
 
-A stack of Rae's instant prints on the home page, below the info section, that visitors build up and take apart with sideways swipes, while vertical swipes over it still scroll the page.
+A stack of Rae's instant prints on the home page, in the "Big plans" part of the invitation section, that visitors build up and take apart with sideways swipes, while vertical swipes over it still scroll the page.
 
 ## ADDED Requirements
 
 ### Requirement: Section placement and visibility
-The landing page SHALL show the polaroid stack section directly below the info section, in every site phase. In Phase 3 the gallery teaser SHALL render directly below it.
+The landing page SHALL show the polaroid stack inside the "Big plans" part of the invitation section, over its frame, in every site phase. The first polaroid SHALL rest within the frame's four corner marks, with the marks showing around it.
 
 #### Scenario: Any phase
-- **WHEN** a visitor opens the landing page in Phase 1, 2 or 3 and enters the site
-- **THEN** the polaroid stack appears directly below the info section
+- **WHEN** a visitor opens the landing page in Phase 1, 2 or 3 and reaches "Big plans"
+- **THEN** the polaroid stack is in its frame
 
-#### Scenario: Wedding day
-- **WHEN** a visitor views the landing page in Phase 3
-- **THEN** the gallery teaser appears directly below the polaroid stack
+#### Scenario: First print
+- **WHEN** the first polaroid has landed
+- **THEN** it sits within the four corner marks, which frame it
 
 ### Requirement: Starting arrangement
 At first, the pile SHALL be empty, with only the first polaroid peeking in from the right edge. The other polaroids SHALL be out of view. Nothing SHALL move without input.
@@ -99,7 +99,7 @@ Each polaroid SHALL come to rest near the middle with its own slight offset and 
 - **THEN** they are visibly not squared up, and edges of earlier ones show
 
 ### Requirement: Fits every screen size
-Every polaroid SHALL be shown whole and undistorted once resting on the stack, at a size relative to the others that matches its print format. The section SHALL span the full window width, be 928/848 of that width tall and never more than the visible screen. A resize or rotation SHALL keep the same polaroids on the stack.
+Every polaroid SHALL be shown whole and undistorted once resting on the stack, at a size relative to the others that matches its print format. The stack SHALL be sized with the artwork (per `invitation-section`), and reach the window's right edge so the next polaroid peeks in from there. A resize or rotation SHALL keep the same polaroids on the stack.
 
 #### Scenario: Phone
 - **WHEN** the section is viewed on a phone held upright
@@ -107,7 +107,7 @@ Every polaroid SHALL be shown whole and undistorted once resting on the stack, a
 
 #### Scenario: Wide desktop
 - **WHEN** the section is viewed in a 1920px-wide window
-- **THEN** the stack is centred and no taller than the section, and the next polaroid peeks from the window's right edge
+- **THEN** the stack sits in the centred artwork's frame, and the next polaroid peeks from the window's right edge
 
 #### Scenario: Rotating a phone
 - **WHEN** a visitor rotates their phone with three polaroids added
@@ -150,12 +150,12 @@ For visitors with `prefers-reduced-motion: reduce`, polaroids SHALL still follow
 - **WHEN** a visitor with reduced motion enabled swipes and lets go
 - **THEN** the polaroid is immediately in its resting place
 
-### Requirement: Plain background and no overlay
-The section's background SHALL be the same light grey (`#F3F3F5`) as the sections around it. It SHALL show only the polaroids and their soft shadows: no hand, caption, heading, counter or arrow.
+### Requirement: Nothing added around the prints
+The stack SHALL add only the polaroids and their soft shadows over the artwork, with no background of its own, caption, counter or arrow. The "Swipe" hint, hand and corner marks are the artwork's.
 
 #### Scenario: Viewing the section
 - **WHEN** the section is on screen
-- **THEN** only polaroids are visible, with no change of background colour from the section above
+- **THEN** the artwork shows behind and around the prints
 
 ### Requirement: Polaroids supplied by Rae
 The stack's polaroids SHALL be Rae's scans, one per print, stacked in the order of their file names from the bottom up. Mini, square and wide prints, and mini prints lying sideways, SHALL be accepted. Published images SHALL carry no camera or location data, and everything around each print SHALL be transparent.
@@ -177,4 +177,4 @@ A polaroid whose image fails to load SHALL be left out, with no broken-image ico
 
 #### Scenario: No JavaScript
 - **WHEN** a visitor's browser does not run the page's scripts
-- **THEN** the info section is followed directly by whatever comes next
+- **THEN** "Big plans" shows with an empty frame and the rest of the page is unchanged

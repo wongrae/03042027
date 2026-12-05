@@ -12,7 +12,6 @@ import { initPolaroidStack } from './polaroid-stack.js';
 import { initIntro, LOW_MS } from './intro.js';
 import { initSpiral } from './spiral.js';
 import { photoLayout } from './photo-layout.js';
-import { initReveal } from './reveal.js';
 import { initInviteStack } from './invite-stack.js';
 import { initInviteCircle } from './invite-circle.js';
 import { initInviteTimeline } from './invite-timeline.js';
@@ -79,7 +78,6 @@ spiral = initSpiral({ source: hero });
 if (!intro.active) spiral?.showAll();
 // Polaroid stack below the info section (all phases).
 initPolaroidStack({ sources: config.stackPhotos });
-initReveal();
 initInviteStack();
 initInviteCircle();
 initInviteTimeline();

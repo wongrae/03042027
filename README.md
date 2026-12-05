@@ -3,7 +3,7 @@
 Wedding website: the date, time and venue are set in the site itself (`site/`), not repeated here.
 Plain static HTML/CSS/JS in `site/`, hosted on GitHub Pages. RSVPs and the guest list live in a private Google Sheet, accessed through a Google Apps Script web app (`backend/`).
 
-The plan lives in `openspec/changes/initial-site-build/` (proposal, specs, design, tasks).
+What the site should do is written in `openspec/specs/`; work in progress is in `openspec/changes/`.
 
 ## Layout
 
@@ -59,7 +59,7 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 
 ## Hero video (scroll-scrubbing)
 
-The hero is a scroll-scrubbed video with no text over it (the names are in the info section below). The frame follows how far you have scrolled, forwards and backwards (no autoplay). It is already switched on with `site/video/hero.mp4` (`heroVideo` in `site/js/config.js`), and `site/img/hero-still.jpg` is the picture shown while it loads and as the fallback.
+The hero is a scroll-scrubbed video with no text over it (the invitation wording is in the section below). The frame follows how far you have scrolled, forwards and backwards (no autoplay). It is already switched on with `site/video/hero.mp4` (`heroVideo` in `site/js/config.js`), and `site/img/hero-still.jpg` is the picture shown while it loads and as the fallback.
 
 To use a different clip:
 
