@@ -45,7 +45,21 @@
 
   <!-- ============ INFO: PREVIEW of the designer's text section, one flat picture (replaces the typed text) ============ -->
   <div class="info-art">
-    <img src="./img/invite-text.jpg" width="1290" height="8000" alt="You are invited! Red House Seafood, Grand Copthorne. Saturday 3 April 2027. 11.15am door opens, 11.45am be seated, 12 to 3pm lunch. It all started under a tree. See you there.">
+    <!-- Top of the section in separate layers: the lettering, the phrases (moved by invite-stack.js) and the hearts. -->
+    <div class="invite-canvas invite-top">
+      <img class="invite-love" src="./img/invite-love.png" width="1290" height="1640" alt="You are invited!">
+      <img class="invite-line" src="./img/invite-line-1.png" alt="" style="left:-11.085%; top:33.11%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-2.png" alt="" style="left:0.155%; top:43.963%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-3.png" alt="" style="left:12.326%; top:53.232%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-4.png" alt="" style="left:23.256%; top:61.037%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-5.png" alt="" style="left:34.729%; top:66.463%; width:26.822%;">
+      <img class="invite-line" src="./img/invite-line-6.png" alt="" style="left:46.202%; top:70.976%; width:26.822%;">
+      <img class="invite-hearts" src="./img/invite-hearts.png" alt="" style="left:63.798%; top:60.732%; width:31.395%;">
+    </div>
+    <!-- Everything from the calendar down, still one flat picture until its layers arrive. -->
+    <div class="invite-canvas">
+      <img class="invite-rest" src="./img/invite-rest.jpg" width="1290" height="6360" alt="Red House Seafood, Grand Copthorne. Saturday 3 April 2027. 11.15am door opens, 11.45am be seated, 12 to 3pm lunch. It all started under a tree. See you there.">
+    </div>
   </div>
 
 </div>

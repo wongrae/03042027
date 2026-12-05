@@ -12,6 +12,7 @@ import { initIntro, LOW_MS } from './intro.js';
 import { initSpiral } from './spiral.js';
 import { photoLayout } from './photo-layout.js';
 import { initReveal } from './reveal.js';
+import { initInviteStack } from './invite-stack.js';
 
 const pillSlot = document.getElementById('pill-slot');
 const gallerySlot = document.getElementById('gallery-slot');
@@ -71,6 +72,7 @@ if (!intro.active) spiral?.showAll();
 // Looping panorama below the info section (all phases).
 initPanorama();
 initReveal();
+initInviteStack();
 
 (async () => {
   clock = await syncClock({ timeoutMs: 2000 });
