@@ -23,7 +23,7 @@
 The panorama is a looping translated strip; the stack is finite, layered and per-card. Little would survive but the input handling, which `polaroid-stack.js` follows (touch slop, mostly-sideways test, pointer capture for mouse). Plain DOM images moved with CSS transforms: no canvas, WebGL or animation library.
 
 ### One progress number drives everything
-`p` runs from 0 (only the first polaroid) to N−1. A pure function maps `p` to every card's position, angle and shadow. For card `i ≥ 1`, with `u = p − i + 2`:
+`p` runs from 0 (empty pile) to N (every polaroid on it). A pure function maps `p` to every card's position, angle and shadow. For card `i` (from 0), with `u = p − i + 1`:
 
 | `u` | Card |
 |---|---|
@@ -36,7 +36,7 @@ Input only changes `p`. Reversing is therefore free, and the travel retraces its
 
 ### Release and settling
 - A drag changes `p` by `−dx × 1.2 / travel`, where `travel` is the peek-to-rest distance: the card runs a little ahead of the finger. Exact 1:1 felt lethargic on a phone.
-- The drag is limited to one whole step either side of the current target (the whole number `p` rests at or is settling toward). This gives one per swipe, while a second quick swipe still counts. Past 0 or N−1 it resists and springs back.
+- The drag is limited to one whole step either side of the current target (the whole number `p` rests at or is settling toward). This gives one per swipe, while a second quick swipe still counts. Past 0 or N it resists and springs back.
 - On release the target moves one step if the card was dragged more than a bit over a fifth of the way or flicked (`releaseVelocity`); then `p` eases to it in 480 ms, or as little as 400 ms after a quick flick.
 - A cancelled pointer (the browser took it as a scroll) returns to the target it had.
 

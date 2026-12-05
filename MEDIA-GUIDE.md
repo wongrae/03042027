@@ -87,7 +87,7 @@ The whole info section (the text with the date, time and venue) gets replaced by
 ## 3. Polaroid stack (the pile guests swipe onto)
 
 ### How the site shows it
-- One print lies in the middle and the next peeks in from the right. Each swipe lays one more on the pile; swiping back takes it off.
+- The pile starts empty, with the first print peeking in from the right. Each swipe lays one on the pile; swiping back takes it off.
 - Prints are **sized true to each other**: a wide print looks wider than a mini.
 - Each lands at its own slight angle, so earlier ones show only **around the edges**. The last print is the one seen whole at the end.
 

@@ -86,7 +86,7 @@ Scrubbing is skipped (the still image stays) for visitors who ask their device f
 
 ## Polaroid stack (below the info section)
 
-The section under the date/time/venue text is a pile of instant prints that guests build up. One print lies in the middle and the next peeks in from the right edge. Swiping from right to left brings it onto the pile; swiping from left to right sends the top one back out the way it came. One swipe moves one print, and the pile starts and ends (no looping). Each print always lands in the same place, at its own angle. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a two-finger trackpad swipe, a mouse drag (including macOS three-finger drag) or the ← → keys (after tabbing to it) work too. Reduced-motion visitors can still swipe; prints just move into place without animating.
+The section under the date/time/venue text is a pile of instant prints that guests build up. The pile starts empty, with the first print peeking in from the right edge. Swiping from right to left brings it onto the pile; swiping from left to right sends the top one back out the way it came. One swipe moves one print, and the pile starts and ends (no looping). Each print always lands in the same place, at its own angle. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a two-finger trackpad swipe, a mouse drag (including macOS three-finger drag) or the ← → keys (after tabbing to it) work too. Reduced-motion visitors can still swipe; prints just move into place without animating.
 
 It currently shows a **placeholder**: one print (`site/img/stack/prototype.webp`) four times.
 

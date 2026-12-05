@@ -7,7 +7,7 @@ The section below the info text is a looping panorama that still holds a placeho
 ## What Changes
 
 - **BREAKING** The looping panorama is replaced by a polaroid stack in the same place on the home page, at the same section height and full window width, on the page's plain light grey.
-- One polaroid is already lying in the middle. The next one peeks in from the right edge, as the cue to swipe.
+- The pile starts empty. The first polaroid peeks in from the right edge, as the cue to swipe.
 - Swiping from right to left brings the peeking polaroid in onto the stack, following the finger and settling when let go. Swiping from left to right sends the top one back out to the right, the way it came.
 - One swipe moves one polaroid. The stack starts and ends: it doesn't loop.
 - Each polaroid always lands in the same place, at its own slight angle, so the pile looks hand-placed.

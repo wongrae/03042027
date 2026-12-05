@@ -3,7 +3,7 @@
 // wheel scrolling still scroll the page. The section isn't pinned.
 //
 // One number drives everything: `p`, how far through the stack the visitor is,
-// from 0 (only the first print) to count − 1 (all of them). `cardPose` turns `p`
+// from 0 (nothing on the pile yet) to the number of prints (all of them). `cardPose` turns `p`
 // into where each print is, so going back retraces the way in exactly, and input
 // only ever changes `p`.
 //
@@ -108,19 +108,18 @@ export function stackLayout(sectionWidth, sectionHeight, prints) {
   });
 
   // Finger travel that moves a print from peek to rest.
-  const travels = cards.slice(1).map((c) => c.peek.x - c.rest.x);
+  const travels = cards.map((c) => c.peek.x - c.rest.x);
   const travel = travels.length ? travels.reduce((a, b) => a + b, 0) / travels.length : sectionWidth || 1;
   return { cards, travel };
 }
 
 /**
  * Print `i` at progress `p`: { x, y, rot, lift, visible }. `lift` is 1 while held
- * above the pile and 0 lying on it. Print 0 never moves; for the others, with
- * u = p − i + 2: out of view (u ≤ 0), sliding to the peek (0–1), travelling to
- * the pile (1–2), resting (u ≥ 2).
+ * above the pile and 0 lying on it. With u = p − i + 1: out of view (u ≤ 0),
+ * sliding to the peek (0–1), travelling to the pile (1–2), resting (u ≥ 2).
  */
 export function cardPose(card, i, p) {
-  const u = i === 0 ? 2 : p - i + 2;
+  const u = p - i + 1;
   if (u >= 2) return { ...card.rest, lift: 0, visible: true };
   if (u <= 0) return { ...card.out, lift: 1, visible: false };
   const [from, to, t] = u <= 1 ? [card.out, card.peek, u] : [card.peek, card.rest, u - 1];
@@ -134,13 +133,16 @@ export function cardPose(card, i, p) {
   };
 }
 
-/** `p` for a drag that asks for `raw`: at most one whole step either side of `base`, within the stack. */
+/**
+ * `p` for a drag that asks for `raw`: at most one whole step either side of `base`, within the stack.
+ * `count`: how many places `p` can rest (one more than the prints: the empty pile counts).
+ */
 export function dragProgress(raw, base, count) {
   return clamp(raw, Math.max(0, base - 1), Math.min(count - 1, base + 1));
 }
 
 /**
- * The print count to settle on when a drag is let go.
+ * The whole number to settle on when a drag is let go.
  * `moved`: how far the finger went, in steps (positive = adding, i.e. leftward).
  * `velocity`: px/ms at release (negative = leftward).
  */
@@ -184,7 +186,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
 
   const render = () => {
     if (!geometry) return;
-    const top = Math.round(p);
+    const top = Math.max(0, Math.round(p) - 1); // on an empty pile, the peeking print
     images.forEach((img, i) => {
       const card = geometry.cards[i];
       const pose = cardPose(card, i, p);
@@ -257,10 +259,10 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
       if (Math.abs(dx) < TOUCH_SLOP_PX || Math.abs(dx) <= Math.abs(e.clientY - drag.y)) return;
       drag.panning = true;
     }
-    const last = images.length - 1;
+    const last = images.length; // every print on the pile
     const raw = drag.start - (dx * DRAG_GAIN) / geometry.travel;
-    p = dragProgress(raw, drag.base, images.length);
-    // Pulling past either end of the stack: the top print yields a little.
+    p = dragProgress(raw, drag.base, last + 1);
+    // Pulling past either end of the stack: the top (or waiting) print yields a little.
     const past = raw < 0 ? raw : raw > last ? raw - last : 0;
     give = clamp((-past * geometry.travel * GIVE.ratio) / DRAG_GAIN, -GIVE.max, GIVE.max);
     render();
@@ -277,7 +279,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
   const release = (x, time) => {
     const perPx = DRAG_GAIN / geometry.travel; // steps per px of finger
     const velocity = releaseVelocity(drag.samples, time);
-    const to = releaseTarget({ base: drag.base, moved: (drag.x - x) * perPx, velocity, count: images.length });
+    const to = releaseTarget({ base: drag.base, moved: (drag.x - x) * perPx, velocity, count: images.length + 1 });
     return { to, duration: settleTime(to - p, -velocity * perPx * Math.sign(to - p)) };
   };
   const endDrag = () => {
@@ -306,7 +308,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
   };
 
   /** One print on (1) or back (−1), for the trackpad and arrow keys. */
-  const step = (direction) => settle(clamp(target + direction, 0, images.length - 1));
+  const step = (direction) => settle(clamp(target + direction, 0, images.length));
 
   const onWheel = (e) => {
     // Only mostly-sideways wheel/trackpad gestures; vertical ones scroll the page.

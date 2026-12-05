@@ -29,21 +29,21 @@ test('prints rest wholly inside the section, at one shared scale', () => {
   }
 });
 
-test('at the start one print rests, the next peeks and the rest are out of view', () => {
+test('at the start the pile is empty and only the first print peeks', () => {
   const W = 390;
   const { cards } = stackLayout(W, 427, [WIDE, WIDE, WIDE, WIDE]);
   const poses = cards.map((c, i) => cardPose(c, i, 0));
-  assert.deepEqual([poses[0].x, poses[0].rot], [cards[0].rest.x, cards[0].rest.rot]);
-  const box = rotatedBox(cards[1].width, cards[1].height, poses[1].rot);
-  assert.ok(Math.abs((W - (poses[1].x - box.w / 2)) / box.w - PEEK) < 1e-9);
-  assert.deepEqual(poses.map((x) => x.visible), [true, true, false, false]);
+  const box = rotatedBox(cards[0].width, cards[0].height, poses[0].rot);
+  assert.ok(Math.abs((W - (poses[0].x - box.w / 2)) / box.w - PEEK) < 1e-9);
+  assert.deepEqual(poses.map((x) => x.visible), [true, false, false, false]);
 });
 
-test('the print after the next one takes over the peek, until none is left', () => {
+test('the next print takes over the peek, until all are on the pile', () => {
   const { cards } = stackLayout(390, 427, [WIDE, WIDE, WIDE]);
-  assert.equal(cardPose(cards[2], 2, 1).x, cards[2].peek.x);
-  assert.equal(cardPose(cards[2], 2, 1).visible, true);
-  const full = cards.map((c, i) => cardPose(c, i, 2));
+  assert.equal(cardPose(cards[0], 0, 1).x, cards[0].rest.x);
+  assert.equal(cardPose(cards[1], 1, 1).x, cards[1].peek.x);
+  assert.equal(cardPose(cards[1], 1, 1).visible, true);
+  const full = cards.map((c, i) => cardPose(c, i, 3));
   full.forEach((pose, i) => assert.equal(pose.x, cards[i].rest.x));
 });
 
@@ -252,7 +252,7 @@ test('past either end the top print gives a little and returns', () => {
   assert.equal(stack.progress(), 0);
   assert.equal(children[0].style.transform, resting);
   for (let i = 0; i < 6; i++) { swipe(-200); run(); }
-  assert.equal(stack.progress(), 3);
+  assert.equal(stack.progress(), 4);
 });
 
 test('vertical movement and cancelled gestures change nothing', () => {

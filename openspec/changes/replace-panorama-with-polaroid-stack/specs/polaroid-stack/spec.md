@@ -18,11 +18,15 @@ The landing page SHALL show the polaroid stack section directly below the info s
 - **THEN** the gallery teaser appears directly below the polaroid stack
 
 ### Requirement: Starting arrangement
-At first, the section SHALL show the first polaroid lying in the middle and the second peeking in from the right edge. The other polaroids SHALL be out of view. Nothing SHALL move without input.
+At first, the pile SHALL be empty, with only the first polaroid peeking in from the right edge. The other polaroids SHALL be out of view. Nothing SHALL move without input.
 
 #### Scenario: First view
 - **WHEN** a visitor reaches the section without having touched it
-- **THEN** one polaroid lies in the middle, a strip of the next shows at the right edge, and both stay still
+- **THEN** the middle is empty, a strip of the first polaroid shows at the right edge, and it stays still
+
+#### Scenario: First swipe
+- **WHEN** the visitor first swipes from right to left
+- **THEN** the first polaroid lands in the middle and the second starts peeking
 
 ### Requirement: Next polaroid peeks
 While any polaroid has not yet been added, the next one SHALL peek in from the right edge. After the last one is added, nothing SHALL show at the edge.
@@ -51,15 +55,19 @@ Moving a finger from right to left across the section SHALL bring the peeking po
 - **THEN** the polaroid follows back and nothing is added
 
 ### Requirement: Swiping right removes the top polaroid
-Moving a finger from left to right SHALL take the top polaroid off the stack and send it back to the right, retracing the way it came in, until it is the one peeking. The release rules for adding SHALL apply in this direction too. The first polaroid SHALL never leave.
+Moving a finger from left to right SHALL take the top polaroid off the stack and send it back to the right, retracing the way it came in, until it is the one peeking. The release rules for adding SHALL apply in this direction too. Swiping right repeatedly SHALL empty the pile.
 
 #### Scenario: Undo
 - **WHEN** a visitor adds a polaroid and then swipes from left to right
 - **THEN** it exits to the right and the stack looks as it did before it was added
 
-#### Scenario: Only the first left
-- **WHEN** only the first polaroid is on the stack and the visitor swipes from left to right
-- **THEN** it stays in place, giving at most slightly before returning
+#### Scenario: Last one off
+- **WHEN** only the first polaroid is on the pile and the visitor swipes from left to right
+- **THEN** it exits to the right and peeks again, leaving the pile empty
+
+#### Scenario: Already empty
+- **WHEN** the pile is empty and the visitor swipes from left to right
+- **THEN** nothing is removed; the peeking polaroid gives at most slightly before returning
 
 ### Requirement: One polaroid per swipe
 A single swipe SHALL add or remove at most one polaroid, however long or fast it is. A swipe made while a polaroid is still settling SHALL count, without a jump.
@@ -73,7 +81,7 @@ A single swipe SHALL add or remove at most one polaroid, however long or fast it
 - **THEN** two polaroids are added
 
 ### Requirement: No looping
-The stack SHALL start at the first polaroid and end at the last. Swiping past the end SHALL NOT wrap around or add anything.
+The stack SHALL start empty and end with the last polaroid. Swiping past the end SHALL NOT wrap around or add anything.
 
 #### Scenario: Past the end
 - **WHEN** every polaroid is on the stack and the visitor swipes from right to left
