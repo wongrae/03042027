@@ -35,7 +35,7 @@ A red pen SHALL draw a loop round 3 April while the calendar is on screen, the i
 - **THEN** the venue's map opens in a new tab
 
 ### Requirement: Timeline draws with the scroll
-The timeline's line SHALL be drawn as the visitor scrolls, each time appearing as the pen reaches it, and the heart coloured in at the end. What is drawn SHALL stay drawn. The last stretch of the line and the heart SHALL point toward the RSVP button.
+The timeline's line SHALL be drawn as the visitor scrolls, each time appearing as the pen reaches it. Once the pen reaches the heart, the heart SHALL be outlined and coloured in without further scrolling, and when the page can scroll no further everything SHALL finish drawing. What is drawn SHALL stay drawn. The last stretch of the line and the heart SHALL point toward the RSVP button.
 
 #### Scenario: Reaching the end
 - **WHEN** a visitor scrolls to the end of the timeline

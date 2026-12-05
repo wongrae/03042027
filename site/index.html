@@ -74,7 +74,9 @@
       <img class="invite-dates" src="./img/invite-calendar.png" width="1290" height="400" alt="April 2027: Saturday the 3rd is circled.">
       <div class="invite-circle" aria-hidden="true"><img src="./img/invite-circle.png" width="390" height="405" alt=""></div>
     </div>
-    <!-- Everything from the venue down: one flat picture, with the timeline as layers over it. -->
+    <!-- Everything from the venue down: one flat picture, with the timeline as layers over it. The picture is
+         blank below "See you there!", so .invite-end cuts it off there without moving any layer. -->
+    <div class="invite-end">
     <div class="invite-canvas">
       <img class="invite-rest" src="./img/invite-rest.jpg" width="1290" height="4780" alt="Red House Seafood, Grand Copthorne. See you there.">
       <!-- "Get directions": invite-directions.js flies the plane in; the link is the tap area over both. -->
@@ -92,6 +94,7 @@
       <img class="invite-time" src="./img/invite-time-1.png" alt="11.15am, doors open" data-at="229" style="left:10.388%; top:10.858%; width:74.961%;">
       <img class="invite-time" src="./img/invite-time-2.png" alt="11.45am, be seated" data-at="644" style="left:18.605%; top:17.908%; width:69.147%;">
       <img class="invite-time" src="./img/invite-time-3.png" alt="12 to 3pm, lunch" data-at="1140" style="left:25.039%; top:28.138%; width:61.163%;">
+    </div>
     </div>
   </div>
 

@@ -1,5 +1,6 @@
 // The timeline draws itself with the scroll: the pen runs down the line, each time appears as the pen
-// reaches it, then the pen goes round the heart and colours it in. What is drawn stays drawn. The line is
+// reaches it, then the pen goes round the heart and colours it in. The heart needs no more scrolling once the
+// pen gets there: the page ends soon after, so there may be none left. What is drawn stays drawn. The line is
 // redrawn from its route; the heart is the designer's picture, uncovered by mask lines. Without this
 // script, or with reduced motion, everything is simply there.
 import { prefersReducedMotion } from './video-scrub.js';
@@ -17,10 +18,14 @@ export const SPEED = 0.8;
 // Where the line sits in the design's lower part (the picture the layers lie over, 1290 px wide).
 const LINE = { x: 391, y: 355 };
 
-/** Where scrolling has got to, for the line's top `top` px down the screen and its height `height`. */
-export function target(top, height, viewportHeight) {
+/**
+ * Where the pen should get to, for the line's top `top` px down the screen and its height `height`. Once it
+ * is down the whole line, or the page can scroll no further (`atEnd`: tall screens), that is the finished heart.
+ */
+export function target(top, height, viewportHeight, atEnd = false) {
   if (!(height > 0)) return 0;
-  return Math.min(END, Math.max(0, (viewportHeight * PEN_AT - top) / height));
+  const scrolled = (viewportHeight * PEN_AT - top) / height;
+  return atEnd || scrolled >= 1 ? END : Math.max(0, scrolled);
 }
 
 /** The next progress: towards `goal` at no more than SPEED, and never backwards. */
@@ -82,7 +87,9 @@ export function initInviteTimeline({ root = document.querySelector('.invite-time
     const scale = box.width / 1290;
     const first = TIMELINE_PEN[0][1];
     const length = TIMELINE_PEN[TIMELINE_PEN.length - 1][1] - first;
-    return target(box.top + (LINE.y + first) * scale, length * scale, win.innerHeight);
+    // not before any scrolling: a page that is still loading can look as if it ends here
+    const atEnd = win.scrollY > 0 && win.scrollY + win.innerHeight >= doc.documentElement.scrollHeight - 4;
+    return target(box.top + (LINE.y + first) * scale, length * scale, win.innerHeight, atEnd);
   };
   const step = (now) => {
     const seconds = last === null ? 1 / 60 : Math.min(0.05, (now - last) / 1000);

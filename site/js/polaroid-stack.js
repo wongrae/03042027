@@ -23,7 +23,7 @@ export const LANDINGS = [
   { dx: -4, dy: 2, rot: 7 },
   { dx: 5, dy: -2, rot: -3 },
 ];
-export const PEEK = 0.12; // how much of the next print shows at the right edge
+export const PEEK = 0.28; // how much of the next print shows at the right edge
 export const PEEK_TILT = 6; // extra degrees while it waits there
 export const CENTRE_Y = 0.47; // middle of the pile, in section heights (a little high)
 export const FILL = { x: 0.94, y: 0.9 }; // how much of the section a resting print may reach

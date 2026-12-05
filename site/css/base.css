@@ -225,6 +225,8 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
    its #F3F3F3 background white, which multiply then makes vanish. */
 .info-art{position:relative; z-index:1; width:100vw; margin-left:calc(50% - 50vw); mix-blend-mode:multiply;}
 .invite-canvas{position:relative; max-width:430px; margin:0 auto;}
+/* The page ends 2500 of the picture's 4780 px down: a little below "See you there!". */
+.invite-end{aspect-ratio:1290/2500; max-width:430px; margin:0 auto; overflow:hidden;}
 /* Not clipped to the column: the first phrase starts left of it, so a phone's screen edge cuts it, as
    designed, while a wider window shows it whole. */
 .info-art img{display:block; width:100%; height:auto;}
