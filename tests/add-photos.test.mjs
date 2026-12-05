@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addToPhotoList, BACKDROP, cutoutPolaroid, listedPhotos, nextNumber, planPhotos } from '../scripts/polaroid-cutout.mjs';
+import {
+  addToPhotoList, BACKDROP, cutoutPolaroid, listedPhotos, nextNumber, planPhotos, setStackList, STACK_FORMATS, stackOrder,
+} from '../scripts/polaroid-cutout.mjs';
 
 // A made-up scan: backdrop, a print with a darker rim, and a shadow below it.
 function scan({ w = 666, h = 1000, left = 36, top = 36, backdrop = BACKDROP } = {}) {
@@ -75,4 +77,28 @@ test('new photos are numbered after the highest one and appended to the list', (
   const next = addToPhotoList(config, ['./img/photo-field/900.webp', before[0]]);
   assert.deepEqual(listedPhotos(next), [...before, './img/photo-field/900.webp']);
   assert.equal(addToPhotoList(config, [before[0]]), config);
+});
+
+test('a mini lying sideways is accepted for the stack but not for the wall', () => {
+  const { rgb, w, h } = scan({ w: 1000, h: 665 });
+  assert.equal(cutoutPolaroid(rgb, w, h, STACK_FORMATS).format, 'sideways mini');
+  assert.throws(() => cutoutPolaroid(rgb, w, h), /isn't an upright Instax/);
+  const wide = scan({ w: 1000, h: 808, left: 31, top: 30 });
+  assert.equal(cutoutPolaroid(wide.rgb, wide.w, wide.h, STACK_FORMATS).format, 'wide');
+  const odd = scan({ w: 400 });
+  assert.throws(() => cutoutPolaroid(odd.rgb, odd.w, odd.h, STACK_FORMATS), /upright or sideways/);
+});
+
+test('the stack follows the file names, numbers counted as numbers', () => {
+  assert.deepEqual(stackOrder(['10.jpg', '2.JPG', '.DS_Store', 'notes.txt', '1.heic']), ['1.heic', '2.JPG', '10.jpg']);
+});
+
+test('the stack list is replaced whole, leaving the rest of the config alone', () => {
+  const config = readFileSync(new URL('../site/js/config.js', import.meta.url), 'utf8');
+  const paths = ['./img/stack/01.webp', './img/stack/02.webp', './img/stack/03.webp'];
+  const next = setStackList(config, paths);
+  assert.ok(next.includes("stackPhotos: [\n    './img/stack/01.webp', './img/stack/02.webp',\n    './img/stack/03.webp',\n  ],"));
+  assert.deepEqual(listedPhotos(next), listedPhotos(config));
+  assert.equal(setStackList(next, paths), next);
+  assert.throws(() => setStackList('export const config = {};', paths), /stackPhotos was not found/);
 });

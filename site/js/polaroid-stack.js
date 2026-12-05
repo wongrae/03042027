@@ -48,6 +48,8 @@ export const WHEEL_AGAIN_PX = 8; // a pick-up is at least this much faster per e
 // A mouse drag that stops moving this long, far or fast enough to count, completes
 // without waiting for the button: macOS three-finger drag releases it late.
 export const DRAG_IDLE_MS = 150;
+// The prints are fetched once the section is within this distance of the screen.
+export const LOAD_MARGIN = '100% 0px'; // one screen above or below
 export const LABEL = 'Photos. Swipe or drag left, or press the Right arrow, to add one; the other way to take it back.';
 export const GIVE = { ratio: 0.15, max: 24 }; // how the top print yields past either end (px)
 
@@ -178,6 +180,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
   let raf = 0;
   let wheel = null; // the trackpad swipe in progress
   let idle = 0; // timer for a paused mouse drag
+  let observer = null; // waits for the section to come near before loading
 
   const render = () => {
     if (!geometry) return;
@@ -375,6 +378,7 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    observer?.disconnect();
     if (!active) return;
     active = false;
     stopSettle();
@@ -387,9 +391,8 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
     section.hidden = true;
   }
 
-  // Wait for every print (or its failure) so their order and sizes are known.
-  if (section && sources.length) {
-    section.hidden = false; // takes its height before the prints arrive
+  // Waits for every print (or its failure), so their order and sizes are known.
+  const load = () => {
     let waiting = sources.length;
     const loaded = new Array(sources.length);
     const done = () => {
@@ -407,6 +410,18 @@ export function initPolaroidStack({ section = document.getElementById('stack'), 
       img.onerror = done;
       img.src = src;
     });
+  };
+
+  if (section && sources.length) {
+    section.hidden = false; // takes its height before the prints arrive
+    if (win.IntersectionObserver) {
+      observer = new win.IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        load();
+      }, { rootMargin: LOAD_MARGIN });
+      observer.observe(section);
+    } else load();
   }
 
   return {

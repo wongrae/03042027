@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   printSize, rotatedBox, stackLayout, cardPose, dragProgress, releaseTarget, initPolaroidStack,
-  settleTime, WHEEL_IDLE_MS, DRAG_IDLE_MS, LABEL, PEEK, MAX_CARD_PX, GIVE, SETTLE_MS, MIN_SETTLE_MS, DRAG_GAIN,
+  settleTime, WHEEL_IDLE_MS, DRAG_IDLE_MS, LOAD_MARGIN, LABEL, PEEK, MAX_CARD_PX, GIVE, SETTLE_MS, MIN_SETTLE_MS, DRAG_GAIN,
 } from '../site/js/polaroid-stack.js';
 
 const WIDE = { w: 108, h: 86 };
@@ -88,7 +88,7 @@ test('a quicker flick lands sooner, within limits', () => {
 
 // ---- initPolaroidStack with a minimal fake page ----
 
-function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], broken = [] } = {}) {
+function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], broken = [], observed = null } = {}) {
   const children = [];
   const made = [];
   const classes = new Set();
@@ -126,8 +126,20 @@ function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], broken = [] } =
       },
     },
   });
+  // `observed` stands in for IntersectionObserver, and records what it was asked.
+  if (observed) {
+    win.IntersectionObserver = class {
+      constructor(callback, options) { Object.assign(observed, { callback, options, watching: false }); }
+      observe() { observed.watching = true; }
+      disconnect() { observed.watching = false; }
+    };
+  }
   const stack = initPolaroidStack({ section, sources, win });
-  for (const img of made) (broken.includes(img.src) ? img.onerror : img.onload)();
+  /** Every print asked for so far arrives, or fails. */
+  const arrive = () => {
+    for (const img of made) (broken.includes(img.src) ? img.onerror : img.onload)();
+  };
+  arrive();
 
   const run = (ms = SETTLE_MS + 100) => {
     for (let spent = 0; frame && spent < ms; spent += 16) {
@@ -166,7 +178,7 @@ function setup({ reduce = false, sources = ['a', 'b', 'c', 'd'], broken = [] } =
     assert.equal(due?.ms ?? DRAG_IDLE_MS, DRAG_IDLE_MS);
     due?.fn();
   };
-  return { stack, section, children, classes, attributes, run, pointer, swipe, fire, pause, win };
+  return { stack, section, children, classes, attributes, run, pointer, swipe, fire, pause, made, arrive, win };
 }
 
 const { travel } = stackLayout(390, 427, [WIDE, WIDE, WIDE, WIDE]);
@@ -363,4 +375,41 @@ test('a paused mouse drag that has barely moved keeps following', () => {
   pointer('pointerup', 140, { ...mouse, wait: 400 });
   run(2000);
   assert.equal(stack.progress(), 1);
+});
+
+test('the prints are fetched only once the section is near, taking its height first', () => {
+  const observed = {};
+  const { stack, section, made, arrive } = setup({ observed });
+  assert.equal(section.hidden, false);
+  assert.equal(observed.watching, true);
+  assert.deepEqual(observed.options, { rootMargin: LOAD_MARGIN });
+  observed.callback([{ isIntersecting: false }]);
+  assert.equal(made.length, 0);
+  observed.callback([{ isIntersecting: true }]);
+  assert.equal(observed.watching, false);
+  assert.equal(made.length, 4);
+  arrive();
+  assert.equal(stack.active, true);
+});
+
+test('destroying before the section comes near stops watching', () => {
+  const observed = {};
+  const { stack, made } = setup({ observed });
+  stack.destroy();
+  assert.equal(observed.watching, false);
+  assert.equal(made.length, 0);
+});
+
+test('a resize or rotation keeps the same prints on the stack, laid out anew', () => {
+  const { stack, section, children, run, swipe, win } = setup();
+  for (let i = 0; i < 2; i++) { swipe(-200); run(2000); }
+  Object.assign(section, { clientWidth: 844, clientHeight: 390 });
+  win.dispatchEvent(new Event('resize'));
+  assert.equal(stack.progress(), 2);
+  const { cards } = stackLayout(844, 390, [WIDE, WIDE, WIDE, WIDE]);
+  children.forEach((img, i) => {
+    assert.equal(img.style.width, `${cards[i].width}px`);
+    const pose = cardPose(cards[i], i, 2);
+    assert.ok(img.style.transform.startsWith(`translate3d(${(pose.x - cards[i].width / 2).toFixed(2)}px`), `print ${i}`);
+  });
 });

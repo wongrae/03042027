@@ -52,9 +52,9 @@ Open `http://localhost:8080/rsvp/?api=http://localhost:8787/` (the `?api=` is re
 | Folder | What's in it | Published? |
 |---|---|---|
 | `source-media/hero/` | The Premiere master of the hero clip (`Sequence 02_3.mp4`, 50 fps, 94 frames). Re-encode from this. | No (git-ignored, this computer only: back it up) |
-| `source-media/panorama/` | The original of the real panorama picture, once supplied | No (git-ignored) |
+| `source-media/stack/` | Scans of the polaroid stack's prints | No (git-ignored, this computer only: back it up) |
 | `site/video/` | Web encode the site plays: `hero.mp4` | Yes |
-| `site/img/` | The still shown while the hero video loads (`hero-still.jpg`), the panorama (`panorama.jpg`, placeholder), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
+| `site/img/` | The still shown while the hero video loads (`hero-still.jpg`), the polaroid stack's prints (`stack/`, placeholder), the gallery-teaser placeholders (`photo-*.jpg`) and the intro's photo-field photos (`photo-field/`) | Yes |
 | `design-reference/placeholder-images/` | Original mockup placeholders, kept as reference only; the site doesn't load them | Committed, not served |
 
 ## Hero video (scroll-scrubbing)
@@ -84,21 +84,32 @@ The hero is one video scrubbed at **two paces**: the couple running (the first s
 
 Scrubbing is skipped (the still image stays) for visitors who ask their device for reduced motion, and on browsers that cannot pin the hero; if the video fails to load it retries once, then falls back to the still. When a visitor leaves the tab and comes back, iOS can leave the video unable to redraw when scrubbed, so a fresh video element is swapped in on top of the old one and the old one is removed once the new one shows the right frame (`site/js/video-scrub.js`). An error while the tab is hidden is ignored for the same reason. Scrubbing never seeks to the exact end of the clip (it stops 5 ms short, still inside the last frame): on iPhone a video at its very end counts as "ended", is drawn shrunk instead of cropped to fill, and jumps when scrolled back (`END_MARGIN` in `site/js/video-scrub.js`). If iPhone seeking is still jerky with your clip, the fallback is to draw an image sequence onto a `<canvas>` using the same scroll progress: ask Claude to add that.
 
-## Panorama (below the info section)
+## Polaroid stack (below the info section)
 
-The section under the date/time/venue text is one long picture that loops sideways. Swiping from right to left moves toward the right of the picture, and from left to right toward the left. Past either edge it carries straight on from the other, so it never ends. It opens at the picture's left edge, moves exactly as far as the finger, and keeps gliding briefly after a flick. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a sideways trackpad swipe, a mouse drag or the ← → keys (after tabbing to it) move it. Reduced-motion visitors can move it too, without the glide.
+The section under the date/time/venue text is a pile of instant prints that guests build up. One print lies in the middle and the next peeks in from the right edge. Swiping from right to left brings it onto the pile; swiping from left to right sends the top one back out the way it came. One swipe moves one print, and the pile starts and ends (no looping). Each print always lands in the same place, at its own angle. Swiping up or down over it still scrolls the page, and it is not pinned. On desktop, a two-finger trackpad swipe, a mouse drag (including macOS three-finger drag) or the ← → keys (after tabbing to it) work too. Reduced-motion visitors can still swipe; prints just move into place without animating.
 
-It currently shows a **placeholder**: a strip with four boxes numbered 1 to 4, each half the section's height, on the page's background colour (`site/img/panorama.jpg`, 7200 × 1800).
+It currently shows a **placeholder**: one print (`site/img/stack/prototype.webp`) four times.
 
-- **Use the real picture:** save it over `site/img/panorama.jpg` (same name), then commit and push. No code changes are needed, whatever its width and height. Keep the original in `source-media/panorama/`, and see [`MEDIA-GUIDE.md`](MEDIA-GUIDE.md) for preparing it. Its right edge should continue into its left edge, or the join will show. To use another file name, change the `src` in the panorama section of `site/index.html`. If the file is missing, the section is hidden.
-- **Size on screen:** the section spans the full window (the other sections stop at 1280px). It is 928/848 as tall as the screen is wide and never taller than the screen (`.panorama-shell` in `site/css/base.css`). The picture fills that height without cropping, and its width follows its shape.
-- **Remake the placeholder** (overwrites `panorama.jpg`, so don't run it once the real picture is in):
+- **Use the real prints:** put numbered scans in `source-media/stack/` and run `npm run photos`; see [`MEDIA-GUIDE.md`](MEDIA-GUIDE.md).
 
-  ```bash
-  FFMPEG=/path/to/ffmpeg node scripts/gen-panorama-placeholder.mjs
-  ```
+- **Which prints:** `stackPhotos` in `site/js/config.js`, bottom of the pile first. Each is a WebP with everything around the print transparent. Mini, square and wide prints, and a mini lying sideways, are sized true to each other. An empty list hides the section.
+- **Loading and failures:** the prints are fetched once the section is within a screen of view. One that fails to load is left out; if none load, or without JavaScript, the section isn't shown.
+- **Size on screen:** the section spans the full window, 928/848 as tall as the screen is wide and never taller than the screen (`.stack-shell` in `site/css/base.css`).
 
-Tuning: `KEY_STEP` (how far an arrow key moves) and `TOUCH_SLOP_PX` (how far a finger moves before the picture follows) in `site/js/panorama.js`; `MOMENTUM_MS` (how far a flick glides) and `MAX_FLING` (the fastest flick) in `site/js/gesture.js`, which the intro's photo field uses too. `tests/panorama.test.mjs` and `tests/gesture.test.mjs` cover them.
+Tuning, in `site/js/polaroid-stack.js`:
+
+| Setting | What it changes |
+|---|---|
+| `LANDINGS` | Where each print comes to rest and at what angle |
+| `PEEK`, `PEEK_TILT` | How much of the next print shows, and its extra tilt |
+| `CENTRE_Y`, `FILL`, `MAX_CARD_PX` | Height of the pile and size of the prints |
+| `DRAG_GAIN` | How far a print moves for each px of finger |
+| `STEP_AT`, `FLICK_SPEED` | How far, or how fast, a swipe must be to count |
+| `SETTLE_MS`, `MIN_SETTLE_MS` | How long a print takes to land after letting go |
+| `WHEEL_STEP_PX`, `WHEEL_IDLE_MS`, `WHEEL_AGAIN_MS`, `WHEEL_AGAIN_PX` | Trackpad: when a swipe counts, and when the next one starts |
+| `DRAG_IDLE_MS` | How long a mouse drag pauses before the print lands by itself |
+
+`tests/polaroid-stack.test.mjs` covers it.
 
 ## Intro: the photo field and the Enter button
 
@@ -137,7 +148,7 @@ The photos are 23 scanned Instax prints (mini, square and wide): `site/img/photo
   FFMPEG=/path/to/ffmpeg node scripts/gen-photo-field-placeholders.mjs
   ```
 
-Tuning, in `site/js/photo-field.js`: `BLOCK` (the arrangement: each slot's position, size and stacking layer, in px of afterdusk's 400 × 800 phone frame); `DENSITY`, `U_MIN` and `U_MAX` (overall size: a lower `DENSITY` means bigger photos); and `LAG_MIN_MS` and `LAG_MAX_MS` (the range of lags behind the depth effect). How far a flick glides is `MOMENTUM_MS` in `site/js/gesture.js`, shared with the panorama. `tests/photo-field.test.mjs` checks the arrangement, how full it is, and that every photo stays at least 40% visible, so run `npm test` after changing any of these. The intro's fade-out length is `FADE_MS` in `site/js/intro.js` (keep it equal to the `.intro` transition in `site/css/base.css`). Reduced-motion visitors can still drag, but get no glide or depth effect, and the intro disappears without a fade.
+Tuning, in `site/js/photo-field.js`: `BLOCK` (the arrangement: each slot's position, size and stacking layer, in px of afterdusk's 400 × 800 phone frame); `DENSITY`, `U_MIN` and `U_MAX` (overall size: a lower `DENSITY` means bigger photos); and `LAG_MIN_MS` and `LAG_MAX_MS` (the range of lags behind the depth effect). How far a flick glides is `MOMENTUM_MS` in `site/js/gesture.js`. `tests/photo-field.test.mjs` checks the arrangement, how full it is, and that every photo stays at least 40% visible, so run `npm test` after changing any of these. The intro's fade-out length is `FADE_MS` in `site/js/intro.js` (keep it equal to the `.intro` transition in `site/css/base.css`). Reduced-motion visitors can still drag, but get no glide or depth effect, and the intro disappears without a fade.
 
 ## Deploying (GitHub Pages)
 

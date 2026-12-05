@@ -1,4 +1,4 @@
-# Media guide: hero video, info image and panorama
+# Media guide: hero video, info image and polaroid stack
 
 How to prepare the three pieces of media that replace the placeholders on the main page. These are phone-first: most guests will open the site on a phone.
 
@@ -84,35 +84,40 @@ The whole info section (the text with the date, time and venue) gets replaced by
 
 ---
 
-## 3. Panorama (the looping picture below the info section)
+## 3. Polaroid stack (the pile guests swipe onto)
 
 ### How the site shows it
-- It spans the **full screen width**. The section is about **1.09 times as tall as the screen is wide** (928/848), and never taller than the screen.
-- Your picture **fills that height**. Nothing is cut off the top or bottom, and it isn't stretched.
-- The page background is **`#F3F3F5`**. Use it around your photos if the picture should blend into the page.
-- Guests swipe sideways to see the rest, and it **loops**: after the right edge comes the left edge again.
-- It **opens at the left edge**, so put what guests should see first there.
+- One print lies in the middle and the next peeks in from the right. Each swipe lays one more on the pile; swiping back takes it off.
+- Prints are **sized true to each other**: a wide print looks wider than a mini.
+- Each lands at its own slight angle, so earlier ones show only **around the edges**. The last print is the one seen whole at the end.
 
-### Size
-| Setting | Value |
-|---|---|
-| Height | about **1800 px** |
-| Width | as long as you like, from about **4000 px** (narrower repeats on screen on a wide desktop) |
-| Total pixels | at most about **16 million**, for example **8800 × 1800** |
-| File | **JPEG**, sRGB, about **2 MB** |
+### Choosing the prints
+- **How many:** about 6 to 10. Each takes one swipe, so put favourites early.
+- **Formats:** Instax mini (upright or lying sideways), square or wide.
 
-The upper limits are cautious guidelines, not measured ones: very large images can load slowly or look blurry on phones. If your picture needs to be longer, ask Claude.
+### Scanning
+- **One print per file**, scanned the same way as the photo wall's: straight (not tilted), on the same light grey (`#F3F3F3`) background.
+- Leave a **small margin on all four sides**, like the wall's scans: about 3–4% of the picture, and no more than 7%.
+- A **sideways mini** is scanned lying sideways. Don't turn the file afterwards: the shadow would end up on the wrong side.
+- JPG, PNG, HEIC or TIFF. At least 1000 px on the long side.
+- No corner marks, tape or other decoration outside the print.
 
-### What guests see at once
-At 1800 px tall, a phone held upright shows about **1650 px** of the width at a time. A 1920 × 950 desktop window shows about **3600 px**.
+### Naming
+Number the files from the **bottom of the pile to the top**: `01.jpg`, `02.jpg`, `03.jpg` …
 
-### Make the loop join invisible
-- The **right edge must continue into the left edge**.
-- **To check it:** in Photoshop, **Filter → Other → Offset**, move it horizontally by half the width with **Wrap Around** on. The join is now in the middle, where you can see and fix it. Undo the offset (or don't save it) before exporting. In any other app, put two copies side by side and look where they meet.
-- **A row of separate photos:** combine them into one file, and make the margin at each end **half** the gap between photos, so the gap across the join matches the others. The placeholder does this (450 px at each end, 900 px between 900 px boxes).
+### Preparing them
+1. Put all the stack's scans in `source-media/stack/` (create the folder). This folder isn't published or committed, so keep a backup of the originals.
+2. Run:
 
-### Handing it over
-Keep the original in `source-media/panorama/`. The site uses `site/img/panorama.jpg`.
+   ```bash
+   npm run photos
+   ```
+
+   Each scan is cut out (everything around the print made transparent), saved without camera or location data to `site/img/stack/`, and listed in `stackPhotos` in `site/js/config.js` in file-name order. It needs ffmpeg with WebP support (set `FFMPEG` to its path if it isn't found).
+3. Read what it prints. A scan it can't use is named, with the reason, and left out.
+4. Check with `npm run serve`, then commit and push.
+
+**To change the pile** (add, remove, replace or reorder), change the files in `source-media/stack/` and run it again. The whole stack is rebuilt from what is in the folder, so keep **all** its scans there. An empty or missing folder leaves the stack as it is.
 
 ---
 
@@ -121,7 +126,7 @@ Put the files anywhere in this project folder (originals go in `source-media/`, 
 1. Encode the hero video: re-time it to ~8s with no frames dropped, every frame a keyframe, under ~10 MB.
 2. Make the hero still from the video's first frame, and its black-and-white copy for the opening.
 3. Swap in the info image (slicing it if needed), adding the tap area for directions and the alt text.
-4. Compress the panorama if needed and save it as `site/img/panorama.jpg`.
+4. Prepare the polaroid stack's scans (`npm run photos`, above) and tune where they land.
 5. Test them, then you check on a real iPhone and Android phone.
 
 <details>

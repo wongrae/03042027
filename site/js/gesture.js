@@ -1,5 +1,5 @@
-// Gesture helpers shared by the draggable sections (the panorama below the info
-// section, and the intro's photo field): flick speed, glide slow-down and wheel units.
+// Gesture helpers shared by the draggable sections (the polaroid stack below the
+// info section, and the intro's photo field): flick speed, glide slow-down and wheel units.
 
 // Momentum after a swipe is let go: the speed decays with this time constant (ms),
 // so a fling coasts about speed × MOMENTUM_MS pixels further. Larger = longer coast.

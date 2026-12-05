@@ -10,6 +10,8 @@ export const FORMATS = {
   square: { aspect: 1.222, radius: [5, 5] },
   wide: { aspect: 0.801, radius: [11, 11] },
 };
+// The polaroid stack also takes a mini print lying sideways. (The photo wall doesn't.)
+export const STACK_FORMATS = { ...FORMATS, 'sideways mini': { aspect: 0.639, radius: [14, 14] } };
 const ASPECT_TOLERANCE = 0.06;
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -19,10 +21,10 @@ const median = (a) => a.sort((p, q) => p - q)[a.length >> 1];
  * Makes everything around an Instax print transparent: the print (a rounded
  * rectangle) stays solid, its soft shadow becomes see-through black, and the
  * rest of the backdrop disappears. `rgb` holds w × h × 3 bytes.
- * Throws if the picture isn't a print on the usual backdrop.
- * @returns {{ rgba: Buffer, format: 'mini'|'square'|'wide', edges: {l:number,r:number,t:number,b:number} }}
+ * Throws if the picture isn't a print of one of `formats` on the usual backdrop.
+ * @returns {{ rgba: Buffer, format: string, edges: {l:number,r:number,t:number,b:number} }}
  */
-export function cutoutPolaroid(rgb, w, h) {
+export function cutoutPolaroid(rgb, w, h, formats = FORMATS) {
   if (rgb.length !== w * h * 3) throw new Error('the picture could not be read');
   const lum = (x, y) => (rgb[(y * w + x) * 3] * 299 + rgb[(y * w + x) * 3 + 1] * 587 + rgb[(y * w + x) * 3 + 2] * 114) / 1000;
   const depth = Math.min(80, Math.floor(Math.min(w, h) / 3));
@@ -49,9 +51,12 @@ export function cutoutPolaroid(rgb, w, h) {
   }
   const x0 = edges.l, x1 = w - edges.r, y0 = edges.t, y1 = h - edges.b;
   const aspect = (y1 - y0) / (x1 - x0);
-  const format = Object.keys(FORMATS).find((f) => Math.abs(FORMATS[f].aspect - aspect) <= ASPECT_TOLERANCE);
-  if (!format) throw new Error(`its shape (${aspect.toFixed(2)} tall per 1 wide) isn't an upright Instax mini, square or wide print`);
-  const [rt, rb] = FORMATS[format].radius;
+  const format = Object.keys(formats).find((f) => Math.abs(formats[f].aspect - aspect) <= ASPECT_TOLERANCE);
+  if (!format) {
+    const kinds = formats['sideways mini'] ? 'an Instax mini (upright or sideways), square or wide print' : 'an upright Instax mini, square or wide print';
+    throw new Error(`its shape (${aspect.toFixed(2)} tall per 1 wide) isn't ${kinds}`);
+  }
+  const [rt, rb] = formats[format].radius;
   const rgba = Buffer.alloc(w * h * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -129,4 +134,21 @@ export function addToPhotoList(configText, added) {
   const rows = [];
   for (let i = 0; i < all.length; i += 4) rows.push(`    ${all.slice(i, i + 4).map((p) => `'${p}'`).join(', ')},`);
   return configText.replace(LIST, (_, open, __, close) => `${open}\n${rows.join('\n')}${close}`);
+}
+
+/** The picture files among `names`, in the order the stack is built: by name, bottom first. */
+export function stackOrder(names) {
+  return names
+    .filter((name) => /\.(jpe?g|png|heic|tiff?)$/i.test(name) && !name.startsWith('.'))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+const STACK_LIST = /(\n[ \t]*stackPhotos: \[)([\s\S]*?)(\n[ \t]*\],)/;
+
+/** config.js text with `stackPhotos` replaced by `paths`, two to a line. */
+export function setStackList(configText, paths) {
+  if (!STACK_LIST.test(configText)) throw new Error('stackPhotos was not found in site/js/config.js');
+  const rows = [];
+  for (let i = 0; i < paths.length; i += 2) rows.push(`    ${paths.slice(i, i + 2).map((p) => `'${p}'`).join(', ')},`);
+  return configText.replace(STACK_LIST, (_, open, __, close) => `${open}\n${rows.join('\n')}${close}`);
 }

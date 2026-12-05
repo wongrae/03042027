@@ -34,8 +34,9 @@ export const config = {
   ],
 
   // Prints for the swipeable polaroid stack below the info section, bottom first:
-  // WebP with everything around the print transparent. PLACEHOLDER: one print four
-  // times, until the real ones are supplied. An empty list hides the section.
+  // WebP with everything around the print transparent. `npm run photos` rewrites
+  // this list from the scans in source-media/stack/. Until there are some, it is a
+  // PLACEHOLDER: one print four times. An empty list hides the section.
   stackPhotos: [
     './img/stack/prototype.webp', './img/stack/prototype.webp',
     './img/stack/prototype.webp', './img/stack/prototype.webp',

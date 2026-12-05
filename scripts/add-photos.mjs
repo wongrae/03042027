@@ -1,30 +1,42 @@
-// Prepares new Instax scans for the intro's photo wall.
+// Prepares Instax scans for the intro's photo wall and for the polaroid stack.
 //
-// Usage:  put the scans in source-media/polaroids/, then
+// Usage:  put the scans in source-media/polaroids/ (wall) or source-media/stack/
+//         (stack), then
 //           npm run photos
 //
-// For each file not prepared before, it:
+// Wall. For each file not prepared before, it:
 //   - converts the colours to sRGB and resizes to 1000px on the long side
 //   - makes everything around the print transparent (see polaroid-cutout.mjs)
 //   - saves site/img/photo-field/NN.webp, without any camera or location data
 //   - adds it to photoField in site/js/config.js
-// Originals are only read. scripts/photo-record.json remembers which original
-// became which number, so existing photos keep their numbers.
+// scripts/photo-record.json remembers which original became which number, so
+// existing photos keep their numbers.
+//
+// Stack. Every file is prepared afresh, in file-name order (bottom of the pile
+// first), into site/img/stack/01.webp, 02.webp, …, and `stackPhotos` in
+// config.js is rewritten to match: renaming the originals reorders the pile. A
+// mini lying sideways is accepted too. With no scans there, the stack is left alone.
+//
+// Originals are only read.
 //
 // Needs ffmpeg with WebP support: set FFMPEG to its path if it isn't found.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addToPhotoList, cutoutPolaroid, listedPhotos, nextNumber, planPhotos } from './polaroid-cutout.mjs';
+import {
+  addToPhotoList, cutoutPolaroid, FORMATS, listedPhotos, nextNumber, planPhotos, setStackList, STACK_FORMATS, stackOrder,
+} from './polaroid-cutout.mjs';
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const sourceDir = at('source-media/polaroids');
 const outDir = at('site/img/photo-field');
 const configFile = at('site/js/config.js');
 const recordFile = at('scripts/photo-record.json');
+const stackSourceDir = at('source-media/stack');
+const stackOutDir = at('site/img/stack');
 const SRGB = '/System/Library/ColorSync/Profiles/sRGB Profile.icc';
 const LONG_SIDE = 1000;
 
@@ -52,7 +64,7 @@ function toPng(from, to) {
   }
 }
 
-function prepare(from, to, workDir) {
+function prepare(from, to, workDir, formats = FORMATS) {
   const png = join(workDir, 'photo.png');
   rmSync(png, { force: true });
   toPng(from, png);
@@ -60,23 +72,24 @@ function prepare(from, to, workDir) {
   const w = header.readUInt32BE(16);
   const h = header.readUInt32BE(20);
   const rgb = run(ffmpeg, ['-v', 'error', '-i', png, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
-  const { rgba, format } = cutoutPolaroid(rgb, w, h);
+  const { rgba, format } = cutoutPolaroid(rgb, w, h, formats);
   run(ffmpeg, ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${h}`, '-i', '-',
     '-frames:v', '1', '-c:v', 'libwebp', '-quality', '82', '-compression_level', '6', '-pix_fmt', 'yuva420p', '-map_metadata', '-1', to], { input: rgba });
   return format;
 }
 
-if (!existsSync(sourceDir)) stop('Put the new scans in source-media/polaroids/ first.');
+const stackNames = existsSync(stackSourceDir) ? stackOrder(readdirSync(stackSourceDir)) : [];
+if (!existsSync(sourceDir) && !stackNames.length) stop('Put the scans in source-media/polaroids/ (photo wall) or source-media/stack/ (polaroid stack) first.');
 if (spawnSync(ffmpeg, ['-version']).error) stop(`Could not run ffmpeg (${ffmpeg}). Set FFMPEG to its full path.`);
 
-const sources = readdirSync(sourceDir)
+const sources = (existsSync(sourceDir) ? readdirSync(sourceDir) : [])
   .filter((name) => /\.(jpe?g|png|heic|tiff?)$/i.test(name) && !name.startsWith('.'))
   .map((name) => ({ name, hash: createHash('sha256').update(readFileSync(join(sourceDir, name))).digest('hex') }));
 let record = existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, 'utf8')) : [];
 const outFile = (n) => join(outDir, `${n}.webp`);
 const { todo, problems } = planPhotos(sources, record, (n) => existsSync(outFile(n)));
 
-if (todo.length && process.platform !== 'darwin') {
+if ((todo.length || stackNames.length) && process.platform !== 'darwin') {
   console.warn('Note: colour conversion needs macOS. Export the scans as sRGB before adding them here.');
 }
 
@@ -105,7 +118,36 @@ try {
   rmSync(workDir, { recursive: true, force: true });
 }
 
-console.log(done.length ? `\nPrepared ${done.length} photo(s).` : '\nNo new photos to prepare.');
+console.log(done.length ? `\nPrepared ${done.length} photo(s) for the wall.` : '\nNo new photos for the wall.');
+
+// The stack is rebuilt whole. Nothing is replaced until the new set is ready.
+if (stackNames.length) {
+  console.log('\nPolaroid stack, bottom first:');
+  const stackWork = mkdtempSync(join(tmpdir(), 'stack-'));
+  try {
+    const ready = [];
+    for (const name of stackNames) {
+      const file = `${String(ready.length + 1).padStart(2, '0')}.webp`;
+      try {
+        const format = prepare(join(stackSourceDir, name), join(stackWork, file), stackWork, STACK_FORMATS);
+        ready.push(file);
+        console.log(`${name} → ${file} (${format})`);
+      } catch (e) {
+        problems.push(`stack/${name}: left out, because ${e.message}.`);
+      }
+    }
+    if (ready.length) {
+      mkdirSync(stackOutDir, { recursive: true });
+      for (const old of readdirSync(stackOutDir).filter((f) => /^\d+\.webp$/.test(f))) rmSync(join(stackOutDir, old));
+      for (const file of ready) copyFileSync(join(stackWork, file), join(stackOutDir, file));
+      writeFileSync(configFile, setStackList(readFileSync(configFile, 'utf8'), ready.map((f) => `./img/stack/${f}`)));
+      console.log(`The stack now has ${ready.length} print(s).`);
+    } else console.log('None could be prepared, so the stack is unchanged.');
+  } finally {
+    rmSync(stackWork, { recursive: true, force: true });
+  }
+}
+
 for (const p of problems) console.warn(p);
 
 // A hand-made layout shows only the photos placed in it, so point out any that aren't.
