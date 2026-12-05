@@ -7,7 +7,7 @@ import { syncClock } from './clock.js';
 import { pageNowMs } from './page-now.js';
 import { setupMarquee } from './marquee.js';
 import { initHero } from './hero.js';
-import { initPanorama } from './panorama.js';
+import { initPolaroidStack } from './polaroid-stack.js';
 import { initIntro, LOW_MS } from './intro.js';
 import { initSpiral } from './spiral.js';
 import { photoLayout } from './photo-layout.js';
@@ -72,8 +72,8 @@ const hero = initHero({ src: config.heroVideo });
 // Black-and-white opening with the spiral (only over a scrubbing hero). No intro: already written.
 spiral = initSpiral({ source: hero });
 if (!intro.active) spiral?.showAll();
-// Looping panorama below the info section (all phases).
-initPanorama();
+// Polaroid stack below the info section (all phases).
+initPolaroidStack({ sources: config.stackPhotos });
 initReveal();
 initInviteStack();
 initInviteCircle();

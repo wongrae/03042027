@@ -21,7 +21,7 @@ a:hover{color:var(--clay-dark);}
 .serif{font-family:"Cormorant Garamond", serif;}
 
 /* ============ MAIN PAGE ============ */
-/* .page wraps the whole home page. Every section but the panorama sits in a .column, which keeps it to
+/* .page wraps the whole home page. Every section but the polaroid stack sits in a .column, which keeps it to
    1280px. overflow-x:clip (not hidden) so the hero's sticky stage can pin; hidden stays as the fallback. */
 .page{width:100%; overflow-x:hidden; overflow-x:clip; position:relative;}
 .column{max-width:1280px; margin:0 auto; overflow-x:hidden; overflow-x:clip; position:relative;}
@@ -90,18 +90,14 @@ div.float-pill{cursor:default;}
 .hero-stage.spiral-grey > #hero-still, .hero-stage.spiral-grey > .scrub-video{filter:grayscale(var(--spiral-grey, 1));}
 canvas.spiral{position:fixed; left:0; top:0; z-index:102; pointer-events:none;}
 
-/* ---- panorama: the full window width (it sits outside the .column wrappers), 928/848 as tall as it is wide (capped at the screen height); the picture
-   fills that height, and panorama.js repeats it sideways and moves the row ---- */
-.panorama-shell{display:block; position:relative; overflow:hidden; background:var(--bg); height:min(calc(100vw * 928 / 848), 100vh); height:min(calc(100vw * 928 / 848), 100svh);}
-.panorama-track{display:flex; align-items:flex-start; height:100%;}
-.panorama-track > img{display:block; flex:none; height:100%; width:auto; max-width:none;}
-/* Only once panorama.js is running: the browser keeps vertical pans (page scroll), JS gets horizontal ones. */
-.panorama-active{touch-action:pan-y; overscroll-behavior-x:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
-.panorama-active .panorama-track{will-change:transform;}
-.panorama-active.dragging{cursor:grabbing;}
-/* Focus ring: drawn as a box over the picture, which sits in its own layer and could cover an outline. */
-.panorama-active:focus-visible{outline:none;}
-.panorama-active:focus-visible::after{content:""; position:absolute; inset:2px; border:2px solid var(--clay-dark); pointer-events:none;}
+/* ---- polaroid stack: the full window width (it sits outside the .column wrappers), 928/848 as tall as it is wide (capped at the screen
+   height); polaroid-stack.js adds the prints and places them ---- */
+.stack-shell{display:block; position:relative; overflow:hidden; background:var(--bg); height:min(calc(100vw * 928 / 848), 100vh); height:min(calc(100vw * 928 / 848), 100svh);}
+.stack-card{position:absolute; left:0; top:0; display:block; max-width:none; will-change:transform; pointer-events:none;}
+/* Only once polaroid-stack.js is running: the browser keeps vertical pans (page scroll), JS gets horizontal ones. */
+.stack-active{touch-action:pan-y; overscroll-behavior-x:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
+.stack-active.dragging{cursor:grabbing;}
+.stack-active:focus-visible{outline:2px solid var(--clay-dark); outline-offset:-4px;}
 
 /* ---- photo field (used by the intro below): photos placed and moved by photo-field.js ---- */
 /* Invisible until every photo is ready, then fades in (.8s = REVEAL_MS in photo-field.js). */

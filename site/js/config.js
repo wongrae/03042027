@@ -32,4 +32,12 @@ export const config = {
     './img/photo-field/17.webp', './img/photo-field/18.webp', './img/photo-field/19.webp', './img/photo-field/20.webp',
     './img/photo-field/21.webp', './img/photo-field/22.webp', './img/photo-field/23.webp',
   ],
+
+  // Prints for the swipeable polaroid stack below the info section, bottom first:
+  // WebP with everything around the print transparent. PLACEHOLDER: one print four
+  // times, until the real ones are supplied. An empty list hides the section.
+  stackPhotos: [
+    './img/stack/prototype.webp', './img/stack/prototype.webp',
+    './img/stack/prototype.webp', './img/stack/prototype.webp',
+  ],
 };

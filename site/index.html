@@ -35,7 +35,7 @@
 </div>
 
 <div class="page">
-<!-- .column = the 1280px-wide centred column; only the panorama, between the two, spans the full window. -->
+<!-- .column = the 1280px-wide centred column; only the polaroid stack, between the two, spans the full window. -->
 <div class="column">
 
   <!-- ============ HERO (scroll-scrubbing video, full bleed, no text over it; static still until the video loads) ============ -->
@@ -86,13 +86,8 @@
 
 </div>
 
-  <!-- ============ PANORAMA (swipe left/right to pan a looping picture; vertical swipes scroll the page; no text over it) ============ -->
-  <section class="panorama-shell" id="panorama">
-    <div class="panorama-track">
-      <!-- PLACEHOLDER strip (four numbered boxes). Replace the file with the real picture, same name. -->
-      <img src="./img/panorama.jpg" alt="" draggable="false">
-    </div>
-  </section>
+  <!-- ============ POLAROID STACK (swipe left to lay the next print on the pile, right to take it back; filled by polaroid-stack.js) ============ -->
+  <section class="stack-shell" id="stack" hidden></section>
 
 <div class="column">
 
