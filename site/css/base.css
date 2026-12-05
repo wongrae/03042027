@@ -239,21 +239,20 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .info-art .invite-time{position:absolute; transition:opacity .5s ease, transform .5s ease;}
 .info-art .invite-time.waiting{opacity:0; transform:translateY(10px);}
 /* pointer-events: the section lets taps through while it overlaps the hero. */
-/* RSVP: the designer's button, with three pen flicks. Every few seconds, and when pressed, it dips and they flick. */
-.invite-rsvp{position:absolute; z-index:1; pointer-events:auto; left:66.279%; top:40.063%; width:22.171%; -webkit-tap-highlight-color:transparent;} /* 855, 1915, 286 */
+/* RSVP: the designer's button, with three pen flicks. Every 3 seconds, and when pressed, it dips and they flick. */
+.invite-rsvp{position:absolute; z-index:1; pointer-events:auto; left:66.279%; top:39.93%; width:22.171%; -webkit-tap-highlight-color:transparent;} /* 855, 1908.5, 286 */
 .invite-rsvp::after{content:""; position:absolute; inset:-20% -4%;} /* a finger-sized tap area: the button is only 30px tall on a phone */
 .invite-rsvp > svg{display:block; width:100%; height:auto; overflow:visible;}
 .rsvp-pressed{opacity:0; transition:opacity .2s;}
-.rsvp-pressed rect{fill:#111;}
-.rsvp-pressed image{filter:invert(1);}
-.rsvp-give{transform-origin:140px 50px; animation:rsvp-give 3.2s ease-in-out infinite;}
-.rsvp-flicks{fill:none; stroke:rgb(185,70,66); stroke-width:5; stroke-linecap:round; opacity:0; animation:rsvp-flick 3.2s ease-out infinite;}
-@keyframes rsvp-give{0%, 62%, 74%, 100%{transform:none;} 68%{transform:scale(.93);}}
-@keyframes rsvp-flick{0%, 62%, 72%, 100%{opacity:0;} 65%, 69%{opacity:1;}} /* gone as the button springs back */
+.rsvp-give{transform-origin:129px 55px; animation:rsvp-give 3s ease-in-out infinite;}
+.rsvp-flicks{fill:none; stroke:rgb(185,70,66); stroke-width:5; stroke-linecap:round; opacity:0; animation:rsvp-flick 3s ease-in-out infinite;}
+/* One beat for both: the same stops and easing, so the strokes come and go exactly with the dip. */
+@keyframes rsvp-give{0%, 60%, 75%, 100%{transform:none;} 66%, 69%{transform:scale(.93);}}
+@keyframes rsvp-flick{0%, 60%, 75%, 100%{opacity:0;} 66%, 69%{opacity:1;}}
 /* Hover only with a real pointer: on a phone it would stick after a tap. */
 @media (hover: hover){ .invite-rsvp:hover .rsvp-pressed{opacity:1;} }
 .invite-rsvp:active .rsvp-pressed, .invite-rsvp.pressed .rsvp-pressed{opacity:1;}
-/* The dip and the flicks last only as long as the finger is down; the black fill stays until the page changes. */
+/* The dip and the flicks last only as long as the finger is down; the red fill stays until the page changes. */
 .invite-rsvp:active .rsvp-give{animation:none; transform:scale(.93);}
 .invite-rsvp:active .rsvp-flicks{animation:none; opacity:1;}
 .invite-rsvp.pressed .rsvp-give, .invite-rsvp.pressed .rsvp-flicks{animation:none;}

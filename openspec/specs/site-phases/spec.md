@@ -56,7 +56,7 @@ In Phase 1 the landing page SHALL show an "RSVP" button in the invitation sectio
 - **THEN** they reach their existing response (see `rsvp-flow`), and nothing blocks the repeat visit
 
 ### Requirement: RSVP button invites a press
-The button SHALL dip briefly every few seconds with three hand-drawn red strokes at its top right, which are gone as it springs back. While pressed it SHALL be dipped, filled black with light lettering and show the strokes; the strokes SHALL go the moment it is released. For visitors who request reduced motion it SHALL not move by itself.
+The button SHALL dip briefly every few seconds with three hand-drawn red strokes at its top right, which are gone as it springs back. While pressed it SHALL be dipped, filled red with light lettering and show the strokes; the strokes SHALL go the moment it is released. For visitors who request reduced motion it SHALL not move by itself.
 
 #### Scenario: Releasing the button
 - **WHEN** a visitor presses the button and lets go

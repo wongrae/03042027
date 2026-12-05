@@ -109,18 +109,15 @@
 
 <!-- Inert templates: nothing inside them is rendered or fetched until main.js clones it for the right phase. -->
 <template id="tpl-rsvp">
-      <!-- The designer's button, with three pen flicks of ours. Units are the artwork's pixels. -->
+      <!-- The designer's button (its frame in the timeline's red), with three pen flicks of ours. Units are the artwork's pixels. -->
       <a class="invite-rsvp" href="./rsvp/" aria-label="RSVP">
-        <svg viewBox="0 0 286 111" aria-hidden="true">
+        <svg viewBox="0 0 258 111" aria-hidden="true">
           <g class="rsvp-give">
-            <image class="rsvp-art" href="./img/invite-rsvp.png" width="286" height="111"/>
-            <!-- pressed: filled black, with the same lettering in white -->
-            <g class="rsvp-pressed">
-              <rect x="9" y="6" width="262" height="89" rx="44.5"/>
-              <svg x="55" y="18" width="170" height="64" viewBox="55 18 170 64"><image href="./img/invite-rsvp.png" width="286" height="111"/></svg>
-            </g>
+            <image href="./img/invite-rsvp.png" width="258" height="111"/>
+            <!-- pressed: filled red, with the same lettering in white -->
+            <image class="rsvp-pressed" href="./img/invite-rsvp-pressed.png" width="258" height="111"/>
           </g>
-          <path class="rsvp-flicks" d="M246 0q-1-11 3-21M264 12q8-11 19-17M276 29q11-5 23-5"/>
+          <path class="rsvp-flicks" d="M233-6q-1-11 3-21M255 6q8-11 19-17M268 26q11-5 23-5"/>
         </svg>
       </a>
 </template>
