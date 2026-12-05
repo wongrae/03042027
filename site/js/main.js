@@ -13,6 +13,7 @@ import { initSpiral } from './spiral.js';
 import { photoLayout } from './photo-layout.js';
 import { initReveal } from './reveal.js';
 import { initInviteStack } from './invite-stack.js';
+import { initInviteCircle } from './invite-circle.js';
 
 const pillSlot = document.getElementById('pill-slot');
 const gallerySlot = document.getElementById('gallery-slot');
@@ -73,6 +74,7 @@ if (!intro.active) spiral?.showAll();
 initPanorama();
 initReveal();
 initInviteStack();
+initInviteCircle();
 
 (async () => {
   clock = await syncClock({ timeoutMs: 2000 });
