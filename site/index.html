@@ -61,9 +61,17 @@
       <img class="invite-dates" src="./img/invite-calendar.png" width="1290" height="400" alt="April 2027: Saturday the 3rd is circled.">
       <div class="invite-circle" aria-hidden="true"><img src="./img/invite-circle.png" width="390" height="405" alt=""></div>
     </div>
-    <!-- Everything from the venue down, still one flat picture until its layers arrive. -->
+    <!-- Everything from the venue down: one flat picture, with the timeline as layers over it. -->
     <div class="invite-canvas">
-      <img class="invite-rest" src="./img/invite-rest.jpg" width="1290" height="6100" alt="Red House Seafood, Grand Copthorne. 11.15am door opens, 11.45am be seated, 12 to 3pm lunch. It all started under a tree. See you there.">
+      <img class="invite-rest" src="./img/invite-rest.jpg" width="1290" height="6100" alt="Red House Seafood, Grand Copthorne. Big plans are in the works. It all started under a tree. See you there.">
+      <!-- The line and heart, which invite-timeline.js draws. -->
+      <svg class="invite-timeline" viewBox="0 0 1290 6100" aria-hidden="true">
+        <image class="invite-line-picture" href="./img/invite-timeline.png" x="373" y="355" width="598" height="1439"/>
+        <g transform="translate(720 1676)"><image class="invite-heart-picture" href="./img/invite-heart.png" width="191" height="192"/></g>
+      </svg>
+      <img class="invite-time" src="./img/invite-time-1.png" alt="11.15am, doors open" data-at="229" style="left:8.992%; top:8.508%; width:74.961%;">
+      <img class="invite-time" src="./img/invite-time-2.png" alt="11.45am, be seated" data-at="644" style="left:17.209%; top:14.033%; width:69.147%;">
+      <img class="invite-time" src="./img/invite-time-3.png" alt="12 to 3pm, lunch" data-at="1140" style="left:23.643%; top:22.049%; width:61.163%;">
     </div>
   </div>
 

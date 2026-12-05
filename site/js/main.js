@@ -14,6 +14,7 @@ import { photoLayout } from './photo-layout.js';
 import { initReveal } from './reveal.js';
 import { initInviteStack } from './invite-stack.js';
 import { initInviteCircle } from './invite-circle.js';
+import { initInviteTimeline } from './invite-timeline.js';
 
 const pillSlot = document.getElementById('pill-slot');
 const gallerySlot = document.getElementById('gallery-slot');
@@ -75,6 +76,7 @@ initPanorama();
 initReveal();
 initInviteStack();
 initInviteCircle();
+initInviteTimeline();
 
 (async () => {
   clock = await syncClock({ timeoutMs: 2000 });

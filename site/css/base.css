@@ -247,6 +247,10 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .info-art .invite-dates{position:absolute; left:0; top:6.667%;} /* 36 / 540 */
 .invite-circle{position:absolute; left:35.349%; top:7.778%; width:30.233%; aspect-ratio:390 / 405;} /* 456, 42, 390 */
 .invite-circle svg{display:block; width:100%; height:100%; overflow:visible; fill:rgb(189,82,79); opacity:.92;} /* the picture's ink */
+.invite-timeline{position:absolute; left:0; top:0; width:100%; height:100%; overflow:visible;}
+.invite-timeline-ink{fill:rgb(184,70,66);}
+.info-art .invite-time{position:absolute; transition:opacity .5s ease, transform .5s ease;}
+.info-art .invite-time.waiting{opacity:0; transform:translateY(10px);}
 .info-art .invite-rest{filter:brightness(1.0495);} /* 255 / 243 */
 .info-art .invite-hearts{position:absolute;}
 .info-art .invite-line{position:absolute; transition:opacity .35s ease, transform .35s ease;}
