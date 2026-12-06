@@ -405,6 +405,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .rsvp-page .stepper button{width:46px; height:46px; border:1.5px solid var(--ink); color:var(--ink); font-size:22px;}
 @media (hover:hover){ .rsvp-page .stepper button:not(:disabled):hover{border-color:var(--red); color:var(--red-deep);} }
 .rsvp-page .stepper output{font-size:26px; min-width:2ch;}
+.rsvp-page .stepper output.raised{color:var(--red);} /* black at its lowest, red once it has gone up */
 
 .rsvp-shell{padding:72px 24px 120px;}
 @media (max-width:480px){

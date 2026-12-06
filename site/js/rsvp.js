@@ -200,6 +200,7 @@ function updateDietary() {
   document.querySelectorAll('.diet-row').forEach((row) => {
     const key = row.dataset.diet;
     row.querySelector('output').textContent = String(choice[key]);
+    row.querySelector('output').classList.toggle('raised', choice[key] > 0);
     row.querySelector('[data-step="-1"]').disabled = choice[key] <= 0;
     row.querySelector('[data-step="1"]').disabled = full;
   });
@@ -218,6 +219,7 @@ function updateParty() {
   const max = seatsOf();
   choice.party = Math.min(Math.max(choice.party, 1), max);
   $('party-value').textContent = String(choice.party);
+  $('party-value').classList.toggle('raised', choice.party > 1); // 1 is the least a party can be
   $('party-minus').disabled = choice.party <= 1;
   $('party-plus').disabled = choice.party >= max;
   updateDietary();
