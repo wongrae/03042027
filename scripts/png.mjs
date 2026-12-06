@@ -7,24 +7,25 @@ const crc = (() => {
 })();
 
 export function decode(file) {
-  let w = 0, h = 0; const idat = [];
+  let w = 0, h = 0, ch = 4; const idat = [];
   for (let p = 8; p < file.length;) {
     const len = file.readUInt32BE(p), type = file.toString('latin1', p + 4, p + 8), data = file.subarray(p + 8, p + 8 + len);
-    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); if (data[8] !== 8 || data[9] !== 6 || data[12] !== 0) throw new Error('expected 8-bit RGBA, not interlaced'); }
+    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); if (data[8] !== 8 || (data[9] !== 6 && data[9] !== 2) || data[12] !== 0) throw new Error('expected 8-bit RGB or RGBA, not interlaced'); ch = data[9] === 6 ? 4 : 3; }
     if (type === 'IDAT') idat.push(data);
     p += 12 + len;
   }
-  const raw = inflateSync(Buffer.concat(idat)), stride = w * 4, out = Buffer.alloc(h * stride);
+  const raw = inflateSync(Buffer.concat(idat)), stride = w * ch, out = Buffer.alloc(h * stride);
   for (let y = 0; y < h; y++) {
     const f = raw[y * (stride + 1)];
     for (let i = 0; i < stride; i++) {
       const x = raw[y * (stride + 1) + 1 + i];
-      const a = i >= 4 ? out[y * stride + i - 4] : 0, b = y ? out[(y - 1) * stride + i] : 0, c = i >= 4 && y ? out[(y - 1) * stride + i - 4] : 0;
+      const a = i >= ch ? out[y * stride + i - ch] : 0, b = y ? out[(y - 1) * stride + i] : 0, c = i >= ch && y ? out[(y - 1) * stride + i - ch] : 0;
       const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
       const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
       out[y * stride + i] = (x + [0, a, b, (a + b) >> 1, paeth][f]) & 255;
     }
   }
+  if (ch === 3) { const rgba = Buffer.alloc(w * h * 4, 255); for (let p = 0; p < w * h; p++) out.copy(rgba, p * 4, p * 3, p * 3 + 3); return { w, h, rgba }; }
   return { w, h, rgba: out };
 }
 
