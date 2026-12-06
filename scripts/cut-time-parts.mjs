@@ -1,7 +1,7 @@
-// Splits the small moving parts out of the three timeline pictures (site/img/invite-time-N.png):
+// Splits the small moving parts out of the three timeline pictures (originals: invite-time-N.png):
 // the disco ball, the two candle flames and the two free hands. Reads the untouched originals in
 // source-media/time-originals/ and writes, for each picture, the picture with those parts erased
-// (invite-time-N.png) plus one transparent cut-out per part (invite-time-N-<part>.png), which keep
+// (invite-time-N-base.png) plus one transparent cut-out per part (invite-time-N-<part>.png), which keep
 // their place by being the same size as the rectangle they came from. Run: node scripts/cut-time-parts.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { inflateSync, deflateSync } from 'node:zlib';
@@ -79,5 +79,5 @@ for (const [n, parts] of Object.entries(PARTS)) {
     }
     writeFileSync(`${root}site/img/invite-time-${n}-${name}.png`, encode(pw, ph, cut));
   }
-  writeFileSync(`${root}site/img/invite-time-${n}.png`, encode(w, h, base));
+  writeFileSync(`${root}site/img/invite-time-${n}-base.png`, encode(w, h, base));
 }
