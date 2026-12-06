@@ -340,6 +340,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .rsvp-page .eyebrow{color:var(--ink-soft); font-size:12px;}
 .rsvp-page .serif, .rsvp-title{font-family:"Italiana","Cormorant Garamond",serif; font-weight:400; text-transform:uppercase; letter-spacing:.09em; color:var(--ink);}
 .rsvp-title{font-size:58px; line-height:1;}
+.rsvp-page [data-guest-name]{color:var(--red);} /* the guest's name after "Hi," and "Thank you," */
 .rsvp-page [data-focus]:focus{outline:none;} /* the script moves focus to each step's heading for screen readers */
 .rsvp-lead{font-family:"Jost",sans-serif; font-size:17px; line-height:1.6; color:var(--ink); margin:0 0 28px;}
 
