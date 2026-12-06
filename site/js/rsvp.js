@@ -1,7 +1,7 @@
 // RSVP page. States (one visible at a time): loading, verify, notfound, error,
 // form, submitted, closed. See openspec/changes/initial-site-build/specs/rsvp-flow.
 import { config } from './config.js';
-import { getPhase } from './phase.js';
+import { getPhase, PHASE_WEDDING } from './phase.js';
 import { syncClock } from './clock.js';
 import { pageNowMs } from './page-now.js';
 import { access } from './access.js';
@@ -15,7 +15,7 @@ const STATES = ['loading', 'verify', 'notfound', 'error', 'form', 'submitted', '
 let api;
 let guest = null; // { k, name, seats, response } once verified
 let mode = 'new'; // 'new' | 'edit'
-const choice = { attending: null, parking: null, party: 1, vegetarian: false, halal: false, other: false };
+const choice = { attending: null, parking: null, party: 1, vegetarian: 0, halal: 0, other: 0 };
 
 // ---------------------------------------------------------------- helpers
 
@@ -54,7 +54,9 @@ const seatsOf = () => (Number.isInteger(guest?.seats) && guest.seats >= 1 ? gues
 
 async function init() {
   const clock = await syncClock({ timeoutMs: 2000 });
-  if (getPhase(pageNowMs(clock), config) !== 1) return show('closed');
+  // From the wedding day on there is nothing to reply to. Before that, each guest's own deadline decides (the default one, or
+  // their own from the sheet), so the page can't close everyone at the default date.
+  if (getPhase(pageNowMs(clock), config) === PHASE_WEDDING) return show('closed');
   api = pageApi();
   await resume();
 }
@@ -71,7 +73,7 @@ async function resume() {
     console.error(err);
     return show('error');
   }
-  if (r.ok) return r.open ? enter({ k: code, name: r.name, seats: r.seats, response: r.response }) : show('closed');
+  if (r.ok) return r.open ? enter({ k: code, name: r.name, seats: r.seats, deadline: r.deadline, response: r.response }) : show('closed');
   if (r.error === 'not_found') {
     access.forget(); // revoked or unknown: start over
     return showVerify();
@@ -86,9 +88,14 @@ function showVerify(message = '') {
   show('verify');
 }
 
+const DEADLINE_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Singapore', day: 'numeric', month: 'long', year: 'numeric' });
+/** "15 February 2027": this guest's own deadline, or the default one (an older backend doesn't send it). */
+const deadlineText = () => DEADLINE_FORMAT.format(new Date(guest?.deadline ?? config.rsvpDeadline));
+
 function enter(g) {
   guest = g;
   document.querySelectorAll('[data-guest-name]').forEach((el) => (el.textContent = g.name));
+  document.querySelectorAll('[data-deadline]').forEach((el) => (el.textContent = deadlineText()));
   return g.response ? showSummary() : showForm(null);
 }
 
@@ -153,7 +160,7 @@ $('verify-form').addEventListener('submit', async (e) => {
     access.set(r.k);
     $('surname').value = '';
     $('last4').value = '';
-    return enter({ k: r.k, name: r.name, seats: r.seats, response: r.response });
+    return enter({ k: r.k, name: r.name, seats: r.seats, deadline: r.deadline, response: r.response });
   }
   if (r.error === 'not_found') return show('notfound');
   if (r.error === 'closed') return show('closed');
@@ -175,17 +182,31 @@ document.querySelectorAll('[data-not-you]').forEach((b) => b.addEventListener('c
 const FIELD_INPUTS = { chineseName: 'chineseName', otherDietary: 'otherDietary' };
 
 function clearFormErrors() {
-  for (const f of ['attending', 'partySize', 'chineseName', 'vegetarian', 'halal', 'otherDietary', 'parking', 'form']) showError(`${f}-error`, '');
+  for (const f of ['attending', 'partySize', 'chineseName', 'vegetarian', 'halal', 'otherCount', 'dietary', 'otherDietary', 'parking', 'form']) showError(`${f}-error`, '');
   $('chineseName').classList.remove('invalid');
   $('otherDietary').classList.remove('invalid');
 }
 
-/** Show the dietary checkbox pills, and the Others text box when Others is ticked. */
+const DIET_KEYS = ['vegetarian', 'halal', 'other'];
+const dietTotal = () => choice.vegetarian + choice.halal + choice.other;
+
+/** Show each dietary head-count, stop the three adding up to more than the party, and show the Others text box when Others is above 0. */
 function updateDietary() {
-  $('dietary-group')
-    .querySelectorAll('[role="checkbox"]')
-    .forEach((b) => b.setAttribute('aria-checked', String(choice[b.dataset.value])));
-  $('other-dietary-wrap').hidden = !choice.other;
+  // a smaller party can't have more dietary choices than people: take the extras off the last row first
+  for (const key of [...DIET_KEYS].reverse()) {
+    if (dietTotal() > choice.party) choice[key] = Math.max(0, choice[key] - (dietTotal() - choice.party));
+  }
+  const full = dietTotal() >= choice.party;
+  document.querySelectorAll('.diet-row').forEach((row) => {
+    const key = row.dataset.diet;
+    row.querySelector('output').textContent = String(choice[key]);
+    row.querySelector('[data-step="-1"]').disabled = choice[key] <= 0;
+    row.querySelector('[data-step="1"]').disabled = full;
+  });
+  $('other-dietary-wrap').hidden = choice.other === 0;
+  const hint = $('dietary-hint');
+  hint.textContent = choice.party > 1 ? `Up to ${choice.party}, one choice per person.` : '';
+  hint.hidden = choice.party <= 1;
 }
 
 function updateAttending() {
@@ -199,6 +220,7 @@ function updateParty() {
   $('party-value').textContent = String(choice.party);
   $('party-minus').disabled = choice.party <= 1;
   $('party-plus').disabled = choice.party >= max;
+  updateDietary();
   const hint = $('party-hint');
   hint.textContent = max === 1 ? 'This invitation is for 1 guest.' : `Your invitation covers up to ${max} guests.`;
   hint.hidden = false;
@@ -208,9 +230,9 @@ function resetForm() {
   choice.attending = null;
   choice.parking = null;
   choice.party = 1;
-  choice.vegetarian = false;
-  choice.halal = false;
-  choice.other = false;
+  choice.vegetarian = 0;
+  choice.halal = 0;
+  choice.other = 0;
   $('chineseName').value = '';
   $('otherDietary').value = '';
   clearFormErrors();
@@ -226,9 +248,9 @@ function showForm(response) {
     choice.attending = response.attending;
     choice.parking = response.parking;
     choice.party = response.partySize ?? 1;
-    choice.vegetarian = response.vegetarian === true;
-    choice.halal = response.halal === true;
-    choice.other = Boolean(response.otherDietary);
+    choice.vegetarian = Number(response.vegetarian) || 0;
+    choice.halal = Number(response.halal) || 0;
+    choice.other = Number(response.otherCount) || 0;
     $('chineseName').value = response.chineseName || '';
     $('otherDietary').value = response.otherDietary || '';
     updateAttending();
@@ -253,22 +275,23 @@ $('parking-group').addEventListener('click', (e) => {
   const b = e.target.closest('[role="radio"]');
   if (!b) return;
   const value = b.dataset.value === 'yes';
-  choice.parking = choice.parking === value ? null : value; // tap again to clear (it's optional)
-  setRadio('parking-group', choice.parking === null ? '' : choice.parking ? 'yes' : 'no');
+  choice.parking = value;
+  showError('parking-error', '');
+  setRadio('parking-group', value ? 'yes' : 'no');
 });
 
 $('dietary-group').addEventListener('click', (e) => {
-  const b = e.target.closest('[role="checkbox"]');
-  if (!b) return;
-  const key = b.dataset.value;
-  choice[key] = !choice[key];
-  showError(`${key === 'other' ? 'otherDietary' : key}-error`, '');
+  const b = e.target.closest('[data-step]');
+  if (!b || b.disabled) return;
+  const key = b.closest('.diet-row').dataset.diet;
+  choice[key] = Math.max(0, choice[key] + Number(b.dataset.step));
+  for (const f of ['vegetarian', 'halal', 'otherCount', 'dietary']) showError(`${f}-error`, '');
   if (key === 'other') {
     $('otherDietary').classList.remove('invalid');
-    if (!choice.other) $('otherDietary').value = ''; // unticking Others discards its text
+    if (choice.other === 0) $('otherDietary').value = ''; // back to 0 discards the text
   }
   updateDietary();
-  if (key === 'other' && choice.other) $('otherDietary').focus();
+  if (key === 'other' && choice.other === 1 && b.dataset.step === '1') $('otherDietary').focus();
 });
 
 $('party-minus').addEventListener('click', () => {
@@ -306,8 +329,8 @@ $('rsvp-form').addEventListener('submit', async (e) => {
       chineseName: $('chineseName').value,
       vegetarian: choice.vegetarian,
       halal: choice.halal,
+      otherCount: choice.other,
       otherDietary: $('otherDietary').value,
-      otherDietaryChecked: choice.other,
       parking: choice.parking,
     },
     guest.seats,
@@ -363,12 +386,12 @@ function summaryRow(label, value, last) {
   return row;
 }
 
-/** "Vegetarian, Halal, Other: no nuts", or "None". */
+/** "2 Vegetarian, 1 Halal, 1 Other: no nuts", or "None". */
 function dietarySummary(r) {
   const parts = [];
-  if (r.vegetarian) parts.push('Vegetarian');
-  if (r.halal) parts.push('Halal');
-  if (r.otherDietary) parts.push(`Other: ${r.otherDietary}`);
+  if (r.vegetarian) parts.push(`${r.vegetarian} Vegetarian`);
+  if (r.halal) parts.push(`${r.halal} Halal`);
+  if (r.otherCount) parts.push(`${r.otherCount} Other: ${r.otherDietary}`);
   return parts.length ? parts.join(', ') : 'None';
 }
 
@@ -384,8 +407,8 @@ function showSummary() {
 
   $('summary').replaceChildren(...rows.map(([l, v], i) => summaryRow(l, v, i === rows.length - 1)));
   $('submitted-message').textContent = r.attending
-    ? "We've got your response — we'll see you on 3 April 2027."
-    : "We've got your response — thank you for letting us know.";
+    ? `We've got your response — we'll see you on 3 April 2027. You can change it until ${deadlineText()}.`
+    : `We've got your response — thank you for letting us know. You can change it until ${deadlineText()}.`;
   show('submitted');
 }
 

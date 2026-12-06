@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 
 const SOURCE = readFileSync(new URL('../backend/Code.gs', import.meta.url), 'utf8');
 
-export const HEADER = ['Name', 'Surname', 'Phone', 'Seats', 'Code', 'Attending', 'Party size', 'Chinese name', 'Vegetarian', 'Halal', 'Other dietary', 'Parking', 'Updated at', 'Notes'];
+export const HEADER = ['Name', 'Surname', 'Phone', 'Seats', 'Code', 'Attending', 'Party size', 'Chinese name', 'Vegetarian', 'Halal', 'Others', 'Other dietary', 'Parking', 'Updated at', 'Notes'];
 export const guest = (name, surname, phone, seats, extra = {}) => {
   const row = [name, surname, phone, seats, ...new Array(HEADER.length - 4).fill('')];
   for (const [h, v] of Object.entries(extra)) row[HEADER.indexOf(h)] = v;
@@ -53,7 +53,7 @@ class FakeSheet {
 
 export function makeEnv({ guests = DEFAULT_GUESTS(), header = HEADER, deadline = DEADLINE, now = BEFORE_DEADLINE } = {}) {
   const sheet = new FakeSheet([header, ...guests]);
-  const env = { sheet, now, lockBusy: false, props: { RSVP_DEADLINE: deadline }, alerts: [], menu: null, errors: [] };
+  const env = { sheet, now, timeZone: 'Asia/Singapore', lockBusy: false, props: { RSVP_DEADLINE: deadline }, alerts: [], menu: null, errors: [] };
   const ui = {
     ButtonSet: { OK: 'OK' },
     alert: (title, message) => env.alerts.push({ title, message }),
@@ -62,7 +62,7 @@ export function makeEnv({ guests = DEFAULT_GUESTS(), header = HEADER, deadline =
   const ctx = {
     console: { error: (...a) => env.errors.push(a.join(' ')), log() {} },
     SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'Guests' ? sheet : null) }),
+      getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'Guests' ? sheet : null), getSpreadsheetTimeZone: () => env.timeZone }),
       getUi: () => ui,
     },
     LockService: {
@@ -82,8 +82,8 @@ export function makeEnv({ guests = DEFAULT_GUESTS(), header = HEADER, deadline =
             .formatToParts(date)
             .map((x) => [x.type, x.value]),
         );
-        assert.equal(fmt, 'yyyy-MM-dd HH:mm:ss');
-        return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+        assert.ok(fmt === 'yyyy-MM-dd HH:mm:ss' || fmt === 'yyyy-MM-dd', fmt);
+        return fmt === 'yyyy-MM-dd' ? `${p.year}-${p.month}-${p.day}` : `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
       },
     },
     ContentService: {

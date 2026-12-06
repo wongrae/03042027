@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RSVP &middot; Rae &amp; Rayven</title>
+<title>RSVP &middot; Rayven &amp; Rae</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/base.css">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Italiana&amp;family=Jost:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/base.css?v=15">
 </head>
-<body>
+<body class="rsvp-page">
 
 <main class="rsvp-shell" style="width:100%; max-width:560px; margin:0 auto; box-sizing:border-box;">
   <a href="../" class="eyebrow" style="text-decoration:none; display:inline-block; margin-bottom:48px;">&larr; Back</a>
   <div style="margin-bottom:44px;">
-    <h1 class="serif rsvp-title" style="font-weight:500; margin:0 0 6px;">RSVP</h1>
-    <p class="eyebrow" style="font-style:normal; margin:0;">Rae &amp; Rayven &middot; 3 April 2027</p>
+    <h1 class="serif rsvp-title" style="margin:0 0 18px;">RSVP</h1>
+    <p class="eyebrow" style="font-style:normal; margin:0;">Rayven &amp; Rae</p>
+    <p class="eyebrow" style="font-style:normal; margin:6px 0 0;">3 April 2027 &middot; 11.15am &ndash; 3pm</p>
+    <p class="eyebrow" style="font-style:normal; margin:6px 0 0;">Red House Seafood, Grand Copthorne</p>
   </div>
 
   <!-- ============ STATE: LOADING ============ -->
@@ -26,7 +28,7 @@
 
   <!-- ============ STATE: VERIFY (surname + last 4 digits of phone) ============ -->
   <section id="state-verify" hidden>
-    <p class="serif" style="font-size:19px; font-style:italic; color:var(--ink); margin:0 0 28px; line-height:1.5;">Let's find your invitation &mdash; enter your surname and the last 4 digits of your phone number.</p>
+    <p class="rsvp-lead">Let's find your invitation &mdash; enter your surname and the last 4 digits of your phone number.</p>
     <form id="verify-form" novalidate>
       <label class="field-label" for="surname">Surname</label>
       <input class="field" id="surname" name="surname" type="text" placeholder="e.g. Tan" autocomplete="family-name" autocapitalize="words" spellcheck="false" aria-describedby="surname-error" style="margin-bottom:6px;">
@@ -39,16 +41,16 @@
       <p class="field-error" id="verify-error" role="alert" hidden style="margin:18px 0 0;"></p>
       <button class="btn-primary" id="verify-submit" type="submit" style="margin-top:28px;">Continue</button>
     </form>
-    <p class="eyebrow" style="font-style:normal; margin-top:20px; font-size:10.5px; letter-spacing:.08em;">we check this against our guest list &mdash; no account needed</p>
+    <p class="eyebrow" style="font-style:normal; margin-top:20px; letter-spacing:.08em;">we check this against our guest list &mdash; no account needed</p>
     <p class="note help-note" style="margin:14px 0 0;">Unable to verify? Please reach out to Rae or Rayven.</p>
   </section>
 
   <!-- ============ STATE: NO MATCH (blocked, nothing created) ============ -->
   <section id="state-notfound" hidden>
     <div class="card" style="padding:32px 28px; margin-bottom:24px;">
-      <p class="serif" tabindex="-1" data-focus style="font-size:24px; margin:0 0 10px;">We couldn't find your invitation</p>
-      <p style="font-size:14.5px; color:var(--ink-muted); line-height:1.6; margin:0 0 12px;">Please double-check your surname and the last 4 digits of your phone number, then try again.</p>
-      <p class="help-note" style="font-size:14.5px; color:var(--ink-muted); line-height:1.6; margin:0;">Still unable to verify? Please reach out to Rae or Rayven.</p>
+      <p class="serif" tabindex="-1" data-focus style="font-size:26px; margin:0 0 12px;">We couldn't find your invitation</p>
+      <p style="font-size:16px; color:var(--ink-soft); line-height:1.6; margin:0 0 12px;">Please double-check your surname and the last 4 digits of your phone number, then try again.</p>
+      <p class="help-note" style="font-size:16px; color:var(--ink-soft); line-height:1.6; margin:0;">Still unable to verify? Please reach out to Rae or Rayven.</p>
     </div>
     <button class="btn-outline" id="try-again" type="button">Try again</button>
   </section>
@@ -56,16 +58,17 @@
   <!-- ============ STATE: COULDN'T REACH THE SERVER ============ -->
   <section id="state-error" hidden>
     <div class="card" style="padding:32px 28px; margin-bottom:24px;">
-      <p class="serif" tabindex="-1" data-focus style="font-size:24px; margin:0 0 10px;">We couldn't reach the guest list</p>
-      <p style="font-size:14.5px; color:var(--ink-muted); line-height:1.6; margin:0;">Please check your connection and try again. If it keeps happening, reach out to Rae or Rayven.</p>
+      <p class="serif" tabindex="-1" data-focus style="font-size:26px; margin:0 0 12px;">We couldn't reach the guest list</p>
+      <p style="font-size:16px; color:var(--ink-soft); line-height:1.6; margin:0;">Please check your connection and try again. If it keeps happening, reach out to Rae or Rayven.</p>
     </div>
     <button class="btn-outline" id="retry-load" type="button">Try again</button>
   </section>
 
   <!-- ============ STATE: MATCHED, RSVP FORM ============ -->
   <section id="state-form" hidden>
-    <p class="serif" tabindex="-1" data-focus style="font-size:24px; margin:0 0 4px;">Hi, <span data-guest-name></span></p>
-    <p style="font-size:14px; color:var(--ink-muted); margin:0 0 4px; line-height:1.6;" data-form-intro>We're so glad you're on the list. Let us know if you'll be joining us.</p>
+    <p class="serif" tabindex="-1" data-focus style="font-size:30px; margin:0 0 8px;">Hi, <span data-guest-name></span></p>
+    <p style="font-size:14px; color:var(--ink-soft); margin:0 0 4px; line-height:1.6;" data-form-intro>Let us know if you'll be joining us.</p>
+    <p style="font-size:15px; font-weight:500; color:var(--ink); margin:0 0 4px; line-height:1.6;">Please reply by <span data-deadline></span>.</p>
     <p class="note" style="margin:0 0 36px;"><button class="link-button" type="button" data-not-you>Not you?</button></p>
 
     <form id="rsvp-form" novalidate>
@@ -91,24 +94,46 @@
         </div>
 
         <div style="margin-bottom:28px;">
-          <label class="field-label" for="chineseName">Full Chinese name of main guest <span style="opacity:.6;">(optional)</span></label>
+          <label class="field-label" for="chineseName">Full Chinese name of main guest <span style="opacity:.6;">(if applicable)</span></label>
           <input class="field" id="chineseName" type="text" lang="zh" maxlength="20" autocomplete="off" placeholder="e.g. 陈大文">
           <p class="field-error" id="chineseName-error" hidden></p>
         </div>
 
-        <fieldset style="border:0; padding:0; margin:0 0 28px;">
-          <legend class="field-label" style="padding:0;">Dietary restrictions <span style="opacity:.6;">(tick any that apply)</span></legend>
-          <div role="group" aria-label="Dietary restrictions" style="display:flex; gap:10px;" id="dietary-group">
-            <button type="button" class="pill-choice" role="checkbox" aria-checked="false" data-value="vegetarian" style="flex:1;">Vegetarian</button>
-            <button type="button" class="pill-choice" role="checkbox" aria-checked="false" data-value="halal" style="flex:1;">Halal</button>
-            <button type="button" class="pill-choice" role="checkbox" aria-checked="false" data-value="other" aria-controls="other-dietary-wrap" style="flex:1;">Others</button>
+        <fieldset style="border:0; padding:0; margin:0 0 28px;" id="dietary-group">
+          <legend class="field-label" style="padding:0;">Dietary restrictions <span style="opacity:.6;">(how many in your party, if any)</span></legend>
+          <div class="diet-row" data-diet="vegetarian">
+            <span class="diet-name" id="diet-vegetarian-label">Vegetarian</span>
+            <div class="stepper" role="group" aria-labelledby="diet-vegetarian-label">
+              <button type="button" data-step="-1" aria-label="One fewer vegetarian">&minus;</button>
+              <output aria-live="polite">0</output>
+              <button type="button" data-step="1" aria-label="One more vegetarian">+</button>
+            </div>
+          </div>
+          <div class="diet-row" data-diet="halal">
+            <span class="diet-name" id="diet-halal-label">Halal</span>
+            <div class="stepper" role="group" aria-labelledby="diet-halal-label">
+              <button type="button" data-step="-1" aria-label="One fewer halal">&minus;</button>
+              <output aria-live="polite">0</output>
+              <button type="button" data-step="1" aria-label="One more halal">+</button>
+            </div>
+          </div>
+          <div class="diet-row" data-diet="other">
+            <span class="diet-name" id="diet-other-label">Others</span>
+            <div class="stepper" role="group" aria-labelledby="diet-other-label">
+              <button type="button" data-step="-1" aria-label="One fewer others">&minus;</button>
+              <output aria-live="polite">0</output>
+              <button type="button" data-step="1" aria-label="One more others">+</button>
+            </div>
           </div>
           <p class="field-error" id="vegetarian-error" hidden></p>
           <p class="field-error" id="halal-error" hidden></p>
+          <p class="field-error" id="otherCount-error" hidden></p>
+          <p class="field-error" id="dietary-error" hidden></p>
           <div id="other-dietary-wrap" style="margin-top:12px;" hidden>
             <input class="field" id="otherDietary" aria-label="Other dietary restrictions" type="text" maxlength="300" placeholder="Please specify, e.g. no beef, nut allergy">
             <p class="field-error" id="otherDietary-error" hidden></p>
           </div>
+          <p class="note" id="dietary-hint" style="margin:8px 0 0;" hidden></p>
         </fieldset>
 
         <fieldset style="border:0; padding:0; margin:0 0 28px;">
@@ -124,14 +149,14 @@
       <p class="field-error" id="form-error" role="alert" hidden style="margin:18px 0 0;"></p>
       <button class="btn-primary" id="form-submit" type="submit" style="margin-top:34px;">Send RSVP</button>
       <p style="text-align:center; margin:14px 0 0;" id="cancel-edit-wrap" hidden><button class="link-button note" type="button" id="cancel-edit">Cancel</button></p>
-      <p class="eyebrow" style="font-style:normal; margin-top:18px; font-size:10.5px; letter-spacing:.08em; text-align:center;">you can come back and update this anytime before the rsvp deadline</p>
+      <p class="eyebrow" style="font-style:normal; margin-top:18px; letter-spacing:.08em; text-align:center;">you can come back and update this until <span data-deadline></span></p>
     </form>
   </section>
 
   <!-- ============ STATE: SUBMITTED / EDIT IN PLACE ============ -->
   <section id="state-submitted" hidden>
-    <p class="serif" tabindex="-1" data-focus style="font-size:26px; margin:0 0 6px;">Thank you, <span data-guest-name></span></p>
-    <p style="font-size:14px; color:var(--ink-muted); margin:0 0 30px; line-height:1.6;" id="submitted-message"></p>
+    <p class="serif" tabindex="-1" data-focus style="font-size:30px; margin:0 0 8px;">Thank you, <span data-guest-name></span></p>
+    <p style="font-size:16px; color:var(--ink-soft); margin:0 0 30px; line-height:1.6;" id="submitted-message"></p>
     <div class="card" style="padding:28px; margin-bottom:28px;" id="summary"></div>
     <button class="btn-outline" id="edit-rsvp" type="button">Edit my RSVP</button>
     <p class="note" style="margin:22px 0 0;"><a href="../">Back to the website</a> &middot; <button class="link-button" type="button" data-not-you>Not you?</button></p>
@@ -140,8 +165,8 @@
   <!-- ============ STATE: RSVP CLOSED (outside Phase 1) ============ -->
   <section id="state-closed" hidden>
     <div class="card" style="padding:32px 28px; margin-bottom:24px;">
-      <p class="serif" tabindex="-1" data-focus style="font-size:24px; margin:0 0 10px;">RSVPs have closed</p>
-      <p style="font-size:14.5px; color:var(--ink-muted); line-height:1.6; margin:0;">We're no longer taking responses online. If you need to get in touch, please reach out to Rae or Rayven directly.</p>
+      <p class="serif" tabindex="-1" data-focus style="font-size:26px; margin:0 0 12px;">RSVPs have closed</p>
+      <p style="font-size:16px; color:var(--ink-soft); line-height:1.6; margin:0;">We're no longer taking responses online. If you need to get in touch, please reach out to Rae or Rayven directly.</p>
     </div>
     <a class="btn-outline" href="../">Back to the website</a>
   </section>

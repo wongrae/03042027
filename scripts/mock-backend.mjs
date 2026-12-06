@@ -9,21 +9,23 @@
 //   GET  /__mock/state                              → the whole fake sheet (includes phones!)
 //   POST /__mock/set {"now":"<ISO>"|null, "deadline":"<ISO>"}  → fake the backend clock / deadline
 import { createServer } from 'node:http';
-import { makeEnv, guest } from './fake-google.mjs';
+import { makeEnv, guest, HEADER } from './fake-google.mjs';
 import { config } from '../site/js/config.js';
 
 const port = Number(process.argv[2] || process.env.MOCK_PORT || 8787);
 
 const env = makeEnv({
+  header: [...HEADER, 'Deadline'],
   deadline: config.rsvpDeadline,
   guests: [
     guest('Alex & Sam Tan', 'Tan', '+65 8123 4567', 4),
-    guest('Jamie Lim', 'Lim', '+65 9000 1111', 2),
+    guest('Jamie Lim', 'Lim', '+65 9000 1111', 2), // gets her own later deadline, below
     guest('Chris Ng', 'Ng', '9123 4567', 1),
     guest('Pat Lee', 'Lee', '8000 2222', 2), // Lee + 2222 …
     guest('Robin Lee', 'Lee', '9000 2222', 2), // … is ambiguous with the row above
   ],
 });
+env.sheet.data[2][HEADER.length] = '2027-02-20';
 let fakeNow = null;
 env.ctx.now_ = () => (fakeNow ?? Date.now());
 

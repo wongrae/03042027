@@ -20,13 +20,15 @@ You and Rayven edit the Sheet like any spreadsheet. Changes show up on the live 
 | `Surname` | ✅ | Used to verify. Case, spaces and punctuation are ignored. |
 | `Phone` | ✅ | Their mobile number. Only the **last 4 digits** are used to verify. Never shown on the site. |
 | `Seats` | ✅ | Most people the invitation covers (a whole number, 1 or more). Caps their party size. |
+| `Deadline` | ✅ (optional) | This guest's own RSVP deadline, as a date such as `2027-02-15` or `15 Feb 2027` (or a real date cell). It runs to the **end of that day, Singapore time**. Leave blank to use `RSVP_DEADLINE` (step 2 of the deploy section). The column itself is optional: without it everyone uses the default. The guest sees the date in the form. The home page's RSVP button and countdown still switch on the default date. |
 | `Code` | auto | Hidden device code, created when the guest first verifies. Don't edit. |
 | `Attending` | auto | `Attending` / `Declined` once they reply |
 | `Party size` | auto | |
 | `Chinese name` | auto | Main guest's full Chinese name, if they gave one (Chinese characters only) |
-| `Vegetarian` | auto | `Yes` if ticked, blank otherwise. Count with `=COUNTIF(<column>, "Yes")` |
-| `Halal` | auto | `Yes` if ticked, blank otherwise |
-| `Other dietary` | auto | What the guest wrote after ticking **Others** |
+| `Vegetarian` | auto | How many in the party are vegetarian; blank for none. Total with `=SUM(<column>)`. (Replies saved as `Yes` before the counts existed read as 1.) |
+| `Halal` | auto | How many are halal; blank for none |
+| `Others` | auto | How many have some other restriction; blank for none. **New column: add this header before deploying the new script.** |
+| `Other dietary` | auto | What the guest wrote for those others |
 | `Parking` | auto | `Yes` / `No` |
 | `Updated at` | auto | Singapore time of their latest save |
 | `Notes` | ✅ (optional) | Your own notes. Ignored by the site. |

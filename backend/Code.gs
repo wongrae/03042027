@@ -5,10 +5,13 @@
  * app: Execute as "Me", access "Anyone". See backend/README.md for setup.
  *
  * API (JSON):
- *   POST {action:"verify", surname, last4}  -> {ok, k, name, seats, open, response}
- *   GET  ?action=get&k=<code>               -> {ok, name, seats, open, response}
+ *   POST {action:"verify", surname, last4}  -> {ok, k, name, seats, deadline, open, response}
+ *   GET  ?action=get&k=<code>               -> {ok, name, seats, deadline, open, response}
+ *   deadline: when this guest's RSVP closes (ISO, +08:00): their Deadline cell (to the end of that day,
+ *   Singapore time) or, if blank, the RSVP_DEADLINE script property.
  *   POST {action:"save", k, response}       -> {ok, response}
- *   response: {attending, partySize, chineseName, vegetarian, halal, otherDietary, parking}
+ *   response: {attending, partySize, chineseName, vegetarian, halal, otherCount, otherDietary, parking}
+ *   (vegetarian, halal and otherCount are head-counts)
  *   errors: {ok:false, error: "not_found" | "closed" | "invalid" (+fields) |
  *            "bad_request" | "busy" | "config" | "server"}
  *
@@ -30,15 +33,18 @@ var HEADERS = {
   chineseName: 'Chinese name',
   vegetarian: 'Vegetarian',
   halal: 'Halal',
+  otherCount: 'Others',
   otherDietary: 'Other dietary',
   parking: 'Parking',
   updatedAt: 'Updated at',
 };
+/** Optional column: a guest's own RSVP deadline (a date). Blank, or no such column, means the RSVP_DEADLINE script property. */
+var DEADLINE_HEADER = 'Deadline';
 var REQUIRED_HEADERS = [
   'name', 'surname', 'phone', 'seats', 'code', 'attending', 'partySize',
-  'chineseName', 'vegetarian', 'halal', 'otherDietary', 'parking', 'updatedAt',
+  'chineseName', 'vegetarian', 'halal', 'otherCount', 'otherDietary', 'parking', 'updatedAt',
 ];
-var TEXT_COLUMNS = ['code', 'attending', 'chineseName', 'vegetarian', 'halal', 'otherDietary', 'parking', 'updatedAt'];
+var TEXT_COLUMNS = ['code', 'attending', 'chineseName', 'vegetarian', 'halal', 'otherCount', 'otherDietary', 'parking', 'updatedAt'];
 
 var CODE_LENGTH = 12;
 var CODE_PATTERN = /^[A-Za-z0-9]{12}$/;
@@ -94,7 +100,7 @@ function respond_(fn) {
 // ---------------------------------------------------------------------------
 
 function handleVerify_(surname, last4Input) {
-  if (!isOpen_()) return { ok: false, error: 'closed' };
+  defaultDeadline_(); // fails loudly if the script property is missing or invalid
   if (typeof surname !== 'string' || typeof last4Input !== 'string') return { ok: false, error: 'not_found' };
   if (!normaliseSurname_(surname) || !isValidLast4_(last4Input)) return { ok: false, error: 'not_found' };
 
@@ -107,32 +113,35 @@ function handleVerify_(surname, last4Input) {
       row.code = newCode_(table.rows);
       writeText_(table, row, 'code', row.code);
     }
-    return { ok: true, k: row.code, name: row.name, seats: row.seats, open: true, response: responseOf_(row) };
+    if (!isOpenFor_(row)) return { ok: false, error: 'closed' };
+    return { ok: true, k: row.code, name: row.name, seats: row.seats, deadline: deadlineOf_(row), open: true, response: responseOf_(row) };
   });
 }
 
 function handleGet_(k) {
   var row = findByCode_(readTable_().rows, k);
   if (!row) return { ok: false, error: 'not_found' };
-  return { ok: true, name: row.name, seats: row.seats, open: isOpen_(), response: responseOf_(row) };
+  return { ok: true, name: row.name, seats: row.seats, deadline: deadlineOf_(row), open: isOpenFor_(row), response: responseOf_(row) };
 }
 
 function handleSave_(k, response) {
-  if (!isOpen_()) return { ok: false, error: 'closed' };
+  defaultDeadline_();
   if (!isCodeFormat_(k)) return { ok: false, error: 'not_found' };
 
   return withLock_(function () {
     var table = readTable_(); // read inside the lock: rows may have moved
     var row = findByCode_(table.rows, k);
     if (!row) return { ok: false, error: 'not_found' };
+    if (!isOpenFor_(row)) return { ok: false, error: 'closed' };
     var check = validateResponse_(response, row.seats);
     if (!check.ok) return { ok: false, error: 'invalid', fields: check.fields };
     var v = check.value;
     writeText_(table, row, 'attending', v.attending ? 'Attending' : 'Declined');
     writeCell_(table, row, 'partySize', v.partySize === null ? '' : v.partySize);
     writeText_(table, row, 'chineseName', v.chineseName);
-    writeText_(table, row, 'vegetarian', v.vegetarian ? 'Yes' : '');
-    writeText_(table, row, 'halal', v.halal ? 'Yes' : '');
+    writeText_(table, row, 'vegetarian', v.vegetarian ? String(v.vegetarian) : '');
+    writeText_(table, row, 'halal', v.halal ? String(v.halal) : '');
+    writeText_(table, row, 'otherCount', v.otherCount ? String(v.otherCount) : '');
     writeText_(table, row, 'otherDietary', v.otherDietary);
     writeText_(table, row, 'parking', v.parking === null ? '' : v.parking ? 'Yes' : 'No');
     writeText_(table, row, 'updatedAt', Utilities.formatDate(new Date(now_()), 'Asia/Singapore', 'yyyy-MM-dd HH:mm:ss'));
@@ -148,16 +157,56 @@ function now_() {
   return Date.now();
 }
 
-/** RSVPs are open while now < RSVP_DEADLINE (Script Property, ISO with +08:00). */
-function isOpen_() {
+/** The default deadline: RSVP_DEADLINE (Script Property, ISO with +08:00), as a string. */
+function defaultDeadline_() {
   var raw = PropertiesService.getScriptProperties().getProperty('RSVP_DEADLINE');
-  var deadline = raw ? Date.parse(raw) : NaN;
-  if (isNaN(deadline)) {
+  if (!raw || isNaN(Date.parse(raw))) {
     var err = new Error('Script property RSVP_DEADLINE is missing or not a valid date');
     err.code = 'config';
     throw err;
   }
-  return now_() < deadline;
+  return raw;
+}
+
+/** When this guest's RSVP closes: their Deadline cell (end of that day, Singapore time), else the default. */
+function deadlineOf_(row) {
+  return row.deadlineDay ? row.deadlineDay + 'T23:59:59+08:00' : defaultDeadline_();
+}
+
+/** A guest can RSVP while now < their deadline. */
+function isOpenFor_(row) {
+  return now_() < Date.parse(deadlineOf_(row));
+}
+
+var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/**
+ * A Deadline cell as 'yyyy-mm-dd', '' if blank, or null if it isn't a date. A real date cell arrives as a Date
+ * (read in the spreadsheet's own time zone); text can be "2027-02-15" or "15 Feb 2027".
+ */
+function parseDeadlineDay_(value, timeZone) {
+  if (Object.prototype.toString.call(value) === '[object Date]') {
+    return isNaN(value.getTime()) ? null : Utilities.formatDate(value, timeZone, 'yyyy-MM-dd');
+  }
+  var text = String(value === undefined || value === null ? '' : value).trim();
+  if (!text) return '';
+  var y, m, d;
+  var iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+  var words = /^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/.exec(text);
+  if (iso) {
+    y = Number(iso[1]);
+    m = Number(iso[2]);
+    d = Number(iso[3]);
+  } else if (words) {
+    d = Number(words[1]);
+    m = MONTHS.indexOf(words[2].slice(0, 3).toLowerCase()) + 1;
+    y = Number(words[3]);
+  } else {
+    return null;
+  }
+  var check = new Date(Date.UTC(y, m - 1, d));
+  if (m < 1 || m > 12 || check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return null;
+  return y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d;
 }
 
 // ---------------------------------------------------------------------------
@@ -181,12 +230,24 @@ function readTable_() {
     if (idx < 0) throw new Error('Missing column header "' + HEADERS[key] + '"');
     col[key] = idx;
   });
+  var deadlineCol = -1;
+  for (var h = 0; h < headerRow.length; h++) {
+    if (String(headerRow[h]).trim().toLowerCase() === DEADLINE_HEADER.toLowerCase()) {
+      deadlineCol = h;
+      break;
+    }
+  }
+  var timeZone = deadlineCol >= 0 ? SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() : 'Asia/Singapore';
   var rows = [];
   for (var r = 1; r < values.length; r++) {
     var v = values[r];
+    var deadlineDay = deadlineCol >= 0 ? parseDeadlineDay_(v[deadlineCol], timeZone) : '';
     var surnameText = String(v[col.surname] === undefined ? '' : v[col.surname]);
     rows.push({
       sheetRow: r + 1, // 1-based row number in the sheet
+      // 'yyyy-mm-dd' from the Deadline column; '' when blank, absent or not a date (then the default applies)
+      deadlineDay: deadlineDay || '',
+      deadlineBad: deadlineDay === null,
       // greeting name: the Name column, or the surname if Name is blank
       name: String(v[col.name] === undefined ? '' : v[col.name]).trim() || surnameText.trim(),
       surname: surnameText,
@@ -198,6 +259,7 @@ function readTable_() {
       chineseName: String(v[col.chineseName] === undefined ? '' : v[col.chineseName]).trim(),
       vegetarian: String(v[col.vegetarian] === undefined ? '' : v[col.vegetarian]).trim(),
       halal: String(v[col.halal] === undefined ? '' : v[col.halal]).trim(),
+      otherCount: String(v[col.otherCount] === undefined ? '' : v[col.otherCount]).trim(),
       otherDietary: String(v[col.otherDietary] === undefined ? '' : v[col.otherDietary]),
       parking: String(v[col.parking] === undefined ? '' : v[col.parking]).trim(),
     });
@@ -227,11 +289,19 @@ function responseOf_(row) {
     attending: attending,
     partySize: attending && isFinite(n) && String(row.partySize) !== '' ? n : null,
     chineseName: attending ? unguard_(row.chineseName) : '',
-    vegetarian: attending && row.vegetarian === 'Yes',
-    halal: attending && row.halal === 'Yes',
+    vegetarian: attending ? storedCount_(row.vegetarian) : 0,
+    halal: attending ? storedCount_(row.halal) : 0,
+    otherCount: attending ? storedCount_(row.otherCount === '' && row.otherDietary ? '1' : row.otherCount) : 0,
     otherDietary: attending ? unguard_(row.otherDietary) : '',
     parking: row.parking === 'Yes' ? true : row.parking === 'No' ? false : null,
   };
+}
+
+/** A head-count from a sheet cell: a number, or "Yes" from the old tick boxes (= 1); anything else is 0. */
+function storedCount_(text) {
+  if (text === 'Yes') return 1;
+  var n = Number(text);
+  return text !== '' && isFinite(n) && n % 1 === 0 && n > 0 ? n : 0;
 }
 
 function writeCell_(table, row, key, value) {
@@ -353,8 +423,9 @@ function validateResponse_(response, seats) {
       attending: false,
       partySize: null,
       chineseName: '',
-      vegetarian: false,
-      halal: false,
+      vegetarian: 0,
+      halal: 0,
+      otherCount: 0,
       otherDietary: '',
       parking: null,
     });
@@ -375,21 +446,28 @@ function validateResponse_(response, seats) {
     fields.chineseName = 'Please keep this under ' + MAX_CHINESE_NAME + ' characters.';
   }
 
-  var vegetarian = r.vegetarian === undefined ? false : r.vegetarian;
-  if (typeof vegetarian !== 'boolean') fields.vegetarian = 'Please tick or untick Vegetarian.';
-  var halal = r.halal === undefined ? false : r.halal;
-  if (typeof halal !== 'boolean') fields.halal = 'Please tick or untick Halal.';
+  var vegetarian = count_(r.vegetarian, partySize, maxParty);
+  if (vegetarian === null) fields.vegetarian = 'Please choose between 0 and ' + maxParty + '.';
+  var halal = count_(r.halal, partySize, maxParty);
+  if (halal === null) fields.halal = 'Please choose between 0 and ' + maxParty + '.';
 
-  var otherDietary = r.otherDietaryChecked === false ? '' : typeof r.otherDietary === 'string' ? r.otherDietary.trim() : '';
-  if (r.otherDietaryChecked === true && !otherDietary) {
+  var text = typeof r.otherDietary === 'string' ? r.otherDietary.trim() : '';
+  var otherCount = count_(r.otherCount === undefined ? (text ? 1 : 0) : r.otherCount, partySize, maxParty);
+  if (otherCount === null) fields.otherCount = 'Please choose between 0 and ' + maxParty + '.';
+  var otherDietary = otherCount === 0 ? '' : text;
+  if (otherCount > 0 && !otherDietary) {
     fields.otherDietary = 'Please tell us about the other dietary restriction.';
   } else if (otherDietary.length > MAX_DIETARY) {
     fields.otherDietary = 'Please keep this under ' + MAX_DIETARY + ' characters.';
   }
 
+  if (partySize !== null && !fields.vegetarian && !fields.halal && !fields.otherCount && vegetarian + halal + otherCount > partySize) {
+    fields.dietary = "Dietary choices can't cover more than the " + partySize + ' in your party.';
+  }
+
   var parking = null;
   if (r.parking === true || r.parking === false) parking = r.parking;
-  else if (r.parking !== null && r.parking !== undefined) fields.parking = 'Please choose yes or no.';
+  else fields.parking = 'Please choose yes or no.';
 
   return finish_(fields, {
     attending: true,
@@ -397,9 +475,17 @@ function validateResponse_(response, seats) {
     chineseName: chineseName,
     vegetarian: vegetarian,
     halal: halal,
+    otherCount: otherCount,
     otherDietary: otherDietary,
     parking: parking,
   });
+}
+
+/** A head-count of 0 to the party size (or the invitation's seats while the party size is unset); null if it isn't one. */
+function count_(value, partySize, maxParty) {
+  var n = value === undefined || value === null ? 0 : value === true ? 1 : value === false ? 0 : value;
+  var top = partySize === null ? maxParty : partySize;
+  return typeof n === 'number' && n % 1 === 0 && n >= 0 && n <= top ? n : null;
 }
 
 function finish_(fields, value) {
@@ -475,6 +561,7 @@ function findGuestListProblems_(rows) {
     if (!normaliseSurname_(row.surname)) problems.push({ sheetRow: row.sheetRow, message: 'missing Surname' });
     if (!last4_(row.phone)) problems.push({ sheetRow: row.sheetRow, message: 'Phone is missing or has fewer than 4 digits' });
     if (row.seats === null) problems.push({ sheetRow: row.sheetRow, message: 'Seats is missing or not a whole number of 1 or more' });
+    if (row.deadlineBad) problems.push({ sheetRow: row.sheetRow, message: 'Deadline is not a date (use e.g. 2027-02-15); the default deadline applies instead' });
     var key = guestKey_(row.surname, row.phone);
     if (key) (groups[key] = groups[key] || []).push(row);
   });
