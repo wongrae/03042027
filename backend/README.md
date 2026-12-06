@@ -52,7 +52,7 @@ You and Rayven edit the Sheet like any spreadsheet. Changes show up on the live 
 ## 3. Set the RSVP deadline
 
 1. In the Apps Script editor: **Project Settings** (⚙️) → **Script Properties** → **Add script property**.
-2. Property: `RSVP_DEADLINE` — Value: the last moment RSVPs are accepted, with the Singapore offset, e.g. `2027-03-01T23:59:59+08:00`.
+2. Property: `RSVP_DEADLINE` — Value: the moment RSVPs close (a save at exactly this instant is refused, so the last accepted one is just before it), with the Singapore offset, e.g. `2027-03-01T23:59:59+08:00`.
 3. **This must be the same moment as `rsvpDeadline` in `site/js/config.js`.** The site uses its copy to decide what to show; the script uses this one to refuse late saves.
 
 Until this property is set, every request returns a `config` error.
