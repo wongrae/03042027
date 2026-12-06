@@ -238,6 +238,24 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .invite-timeline-ink{fill:rgb(184,70,66);}
 .info-art .invite-time{position:absolute; transition:opacity .5s ease, transform .5s ease;}
 .info-art .invite-time.waiting{opacity:0; transform:translateY(10px);}
+/* Small movements in the three drawings. The picture has those parts cut out (scripts/cut-time-parts.mjs) and
+   they sit back in place on top, so with no motion it looks exactly like the original. They only move
+   while the drawing is on screen (.live, from invite-motion.js). */
+.info-art .invite-part{position:absolute; height:auto; pointer-events:none; animation-play-state:paused;}
+.invite-time.live .invite-part{animation-play-state:running;}
+.invite-ball{transform-origin:42% 0; animation:ball-sway 3.6s ease-in-out infinite alternate, ball-shimmer 1.9s ease-in-out infinite;}
+.invite-flame-a{transform-origin:50% 100%; animation:flame-a 1.7s ease-in-out infinite;}
+.invite-flame-b{transform-origin:50% 100%; animation:flame-b 2.2s ease-in-out infinite;}
+.invite-hand-a{transform-origin:100% 52%; animation:hand-a 6s ease-in-out infinite;}
+.invite-hand-b{transform-origin:0 46%; animation:hand-b 6s ease-in-out infinite;}
+@keyframes ball-sway{from{transform:rotate(-9deg);} to{transform:rotate(9deg);}}
+@keyframes ball-shimmer{0%, 100%{opacity:1;} 50%{opacity:.5;}}
+@keyframes flame-a{0%, 100%{transform:none; opacity:1;} 25%{transform:rotate(-7deg) scale(.8, 1.25); opacity:.75;} 55%{transform:rotate(5deg) scale(1.1, .85); opacity:1;} 80%{transform:rotate(-4deg) scale(.9, 1.15); opacity:.85;}}
+@keyframes flame-b{0%, 100%{transform:none; opacity:1;} 30%{transform:rotate(7deg) scale(.8, 1.25); opacity:.75;} 60%{transform:rotate(-5deg) scale(1.1, .85); opacity:1;} 85%{transform:rotate(4deg) scale(.9, 1.15); opacity:.85;}}
+/* An occasional tiny wiggle: still most of the cycle. */
+@keyframes hand-a{0%, 22%, 100%{transform:none;} 4%{transform:rotate(-14deg);} 9%{transform:rotate(11deg);} 14%{transform:rotate(-8deg);} 19%{transform:rotate(4deg);}}
+@keyframes hand-b{0%, 8%, 30%, 100%{transform:none;} 12%{transform:rotate(14deg);} 17%{transform:rotate(-11deg);} 22%{transform:rotate(8deg);} 27%{transform:rotate(-4deg);}}
+@media (prefers-reduced-motion: reduce){ .info-art .invite-part{animation:none;} }
 /* pointer-events: the section lets taps through while it overlaps the hero. */
 /* RSVP: the designer's button, with three pen flicks. Every 3 seconds, and when pressed, it dips and they flick. */
 .invite-rsvp{position:absolute; z-index:1; pointer-events:auto; left:66.279%; top:39.93%; width:22.171%; -webkit-tap-highlight-color:transparent;} /* 855, 1908.5, 286 */

@@ -15,6 +15,7 @@ import { photoLayout } from './photo-layout.js';
 import { initInviteStack } from './invite-stack.js';
 import { initInviteCircle } from './invite-circle.js';
 import { initInviteTimeline } from './invite-timeline.js';
+import { initInviteMotion } from './invite-motion.js';
 import { initInviteDirections } from './invite-directions.js';
 import { initInviteRsvp } from './invite-rsvp.js';
 import { initInviteCountdown } from './invite-countdown.js';
@@ -81,6 +82,7 @@ initPolaroidStack({ sources: config.stackPhotos, captions: config.stackCaptions,
 initInviteStack();
 initInviteCircle();
 initInviteTimeline();
+initInviteMotion();
 initInviteDirections();
 
 (async () => {
