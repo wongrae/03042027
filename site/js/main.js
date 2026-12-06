@@ -16,6 +16,7 @@ import { initInviteStack } from './invite-stack.js';
 import { initInviteCircle } from './invite-circle.js';
 import { initInviteTimeline } from './invite-timeline.js';
 import { initInviteMotion } from './invite-motion.js';
+import { initInviteRibbon } from './invite-ribbon.js';
 import { initInviteDirections } from './invite-directions.js';
 import { initInviteRsvp } from './invite-rsvp.js';
 import { initInviteCountdown } from './invite-countdown.js';
@@ -83,6 +84,7 @@ initInviteStack();
 initInviteCircle();
 initInviteTimeline();
 initInviteMotion();
+initInviteRibbon();
 initInviteDirections();
 
 (async () => {
