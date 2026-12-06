@@ -102,3 +102,17 @@ test('blocked storage on localhost falls back to the configured URL', () => {
 test('empty config gives an empty URL', () => {
   assert.equal(resolveApiUrl(loc('example.com'), store(), { apiUrl: '' }), '');
 });
+
+test('warmUp sends a plain GET (no body, no extra headers) and never throws, even offline or on a non-JSON reply', async () => {
+  const { calls, fetchFn } = recorder({ ok: false, error: 'bad_request' });
+  await createApi({ apiUrl: URL_, fetchFn }).warmUp();
+  assert.equal(calls[0].url, `${URL_}?action=warm`);
+  assert.equal(calls[0].init.method, 'GET');
+  assert.equal(calls[0].init.body, undefined);
+  assert.equal(calls[0].init.headers, undefined); // nothing that triggers a preflight
+
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  await createApi({ apiUrl: URL_, fetchFn: offline }).warmUp();
+  await createApi({ apiUrl: URL_, fetchFn: async () => ({ json: async () => { throw new Error('html'); } }) }).warmUp();
+  await createApi({ apiUrl: '', fetchFn }).warmUp(); // no backend configured
+});

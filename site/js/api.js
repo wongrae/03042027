@@ -70,6 +70,17 @@ export function createApi({ apiUrl, fetchFn = globalThis.fetch, timeoutMs = 1500
     request(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
 
   return {
+    /**
+     * Wake the backend while the guest is still typing: Apps Script goes to sleep when idle and the first request after
+     * that can take several seconds. The backend turns this action away at once, so it reads nothing. Never throws.
+     */
+    warmUp: async () => {
+      try {
+        await request(`${apiUrl}?action=warm`, { method: 'GET' });
+      } catch {
+        // only a head start: the real request reports any problem
+      }
+    },
     /** Check surname + last 4 digits. → {ok, k, name, seats, open, response} | {ok:false, error} */
     verify: (surname, last4) => post({ action: 'verify', surname, last4 }),
     /** Look up an invitation by its remembered device code. */

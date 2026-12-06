@@ -58,6 +58,8 @@ async function init() {
   // their own from the sheet), so the page can't close everyone at the default date.
   if (getPhase(pageNowMs(clock), config) === PHASE_WEDDING) return show('closed');
   api = pageApi();
+  // A remembered guest makes a real request straight away. Otherwise wake the backend while they type.
+  if (!access.get()) api.warmUp();
   await resume();
 }
 
