@@ -29,12 +29,21 @@ export const config = {
   // where each goes and how big it is. An empty list here and no hand layout means
   // no intro.
   photoField: [
-    './img/photo-field/01.webp', './img/photo-field/02.webp', './img/photo-field/03.webp', './img/photo-field/04.webp',
+    './img/photo-field/02.webp', './img/photo-field/03.webp', './img/photo-field/04.webp',
     './img/photo-field/05.webp', './img/photo-field/06.webp', './img/photo-field/07.webp', './img/photo-field/08.webp',
     './img/photo-field/09.webp', './img/photo-field/10.webp', './img/photo-field/11.webp', './img/photo-field/12.webp',
     './img/photo-field/13.webp', './img/photo-field/14.webp', './img/photo-field/15.webp', './img/photo-field/16.webp',
     './img/photo-field/17.webp', './img/photo-field/18.webp', './img/photo-field/19.webp', './img/photo-field/20.webp',
-    './img/photo-field/21.webp', './img/photo-field/22.webp', './img/photo-field/23.webp',
+    './img/photo-field/21.webp', './img/photo-field/22.webp', './img/photo-field/23.webp', './img/photo-field/24.webp',
+    './img/photo-field/25.webp', './img/photo-field/26.webp', './img/photo-field/27.webp', './img/photo-field/28.webp',
+    './img/photo-field/29.webp', './img/photo-field/30.webp', './img/photo-field/31.webp', './img/photo-field/32.webp',
+    './img/photo-field/33.webp', './img/photo-field/34.webp', './img/photo-field/35.webp', './img/photo-field/36.webp',
+    './img/photo-field/37.webp', './img/photo-field/38.webp', './img/photo-field/39.webp', './img/photo-field/40.webp',
+    './img/photo-field/41.webp', './img/photo-field/42.webp', './img/photo-field/43.webp', './img/photo-field/44.webp',
+    './img/photo-field/45.webp', './img/photo-field/46.webp', './img/photo-field/47.webp', './img/photo-field/48.webp',
+    './img/photo-field/49.webp', './img/photo-field/50.webp', './img/photo-field/51.webp', './img/photo-field/52.webp',
+    './img/photo-field/53.webp', './img/photo-field/54.webp', './img/photo-field/55.webp', './img/photo-field/56.webp',
+    './img/photo-field/57.webp', './img/photo-field/58.webp', './img/photo-field/59.webp',
   ],
 
   // Prints for the swipeable polaroid stack below the info section, bottom first:
