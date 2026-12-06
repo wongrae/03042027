@@ -452,6 +452,21 @@ test('bad request bodies are rejected without touching the sheet', () => {
   assert.equal(env.snapshot(), before);
 });
 
+test("the site's warm-up request (GET ?action=warm) is turned away without reading or writing the sheet, open or closed", () => {
+  for (const now of [BEFORE_DEADLINE, Date.parse(DEADLINE) + 86400_000]) {
+    const env = makeEnv({ now });
+    const before = env.snapshot();
+    assert.deepEqual(env.get({ action: 'warm' }), { ok: false, error: 'bad_request' });
+    assert.deepEqual(env.get({}), { ok: false, error: 'bad_request' });
+    assert.deepEqual(JSON.parse(env.ctx.doGet().text), { ok: false, error: 'bad_request' });
+    assert.equal(env.snapshot(), before); // no code created, nothing stamped
+    assert.deepEqual(env.errors, []);
+  }
+  // even with the deadline property missing, which fails every real request, the warm-up is not an error
+  const broken = makeEnv({ deadline: null });
+  assert.equal(broken.get({ action: 'warm' }).error, 'bad_request');
+});
+
 test('a busy lock returns busy instead of writing', () => {
   const env = makeEnv();
   const { k } = env.verify('Tan', '4567');
