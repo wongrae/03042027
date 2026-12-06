@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Italiana&amp;family=Jost:wght@400;500&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/base.css?v=17">
+<link rel="stylesheet" href="../css/base.css?v=27">
 </head>
 <body class="rsvp-page">
 
@@ -16,9 +16,9 @@
   <a href="../" class="eyebrow" style="text-decoration:none; display:inline-block; margin-bottom:48px;">&larr; Back</a>
   <div style="margin-bottom:44px;">
     <h1 class="serif rsvp-title" style="margin:0 0 18px;">RSVP</h1>
-    <p class="eyebrow" style="font-style:normal; margin:0;">Rayven &amp; Rae</p>
-    <p class="eyebrow" style="font-style:normal; margin:6px 0 0;">3 April 2027 &middot; 11.15am &ndash; 3pm</p>
-    <p class="eyebrow" style="font-style:normal; margin:6px 0 0;">Red House Seafood, Grand Copthorne</p>
+    <p class="rsvp-meta" style="margin:0;">Rayven &amp; Rae</p>
+    <p class="rsvp-meta" style="margin:4px 0 0;">3 April 2027 &middot; 11.15am &ndash; 3pm</p>
+    <p class="rsvp-meta" style="margin:4px 0 0;">Red House Seafood, Grand Copthorne</p>
   </div>
 
   <!-- ============ STATE: LOADING ============ -->
@@ -41,16 +41,15 @@
       <p class="field-error" id="verify-error" role="alert" hidden style="margin:18px 0 0;"></p>
       <button class="btn-primary" id="verify-submit" type="submit" style="margin-top:28px;">Continue</button>
     </form>
-    <p class="eyebrow" style="font-style:normal; margin-top:20px; letter-spacing:.08em;">we check this against our guest list &mdash; no account needed</p>
-    <p class="note help-note" style="margin:14px 0 0;">Unable to verify? Please reach out to Rae or Rayven.</p>
+    <p class="note note-small help-note" style="margin:14px 0 0;">Unable to verify? Please reach out to Rae or Rayven.</p>
   </section>
 
   <!-- ============ STATE: NO MATCH (blocked, nothing created) ============ -->
   <section id="state-notfound" hidden>
     <div class="card" style="padding:32px 28px; margin-bottom:24px;">
       <p class="serif" tabindex="-1" data-focus style="font-size:26px; margin:0 0 12px;">We couldn't find your invitation</p>
-      <p style="font-size:16px; color:var(--ink-soft); line-height:1.6; margin:0 0 12px;">Please double-check your surname and the last 4 digits of your phone number, then try again.</p>
-      <p class="help-note" style="font-size:16px; color:var(--ink-soft); line-height:1.6; margin:0;">Still unable to verify? Please reach out to Rae or Rayven.</p>
+      <p style="font-size:15px; color:var(--ink-soft); line-height:1.6; margin:0 0 12px;">Please double-check your surname and the last 4 digits of your phone number, then try again.</p>
+      <p class="help-note" style="font-size:15px; color:var(--ink-soft); line-height:1.6; margin:0;">Still unable to verify? Please reach out to Rae or Rayven.</p>
     </div>
     <button class="btn-outline" id="try-again" type="button">Try again</button>
   </section>
@@ -59,7 +58,7 @@
   <section id="state-error" hidden>
     <div class="card" style="padding:32px 28px; margin-bottom:24px;">
       <p class="serif" tabindex="-1" data-focus style="font-size:26px; margin:0 0 12px;">We couldn't reach the guest list</p>
-      <p style="font-size:16px; color:var(--ink-soft); line-height:1.6; margin:0;">Please check your connection and try again. If it keeps happening, reach out to Rae or Rayven.</p>
+      <p style="font-size:15px; color:var(--ink-soft); line-height:1.6; margin:0;">Please check your connection and try again. If it keeps happening, reach out to Rae or Rayven.</p>
     </div>
     <button class="btn-outline" id="retry-load" type="button">Try again</button>
   </section>
@@ -67,9 +66,9 @@
   <!-- ============ STATE: MATCHED, RSVP FORM ============ -->
   <section id="state-form" hidden>
     <p class="serif" tabindex="-1" data-focus style="font-size:30px; margin:0 0 8px;">Hi, <span data-guest-name></span></p>
-    <p style="font-size:14px; color:var(--ink-soft); margin:0 0 4px; line-height:1.6;" data-form-intro>We would like to extend this invitation to your loved ones. Let us know if you'll be joining us.</p>
-    <p style="font-size:14px; color:var(--ink-soft); margin:0 0 4px; line-height:1.6;">Please reply by <span data-deadline style="text-decoration:underline;"></span>.</p>
-    <p class="note" style="margin:0 0 36px;"><button class="link-button" type="button" data-not-you>Not you?</button></p>
+    <p style="font-size:15px; color:var(--ink-soft); margin:0 0 4px; line-height:1.6;" data-form-intro>We would like to extend this invitation to your loved ones. Let us know if you'll be joining us.</p>
+    <p style="font-size:15px; color:var(--ink-soft); margin:0 0 4px; line-height:1.6;">Please reply by <span data-deadline style="text-decoration:underline;"></span>.</p>
+    <p class="note note-small" style="margin:0 0 36px;"><button class="link-button" type="button" data-not-you>Not you?</button></p>
 
     <form id="rsvp-form" novalidate>
       <fieldset style="border:0; padding:0; margin:0 0 30px;">
@@ -89,7 +88,7 @@
             <output id="party-value" aria-live="polite">1</output>
             <button type="button" id="party-plus" aria-label="One more guest">+</button>
           </div>
-          <p class="note" id="party-hint" style="margin:6px 0 0;" hidden></p>
+          <p class="note note-small" id="party-hint" style="margin:6px 0 0;" hidden></p>
           <p class="field-error" id="partySize-error" hidden></p>
         </div>
 
@@ -149,24 +148,24 @@
       <p class="field-error" id="form-error" role="alert" hidden style="margin:18px 0 0;"></p>
       <button class="btn-primary" id="form-submit" type="submit" style="margin-top:34px;">Send RSVP</button>
       <p style="text-align:center; margin:14px 0 0;" id="cancel-edit-wrap" hidden><button class="link-button note" type="button" id="cancel-edit">Cancel</button></p>
-      <p class="eyebrow" style="font-style:normal; margin-top:18px; letter-spacing:.08em; text-align:center;">you can come back and update this until <span data-deadline></span></p>
+      <p class="note note-small" style="margin:18px 0 0; text-align:center;">You can come back and update this until <span data-deadline></span></p>
     </form>
   </section>
 
   <!-- ============ STATE: SUBMITTED / EDIT IN PLACE ============ -->
   <section id="state-submitted" hidden>
     <p class="serif" tabindex="-1" data-focus style="font-size:30px; margin:0 0 8px;">Thank you, <span data-guest-name></span></p>
-    <p style="font-size:16px; color:var(--ink-soft); margin:0 0 30px; line-height:1.6;" id="submitted-message"></p>
+    <p style="font-size:15px; color:var(--ink-soft); margin:0 0 30px; line-height:1.6;" id="submitted-message"></p>
     <div class="card" style="padding:28px; margin-bottom:28px;" id="summary"></div>
     <button class="btn-outline" id="edit-rsvp" type="button">Edit my RSVP</button>
-    <p class="note" style="margin:22px 0 0;"><a href="../">Back to the website</a> &middot; <button class="link-button" type="button" data-not-you>Not you?</button></p>
+    <p class="note note-small" style="margin:22px 0 0;"><a href="../">Back to the website</a> &middot; <button class="link-button" type="button" data-not-you>Not you?</button></p>
   </section>
 
   <!-- ============ STATE: RSVP CLOSED (outside Phase 1) ============ -->
   <section id="state-closed" hidden>
     <div class="card" style="padding:32px 28px; margin-bottom:24px;">
       <p class="serif" tabindex="-1" data-focus style="font-size:26px; margin:0 0 12px;">RSVPs have closed</p>
-      <p style="font-size:16px; color:var(--ink-soft); line-height:1.6; margin:0;">We're no longer taking responses online. If you need to get in touch, please reach out to Rae or Rayven directly.</p>
+      <p style="font-size:15px; color:var(--ink-soft); line-height:1.6; margin:0;">We're no longer taking responses online. If you need to get in touch, please reach out to Rae or Rayven directly.</p>
     </div>
     <a class="btn-outline" href="../">Back to the website</a>
   </section>
