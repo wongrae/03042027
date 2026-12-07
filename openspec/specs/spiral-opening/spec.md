@@ -28,16 +28,16 @@ When the heart is pressed, the spiral SHALL start writing as the heart starts to
 - **WHEN** a guest scrolls while the spiral is still being written
 - **THEN** writing carries on while the outer pieces already leave, with no jump
 
-### Requirement: Returning guests see the spiral already written
-When the intro is skipped, the spiral SHALL be shown complete at once, without being written.
+### Requirement: The spiral writes itself when the intro is skipped
+When the intro is skipped, the spiral SHALL write itself shortly after the page and artwork have loaded, in the same order and time as after the heart.
 
 #### Scenario: Back from RSVP
 - **WHEN** a guest returns to the home page from the RSVP page
-- **THEN** the black-and-white hero shows with the whole spiral, which leaves on scroll as usual
+- **THEN** the black-and-white hero shows and the spiral writes itself, then leaves on scroll as usual
 
 #### Scenario: No intro configured
 - **WHEN** there are no intro photos
-- **THEN** the home page shows with the spiral complete
+- **THEN** the home page shows and the spiral writes itself
 
 ### Requirement: The spiral falls away on scroll
 As the guest scrolls from the top, each letter and "o" SHALL drift outward and down like a petal, turning and fading, outermost first and "RLD" last. All SHALL be gone within about one screen of scrolling. Their positions SHALL follow scroll position in both directions and hold still when scrolling stops.

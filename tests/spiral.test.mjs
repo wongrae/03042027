@@ -168,10 +168,19 @@ test('grey from the start, nothing written until asked, then written piece by pi
   assert.equal(p.drawn.length, N);
 });
 
-test('shown written at once when there is no intro; leaves and returns with the scroll', async () => {
+test('written on arrival when there is no intro; leaves and returns with the scroll', async () => {
   const p = fakePage();
-  p.spiral.showAll();
+  p.spiral.writeOnArrival();
   await p.art();
+  const first = p.canvas();
+  assert.equal(p.drawn.length, 0);
+  assert.equal(p.timers.length, 1);
+  p.timers[0].fn();
+  assert.notEqual(p.canvas(), first, 'a new canvas, made after loading');
+  assert.equal(p.body.children.filter((c) => c.tag === 'canvas').length, 1);
+  p.wait(600);
+  assert.ok(p.drawn.length > 10 && p.drawn.length < N, 'piece by piece');
+  p.wait(3000);
   assert.equal(p.drawn.length, N);
   p.scroll(300);
   assert.ok(p.drawn.length > 0 && p.drawn.length < N);
@@ -194,9 +203,11 @@ test('artwork that arrives after the press shows written, and waits for the top 
   assert.equal(late.drawn.length, N);
 
   const scrolled = fakePage();
-  scrolled.spiral.showAll();
+  scrolled.spiral.writeOnArrival();
   scrolled.scroll(300);
   await scrolled.art();
+  scrolled.timers[0].fn();
+  scrolled.wait(4000);
   assert.equal(scrolled.drawn.length, 0, 'no popping in mid-scroll');
   scrolled.scroll(0);
   assert.equal(scrolled.drawn.length, N);
@@ -205,7 +216,7 @@ test('artwork that arrives after the press shows written, and waits for the top 
 test('if the artwork or the video fails, nothing of the opening is left', async () => {
   for (const fail of ['art', 'video']) {
     const p = fakePage({ artFails: fail === 'art' });
-    p.spiral.showAll();
+    p.spiral.writeOnArrival();
     if (fail === 'art') await p.art();
     else p.videoFails();
     assert.equal(p.canvas(), undefined, fail);
@@ -228,20 +239,5 @@ test('pressing the heart makes a new canvas to write on, once', async () => {
   p.wait(4000);
   assert.equal(p.drawn.length, N);
   assert.equal(p.canvas(), second);
-  assert.equal(p.timers.length, 0, 'no redraw needed afterwards');
-});
-
-test('with no press, the written spiral is redrawn once on a new canvas', async () => {
-  const p = fakePage();
-  p.spiral.showAll();
-  await p.art();
-  const first = p.canvas();
-  assert.equal(p.timers.length, 1);
-  p.timers[0].fn();
-  assert.notEqual(p.canvas(), first);
-  assert.equal(p.body.children.filter((c) => c.tag === 'canvas').length, 1);
-  assert.equal(p.drawn.length, N, 'drawn straight away');
-  p.scroll(300);
-  p.scroll(0);
-  assert.equal(p.timers.length, 1, 'only once');
+  assert.equal(p.timers.length, 0);
 });

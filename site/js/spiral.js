@@ -22,9 +22,9 @@ const BW_SRC = './img/hero-still-bw.jpg';
 const ART_SRC = './img/spiral.png';
 const PAD = 5;
 // On iPhone, a canvas made while the page is first loading draws soft (until a pinch zoom), and
-// redrawing on it doesn't help. So the spiral gets a new canvas when the heart is pressed; where
-// there is no press (returning guests), a new one this long after it is first shown.
-export const REDRAW_MS = 300;
+// redrawing on it doesn't help. So the spiral gets a new canvas when it starts writing: when the
+// heart is pressed, or, where there is no press (returning guests), this long after the artwork is in.
+export const ARRIVAL_MS = 300;
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const ease = (t) => t * t * (3 - 2 * t);
@@ -77,7 +77,7 @@ export function petal(i, cx, cy, e, box, art = SPIRAL) {
 
 /**
  * Sets up the opening over a scrubbing hero. Returns null where there is none to set up.
- * `write(delay)` writes the spiral after `delay` ms; `showAll()` shows it already written.
+ * `write(delay)` writes the spiral after `delay` ms; `writeOnArrival()` writes it with no press.
  * @param {{ source: { active: boolean, stage?: HTMLElement|null, onDestroy?: (fn: Function) => void },
  *   hero?: HTMLElement|null, win?: Window, art?: typeof SPIRAL }} options
  */
@@ -104,11 +104,11 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
   let canvas = makeCanvas();
   let ctx = canvas.getContext?.('2d');
   doc.body.append(canvas);
-  let redrawTimer = null; // for a spiral shown without a press, see REDRAW_MS
+  let arrivalTimer = null; // for writing without a press, see ARRIVAL_MS
 
   const n = art.pieces.length;
   let sprites = null; // one small canvas per piece, once the artwork is in
-  let writeStart = null; // when writing starts (ms, performance.now); -Infinity = written already
+  let writeStart = null; // when writing starts (ms, performance.now); -Infinity = show it written
   let held = false; // the artwork came late, with the guest already scrolled: wait for the top
   let frame = 0;
   let size = '';
@@ -155,7 +155,6 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
     const writing = writeStart !== null && !held && ms < writeMs(n);
     const state = ms < 0 || p >= 1 ? 'empty' : writing ? '' : `all ${p}`;
     if (writing) schedule();
-    else if (ms >= 0 && writeStart === -Infinity) redrawTimer ??= win.setTimeout(renew, REDRAW_MS);
     if (state && state === drawn) return;
     drawn = state;
     ctx.clearRect(0, 0, width, vh);
@@ -182,7 +181,7 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
     if (!frame && !destroyed) frame = win.requestAnimationFrame(draw);
   };
 
-  /** Swaps in a new canvas and draws on it at once, so no empty frame shows (see REDRAW_MS). */
+  /** Swaps in a new canvas and draws on it at once, so no empty frame shows (see ARRIVAL_MS). */
   function renew() {
     if (destroyed) return;
     const next = makeCanvas();
@@ -200,7 +199,7 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
     if (destroyed) return;
     destroyed = true;
     if (frame) win.cancelAnimationFrame(frame);
-    if (redrawTimer !== null) win.clearTimeout(redrawTimer);
+    if (arrivalTimer !== null) win.clearTimeout(arrivalTimer);
     win.removeEventListener('scroll', schedule);
     win.removeEventListener('resize', schedule);
     canvas.remove();
@@ -237,16 +236,20 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
     schedule();
   }).catch(destroy);
 
+  function write(delay = 0) {
+    if (writeStart !== null) return;
+    writeStart = now() + delay;
+    renew();
+  }
+
   return {
     ready,
-    write(delay = 0) {
-      if (writeStart !== null) return;
-      writeStart = now() + delay;
-      renew();
-    },
-    showAll() {
-      writeStart = -Infinity;
-      schedule();
+    write,
+    // waits for the artwork, so a slow download doesn't skip the writing
+    writeOnArrival() {
+      ready.then(() => {
+        if (!destroyed) arrivalTimer = win.setTimeout(() => write(), ARRIVAL_MS);
+      });
     },
     destroy,
   };

@@ -10,7 +10,7 @@ import { setupMarquee } from './marquee.js';
 import { initHero } from './hero.js';
 import { initPolaroidStack } from './polaroid-stack.js';
 import { initIntro, LOW_MS } from './intro.js';
-import { initSpiral } from './spiral.js';
+import { initSpiral } from './spiral.js?v=2';
 import { photoLayout } from './photo-layout.js';
 import { initInviteStack } from './invite-stack.js';
 import { initInviteCircle } from './invite-circle.js';
@@ -76,9 +76,9 @@ let spiral = null;
 const intro = initIntro({ photos: config.photoField, layout: photoLayout, onEnter: () => spiral?.write(LOW_MS) });
 // Hero scroll-scrub (no-op until config.heroVideo is set, or for reduced-motion visitors).
 const hero = initHero({ src: config.heroVideo });
-// Black-and-white opening with the spiral (only over a scrubbing hero). No intro: already written.
+// Black-and-white opening with the spiral (only over a scrubbing hero). No intro: writes on arrival.
 spiral = initSpiral({ source: hero });
-if (!intro.active) spiral?.showAll();
+if (!intro.active) spiral?.writeOnArrival();
 // Polaroid stack below the info section (all phases).
 initPolaroidStack({ sources: config.stackPhotos, captions: config.stackCaptions, teaser: config.stackTeaser });
 initInviteStack();
