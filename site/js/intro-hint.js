@@ -4,7 +4,7 @@
 import { prefersReducedMotion } from './video-scrub.js';
 
 export const FIRST_MS = 1600; // after the photos appear, so the heart's arrival has mostly played
-export const REPLAY_MS = 5000; // the quiet after the first swipe before the second
+export const REPLAY_MS = 3000; // the quiet after the first swipe before the second
 export const PRESS_MS = 350; // the fingertip appearing and pressing
 export const SWIPE_MS = 900;
 export const LIFT_MS = 350; // lifting off again
