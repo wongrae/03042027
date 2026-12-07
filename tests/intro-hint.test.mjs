@@ -51,7 +51,7 @@ test('the swipe moves the wall sideways, plays a second time, then stops', () =>
   assert.equal(waiting(), FIRST_MS);
   play();
   const once = moved.x;
-  assert.ok(once < -100);
+  assert.ok(once > 100);
   assert.equal(waiting(), REPLAY_MS);
   play();
   assert.ok(Math.abs(moved.x - 2 * once) < 0.001);

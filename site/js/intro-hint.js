@@ -3,7 +3,7 @@
 // The visitor's first real drag ends it for good.
 import { prefersReducedMotion } from './video-scrub.js';
 
-export const FIRST_MS = 1600; // after the photos appear, so the heart's arrival has mostly played
+export const FIRST_MS = 400; // after the photos appear: soon, before a visitor goes for the heart
 export const REPLAY_MS = 3000; // the quiet after the first swipe before the second
 export const PRESS_MS = 350; // the fingertip appearing and pressing
 export const SWIPE_MS = 900;
@@ -48,9 +48,9 @@ export function initIntroHint({ intro, section, move, win }) {
     plays += 1;
     const W = section.clientWidth;
     const H = section.clientHeight;
-    const dx = -Math.min(220, W * 0.42);
-    const dy = -Math.min(60, H * 0.06);
-    const from = { x: W / 2 - dx / 2, y: H * 0.7 };
+    const dx = Math.min(220, W * 0.42);
+    const dy = -Math.min(130, H * 0.13); // up and to the right
+    const from = { x: W / 2 - dx / 2, y: H * 0.66 - dy }; // ends up under the heart
     let start = null;
     let at = 0; // how far through the swipe the wall has been moved
     const step = (t) => {
