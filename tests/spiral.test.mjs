@@ -141,6 +141,7 @@ function fakePage({ artFails = false, top = 0 } = {}) {
     async art() { loadArt(); await spiral.ready; frame(); },
     wait(ms) { clock += ms; frame(); },
     scroll(y) { hero.top = -y; for (const fn of listeners.scroll || []) fn(); frame(); },
+    pageShow(persisted) { for (const fn of listeners.pageshow || []) fn({ persisted }); frame(); },
     videoFails: () => giveUp(),
   };
 }
@@ -195,7 +196,7 @@ test('written on arrival when there is no intro; leaves and returns with the scr
   assert.equal(p.stage.style['--spiral-grey'], '1.000');
 });
 
-test('artwork that arrives after the press shows written, and waits for the top if scrolled', async () => {
+test('artwork that arrives after the press shows written; with no press, writing waits for the top', async () => {
   const late = fakePage();
   late.spiral.write(600);
   late.wait(900);
@@ -210,6 +211,9 @@ test('artwork that arrives after the press shows written, and waits for the top 
   scrolled.wait(4000);
   assert.equal(scrolled.drawn.length, 0, 'no popping in mid-scroll');
   scrolled.scroll(0);
+  scrolled.wait(600);
+  assert.ok(scrolled.drawn.length > 10 && scrolled.drawn.length < N, 'written once in view');
+  scrolled.wait(3000);
   assert.equal(scrolled.drawn.length, N);
 });
 
@@ -222,7 +226,7 @@ test('if the artwork or the video fails, nothing of the opening is left', async 
     assert.equal(p.canvas(), undefined, fail);
     assert.equal(p.bw(), undefined, fail);
     assert.equal(p.stage.classes.has('spiral-grey'), false, fail);
-    assert.equal(p.listeners.scroll.size + p.listeners.resize.size, 0, fail);
+    assert.equal(p.listeners.scroll.size + p.listeners.resize.size + p.listeners.pageshow.size, 0, fail);
   }
 });
 
@@ -240,4 +244,24 @@ test('pressing the heart makes a new canvas to write on, once', async () => {
   assert.equal(p.drawn.length, N);
   assert.equal(p.canvas(), second);
   assert.equal(p.timers.length, 0);
+});
+
+test("back with the browser's button: written again once the guest is at the top", async () => {
+  const p = fakePage();
+  await p.art();
+  p.spiral.write(0);
+  p.wait(4000);
+  p.scroll(800); // down at the RSVP button
+  p.pageShow(true);
+  await p.spiral.ready;
+  p.timers.at(-1).fn();
+  p.scroll(300);
+  assert.equal(p.drawn.length, 0, 'nothing on the way up');
+  p.scroll(0);
+  p.wait(600);
+  assert.ok(p.drawn.length > 10 && p.drawn.length < N);
+  p.wait(3000);
+  assert.equal(p.drawn.length, N);
+  p.pageShow(false);
+  assert.equal(p.drawn.length, N, 'an ordinary load changes nothing');
 });

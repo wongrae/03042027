@@ -29,11 +29,15 @@ When the heart is pressed, the spiral SHALL start writing as the heart starts to
 - **THEN** writing carries on while the outer pieces already leave, with no jump
 
 ### Requirement: The spiral writes itself when the intro is skipped
-When the intro is skipped, the spiral SHALL write itself shortly after the page and artwork have loaded, in the same order and time as after the heart.
+When the intro is skipped, the spiral SHALL write itself shortly after the page and artwork have loaded, in the same order and time as after the heart. When the browser's back button restores the page, the spiral SHALL write itself again. In both cases, if the guest is scrolled down, writing SHALL wait until they are back at the top.
 
 #### Scenario: Back from RSVP
 - **WHEN** a guest returns to the home page from the RSVP page
 - **THEN** the black-and-white hero shows and the spiral writes itself, then leaves on scroll as usual
+
+#### Scenario: Browser back button
+- **WHEN** a guest returns from the RSVP page with the back button, part way down the page, and scrolls up
+- **THEN** the spiral writes itself when they reach the top
 
 #### Scenario: No intro configured
 - **WHEN** there are no intro photos
@@ -48,7 +52,7 @@ As the guest scrolls from the top, each letter and "o" SHALL drift outward and d
 
 #### Scenario: Scrolling back up
 - **WHEN** a guest scrolls back to the top
-- **THEN** every piece returns to its place and the spiral is whole again, without being rewritten
+- **THEN** every piece returns to its place and the spiral is whole again, without being rewritten (unless they have left the page and come back)
 
 #### Scenario: Stopping partway
 - **WHEN** a guest stops scrolling partway through

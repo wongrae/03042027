@@ -14,7 +14,7 @@ export const EXIT_VH = 90; // the exit distance, in % of the locked viewport hei
 export const LAST_START = 0.68; // when the innermost pieces start to leave
 export const FALL = 0.3; // how long each piece takes
 export const COLOUR_FROM = 0.35; // grey until here, full colour at the end
-// Artwork that arrives after the guest has scrolled further than this waits until they come back.
+// Scrolled further than this, writing (or artwork that arrives late) waits until the guest is back.
 const LATE_LIMIT = 0.1;
 
 export const SENTENCE = "I'm happy we get to be together in this world";
@@ -110,6 +110,7 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
   let sprites = null; // one small canvas per piece, once the artwork is in
   let writeStart = null; // when writing starts (ms, performance.now); -Infinity = show it written
   let held = false; // the artwork came late, with the guest already scrolled: wait for the top
+  let waiting = false; // write when the guest is next at the top (no press: see writeOnArrival)
   let frame = 0;
   let size = '';
   let drawn = ''; // what the canvas shows now, so unchanged frames aren't redrawn
@@ -148,6 +149,11 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
     shade(p);
     if (!sprites) return;
     if (held && p <= LATE_LIMIT) held = false;
+    if (waiting && p <= LATE_LIMIT) {
+      waiting = false;
+      write();
+      return;
+    }
 
     const width = win.innerWidth;
     fit(width, vh);
@@ -202,6 +208,7 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
     if (arrivalTimer !== null) win.clearTimeout(arrivalTimer);
     win.removeEventListener('scroll', schedule);
     win.removeEventListener('resize', schedule);
+    win.removeEventListener('pageshow', onPageShow);
     canvas.remove();
     bw.remove();
     stage.classList.remove('spiral-grey');
@@ -215,6 +222,7 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
 
   win.addEventListener('scroll', schedule, { passive: true });
   win.addEventListener('resize', schedule);
+  win.addEventListener('pageshow', onPageShow);
   source.onDestroy?.(destroy); // the video gave up: back to the plain colour still
   // grey from the start, so the colour still doesn't show while the pictures load
   shade(exitProgress(hero.getBoundingClientRect().top, viewport()));
@@ -242,15 +250,25 @@ export function initSpiral({ source, hero = globalThis.document?.getElementById(
     renew();
   }
 
-  return {
-    ready,
-    write,
-    // waits for the artwork, so a slow download doesn't skip the writing
-    writeOnArrival() {
-      ready.then(() => {
-        if (!destroyed) arrivalTimer = win.setTimeout(() => write(), ARRIVAL_MS);
-      });
-    },
-    destroy,
-  };
+  // waits for the artwork, so a slow download doesn't skip the writing
+  function writeOnArrival() {
+    if (arrivalTimer !== null) win.clearTimeout(arrivalTimer);
+    writeStart = null;
+    waiting = false;
+    schedule(); // clears a spiral already written
+    ready.then(() => {
+      if (destroyed) return;
+      arrivalTimer = win.setTimeout(() => {
+        waiting = true;
+        draw();
+      }, ARRIVAL_MS);
+    });
+  }
+
+  // The browser's back button brings the page back as it was left, without running it again.
+  function onPageShow(e) {
+    if (e.persisted && writeStart !== null) writeOnArrival();
+  }
+
+  return { ready, write, writeOnArrival, destroy };
 }

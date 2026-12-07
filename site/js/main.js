@@ -10,7 +10,7 @@ import { setupMarquee } from './marquee.js';
 import { initHero } from './hero.js';
 import { initPolaroidStack } from './polaroid-stack.js';
 import { initIntro, LOW_MS } from './intro.js';
-import { initSpiral } from './spiral.js?v=2';
+import { initSpiral } from './spiral.js?v=3';
 import { photoLayout } from './photo-layout.js';
 import { initInviteStack } from './invite-stack.js';
 import { initInviteCircle } from './invite-circle.js';
