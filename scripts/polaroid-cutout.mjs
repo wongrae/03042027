@@ -17,6 +17,37 @@ const ASPECT_TOLERANCE = 0.06;
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const median = (a) => a.sort((p, q) => p - q)[a.length >> 1];
 
+// The shadow under a mini print, as alpha for each px below its bottom edge. The square prints'
+// scans have a far fainter one, so they are given this.
+const BOTTOM_SHADOW = [177, 151, 125, 106, 86, 69, 53, 38, 28, 20, 13, 8, 4, 2, 1];
+const SHADOW_TAPER = 10; // px in from each side over which it reaches full strength
+
+/**
+ * Darkens the shadow below a cut-out print (`rgba`, w × h × 4 bytes, changed in place) to
+ * match the mini prints'. The print itself is untouched.
+ */
+export function deepenBottomShadow(rgba, w, h) {
+  const bottoms = Array.from({ length: w }, (_, x) => {
+    let y = h - 1;
+    while (y >= 0 && rgba[(y * w + x) * 4 + 3] < 250) y--;
+    return y;
+  });
+  const left = bottoms.findIndex((y) => y >= 0);
+  const right = bottoms.findLastIndex((y) => y >= 0);
+  for (let x = left; x >= 0 && x <= right; x++) {
+    if (bottoms[x] < 0) continue;
+    const strength = 0.35 + 0.65 * clamp(Math.min(x - left, right - x) / SHADOW_TAPER);
+    BOTTOM_SHADOW.forEach((full, i) => {
+      const y = bottoms[x] + 1 + i;
+      const q = (y * w + x) * 4;
+      const a = Math.round(full * strength);
+      if (y >= h || a <= rgba[q + 3]) return;
+      for (let c = 0; c < 3; c++) rgba[q + c] = Math.round((rgba[q + c] * rgba[q + 3]) / a);
+      rgba[q + 3] = a;
+    });
+  }
+}
+
 /**
  * Makes everything around an Instax print transparent: the print (a rounded
  * rectangle) stays solid, its soft shadow becomes see-through black, and the
@@ -74,6 +105,7 @@ export function cutoutPolaroid(rgb, w, h, formats = FORMATS) {
       rgba[q + 3] = Math.round(a * 255);
     }
   }
+  if (format === 'square') deepenBottomShadow(rgba, w, h);
   return { rgba, format, edges };
 }
 
