@@ -354,7 +354,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .field-error{font-family:"Jost",sans-serif; font-size:12.5px; margin:6px 0 0;}
 .pill-choice{box-sizing:border-box; text-align:center; cursor:pointer;}
 .rsvp-page .field-label{font-size:15px; font-weight:500; color:var(--ink); margin-bottom:10px;}
-.rsvp-page .field{border-bottom:1.5px solid var(--rule); font-size:15px; padding:11px 2px;}
+.rsvp-page .field{border-bottom:1.5px solid var(--rule); font-size:16px; padding:11px 2px;}
 .rsvp-page .field:focus{border-bottom-color:var(--red);}
 .rsvp-page .field::placeholder{color:#9C979C;}
 .rsvp-page .field.invalid{border-bottom-color:var(--red-deep);}
