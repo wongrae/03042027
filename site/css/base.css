@@ -342,8 +342,8 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .rsvp-title{font-size:58px; line-height:1;}
 .rsvp-page [data-guest-name]{color:var(--red);} /* the guest's name after "Hi," and "Thank you," */
 .rsvp-page [data-focus]:focus{outline:none;} /* the script moves focus to each step's heading for screen readers */
-.rsvp-meta{font-family:"Jost",sans-serif; font-size:15px; line-height:1.6; color:var(--ink-soft);} /* the names, date and venue under the title: body text, like the rest of the form */
-.rsvp-lead{font-family:"Jost",sans-serif; font-size:15px; line-height:1.6; color:var(--ink); margin:0 0 28px;}
+.rsvp-meta{font-family:"Jost",sans-serif; font-size:16px; line-height:1.6; color:var(--ink-soft);} /* the names, date and venue under the title: body text, like the rest of the form */
+.rsvp-lead{font-family:"Jost",sans-serif; font-size:16px; line-height:1.6; color:var(--ink); margin:0 0 28px;}
 
 .field-label{font-family:"Jost",sans-serif; font-size:12.5px; color:var(--ink-muted); margin-bottom:8px; display:block;}
 .field{
@@ -353,15 +353,15 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 }
 .field-error{font-family:"Jost",sans-serif; font-size:12.5px; margin:6px 0 0;}
 .pill-choice{box-sizing:border-box; text-align:center; cursor:pointer;}
-.rsvp-page .field-label{font-size:15px; font-weight:500; color:var(--ink); margin-bottom:10px;}
+.rsvp-page .field-label{font-size:16px; font-weight:500; color:var(--ink); margin-bottom:10px;}
 .rsvp-page .field{border-bottom:1.5px solid var(--rule); font-size:16px; padding:11px 2px;}
 .rsvp-page .field:focus{border-bottom-color:var(--red);}
 .rsvp-page .field::placeholder{color:#9C979C;}
 .rsvp-page .field.invalid{border-bottom-color:var(--red-deep);}
-.rsvp-page .field-error{font-size:15px; font-weight:500; color:var(--red-deep);}
+.rsvp-page .field-error{font-size:16px; font-weight:500; color:var(--red-deep);}
 
 .rsvp-page .pill-choice{
-  font-family:"Jost",sans-serif; font-size:15px; padding:13px 14px; border-radius:var(--corner);
+  font-family:"Jost",sans-serif; font-size:16px; padding:13px 14px; border-radius:var(--corner);
   background:transparent; color:var(--ink); border:1.5px solid var(--ink);
 }
 @media (hover:hover){ .rsvp-page .pill-choice:hover{border-color:var(--red); color:var(--red-deep);} }
@@ -372,7 +372,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 
 /* dietary head-counts: the name on the left, its +/- on the right */
 .diet-row{display:flex; align-items:center; justify-content:space-between; gap:16px; padding:8px 0; border-bottom:1px solid var(--rule);}
-.diet-name{font-size:15px;}
+.diet-name{font-size:16px;}
 .diet-row .stepper{gap:12px;}
 
 /* the buttons: a thin red frame with dark lettering; hover or press fills it red */
@@ -394,7 +394,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .card{background:var(--bg); border:1px solid var(--line); border-radius:4px;}
 .rsvp-page .card{background:rgba(255,255,255,.55); border:1.5px solid var(--rule); border-radius:var(--corner);}
 .note{font-family:"Jost",sans-serif; font-size:12.5px; line-height:1.6; color:var(--ink-muted);}
-.rsvp-page .note{font-size:15px; color:var(--ink-soft);}
+.rsvp-page .note{font-size:16px; color:var(--ink-soft);}
 .rsvp-page .note.note-small{font-size:14px;} /* "Not you?", the party-size hint and the update-until note */
 
 .stepper{display:inline-flex; align-items:center; gap:18px;}
@@ -413,7 +413,7 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 @media (max-width:480px){
   .rsvp-shell{padding:40px 20px 90px;}
   .rsvp-title{font-size:44px;}
-  .rsvp-page .pill-choice{font-size:15px; padding:12px 8px;}
+  .rsvp-page .pill-choice{font-size:16px; padding:12px 8px;}
   .rsvp-page .btn-primary{font-size:19px;}
 }
 

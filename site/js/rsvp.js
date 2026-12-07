@@ -379,7 +379,7 @@ $('rsvp-form').addEventListener('submit', async (e) => {
 
 function summaryRow(label, value, last) {
   const row = document.createElement('div');
-  row.style.cssText = `display:flex; justify-content:space-between; gap:20px; padding:9px 0; font-size:15px;${last ? '' : ' border-bottom:1px solid var(--line);'}`;
+  row.style.cssText = `display:flex; justify-content:space-between; gap:20px; padding:9px 0; font-size:16px;${last ? '' : ' border-bottom:1px solid var(--line);'}`;
   const l = document.createElement('span');
   l.style.color = 'var(--ink-muted)';
   l.textContent = label;
