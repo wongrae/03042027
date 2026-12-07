@@ -567,5 +567,5 @@ export function initPhotoField({
     section.hidden = true;
   }
 
-  return { active: true, ready, offset: () => ({ x: target.x * u, y: target.y * u }), destroy };
+  return { active: true, ready, offset: () => ({ x: target.x * u, y: target.y * u }), move: moveBy, destroy };
 }

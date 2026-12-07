@@ -178,6 +178,7 @@ export function initIntro({
   page = globalThis.document?.querySelector('.page'),
   win = globalThis.window,
   onEnter = null,
+  hint = null, // intro-hint.js: shows that the wall can be dragged
 } = {}) {
   const inactive = { active: false, entered: Promise.resolve(), enter() {} };
   if (!intro || !win) return inactive;
@@ -267,13 +268,17 @@ export function initIntro({
     hoverOut();
     return swell;
   };
+  let guide = null;
   const field = initPhotoField({
     photos, layout, win, panWheel: true, section,
     label: 'Photos. Drag, scroll, or use the arrow keys, to move around.',
     onRender: (drawn) => {
       if (!opening) glass?.update(drawn); // once the page starts to show, the button is only fading
     },
-    onShown: arrive,
+    onShown: () => {
+      arrive();
+      if (!leaving) guide?.start();
+    },
   });
   if (!field.active) {
     // No photos configured: show the home page rather than an empty screen.
@@ -284,6 +289,7 @@ export function initIntro({
 
   if (page) page.inert = true; // keeps Tab focus out of the page behind the intro
   glass = initGlass({ button, section, win });
+  guide = hint?.({ intro, section, move: field.move, win });
   doc.addEventListener?.('visibilitychange', scheduleIdle);
 
   let resolveEntered;
@@ -372,6 +378,7 @@ export function initIntro({
     if (leaving) return;
     leaving = true;
     stopIdle();
+    guide?.stop();
     if (prepareTimer !== null) win.clearTimeout(prepareTimer);
     doc.removeEventListener?.('visibilitychange', scheduleIdle);
     button?.removeEventListener('click', enter);

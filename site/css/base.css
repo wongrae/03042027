@@ -129,6 +129,11 @@ html.intro-open .intro, .intro.intro-leaving{display:block;}
 html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;}
 /* z-index:0 keeps the photos' own stacking inside the field, so the button stays on top. */
 .intro-field{position:absolute; inset:0; z-index:0; display:block;}
+/* The "you can drag this" hint (intro-hint.js): a fingertip that swipes the wall. */
+.intro-finger{
+  position:absolute; left:0; top:0; z-index:1; width:48px; height:48px; border-radius:50%; pointer-events:none; opacity:0;
+  background:rgba(255,255,255,.55); border:2px solid rgba(255,255,255,.95); box-shadow:0 3px 14px rgba(0,0,0,.35);
+}
 /* "Liquid glass" Enter button as a clear glass heart, with no text (aria-label="Enter"). The
    photos show through blurred, with
    the same bending, wrapped rim colours and glints as the glass pill. This CSS look is the base

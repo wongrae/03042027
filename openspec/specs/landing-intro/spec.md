@@ -193,3 +193,14 @@ Touching, dragging, scrolling, key presses and gliding photos SHALL NOT delay or
 #### Scenario: Reduced motion
 - **WHEN** a visitor with reduced motion waits on the intro
 - **THEN** the heart stays still
+
+### Requirement: The wall shows it can be dragged
+Shortly after the photos appear, the intro SHALL show a fingertip dot below the heart that presses and swipes, with the photo field moving along with it, and no text. If the visitor does not drag, it SHALL swipe once more about 5 seconds later, then stop. A real drag, scroll or arrow key SHALL end it for good, a tap SHALL only put it off, and activating Enter SHALL remove it at once. With `prefers-reduced-motion: reduce` there SHALL be no swipe.
+
+#### Scenario: Waiting on the intro
+- **WHEN** a visitor leaves the intro untouched
+- **THEN** the dot swipes the wall twice, then does not come back
+
+#### Scenario: The visitor drags
+- **WHEN** a visitor drags the photos
+- **THEN** the dot disappears and does not come back
