@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Amatic+SC:wght@700&amp;family=Jost:wght@400;500&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/base.css?v=30">
+<link rel="stylesheet" href="./css/base.css?v=43">
 <link href="https://fonts.googleapis.com/css2?family=Sue+Ellen+Francisco&amp;display=swap" rel="stylesheet">
 <script>
   // Full-screen photo intro (site/js/intro.js). Decided here, before the first paint, so the home page never
@@ -55,12 +55,18 @@
       <img class="invite-line" src="./img/invite-line-4.png" alt="" style="left:27.054%; top:73.235%; width:26.822%;">
       <img class="invite-line" src="./img/invite-line-5.png" alt="" style="left:38.682%; top:80.662%; width:26.822%;">
       <img class="invite-line" src="./img/invite-line-6.png" alt="" style="left:50.155%; top:86.765%; width:26.822%;">
-      <img class="invite-hearts" src="./img/invite-hearts.png" alt="" style="left:68.217%; top:74.118%; width:30.698%;">
+      <!-- The two hearts, cut apart (scripts/cut-hearts.mjs): when the last line lands she gets knocked off her feet and flies to him. -->
+      <div class="invite-hearts" style="left:68.217%; top:74.118%; width:30.698%;">
+        <img class="invite-heart invite-heart-she" src="./img/invite-heart-she.png" alt="">
+        <img class="invite-heart invite-heart-he" src="./img/invite-heart-he.png" alt="">
+      </div>
     </div>
   </div>
+</div>
 
-  <!-- "Big plans", with the polaroid stack in its frame (swipe left to lay the next print on the pile, right to take it back;
-       filled by polaroid-stack.js). Outside .info-art so the prints are not blended into the page. -->
+<!-- "Big plans", with the polaroid stack in its frame (swipe left to lay the next print on the pile, right to take it back;
+     filled by polaroid-stack.js). Outside .info-art so the prints are not blended into the page, and outside the .column
+     (which stops at 1280px and clips what is past it) so the next print can peek in from the window's own edge on a wide screen. -->
   <div class="bigplans">
     <div class="invite-canvas">
       <img class="invite-bigplans" src="./img/invite-bigplans.jpg?v=2" width="1290" height="1472" alt="Swipe.">
@@ -71,6 +77,7 @@
     <section class="stack-shell" id="stack" hidden></section>
   </div>
 
+<div class="column">
   <div class="info-art">
     <!-- The calendar, and the circle round the date, which invite-circle.js redraws as disappearing ink. -->
     <div class="invite-canvas invite-calendar">
@@ -84,7 +91,12 @@
       <img class="invite-rest" src="./img/invite-rest.jpg?v=2" width="1290" height="4780" alt="">
       <!-- The venue lettering and "See you there!", cut out of that picture (scripts/cut-rest-parts.mjs) so they can float in on their own. -->
       <img class="invite-rest invite-part-pic" data-float src="./img/invite-rest-venue.jpg" alt="Red House Seafood, Grand Copthorne" style="left:25.504%; top:0.753%; width:55.736%;">
-      <img class="invite-rest invite-part-pic" data-float src="./img/invite-rest-seeyou.jpg" alt="See you there!" style="left:14.729%; top:44.289%; width:72.946%;">
+      <!-- The two hearts' lips are cut out of this picture (invite-kiss-lips-*.png) so they can pucker toward each other. -->
+      <div class="invite-kiss" data-float style="left:14.729%; top:44.289%; width:72.946%;">
+        <img class="invite-rest" src="./img/invite-rest-seeyou.jpg?v=3" alt="See you there!">
+        <img class="invite-rest invite-lips invite-lips-a" src="./img/invite-kiss-lips-a.png" alt="" style="left:10.202%; top:33.333%; width:2.125%;">
+        <img class="invite-rest invite-lips invite-lips-b" src="./img/invite-kiss-lips-b.png" alt="" style="left:18.810%; top:31.086%; width:2.125%;">
+      </div>
       <!-- "Get directions": invite-directions.js flies the plane in; the link is the tap area over both. -->
       <svg class="invite-trail" aria-hidden="true"><path/></svg>
       <img class="invite-words" src="./img/invite-directions-words.png" alt="" style="left:39.147%; top:5.167%; width:20.155%;">
@@ -98,7 +110,14 @@
         <g transform="translate(709.6 1704.9) rotate(15.7 77.3 81.3)"><image class="invite-heart-picture" href="./img/invite-heart.png" width="191" height="192"/></g>
       </svg>
       <div class="invite-time" data-at="229" style="left:10.388%; top:10.858%; width:74.961%;">
-        <img src="./img/invite-time-1-base.png?v=3" alt="11.15am, doors open">
+        <img src="./img/invite-time-1-base.png?v=4" alt="11.15am, doors open">
+        <!-- The six dancers, left to right, cut out of the picture (scripts/cut-time-parts.mjs) so each can sway on its own. -->
+        <img class="invite-part invite-dancer invite-dancer-1" src="./img/invite-time-1-dancer-1.png" alt="" style="left:60.600%; top:26.718%; width:4.137%;">
+        <img class="invite-part invite-dancer invite-dancer-2" src="./img/invite-time-1-dancer-2.png" alt="" style="left:65.770%; top:26.718%; width:4.860%;">
+        <img class="invite-part invite-dancer invite-dancer-3" src="./img/invite-time-1-dancer-3.png" alt="" style="left:72.906%; top:26.718%; width:6.308%;">
+        <img class="invite-part invite-dancer invite-dancer-4" src="./img/invite-time-1-dancer-4.png" alt="" style="left:80.248%; top:26.718%; width:6.515%;">
+        <img class="invite-part invite-dancer invite-dancer-5" src="./img/invite-time-1-dancer-5.png" alt="" style="left:89.038%; top:26.718%; width:4.240%;">
+        <img class="invite-part invite-dancer invite-dancer-6" src="./img/invite-time-1-dancer-6.png" alt="" style="left:93.278%; top:26.718%; width:6.412%;">
         <div class="invite-part invite-ball" style="left:77.042%; top:0%; width:4.447%;">
           <img src="./img/invite-time-1-ball.png?v=9" alt="">
           <svg class="invite-twinkle" viewBox="0 0 43 43" aria-hidden="true"><rect class="invite-tile" style="animation-delay:0.0s" x="17.9" y="23.4" width="5.2" height="4.2" rx=".6"/><rect class="invite-tile" style="animation-delay:0.6s" x="22.9" y="28.6" width="5.2" height="4.2" rx=".6"/><rect class="invite-tile" style="animation-delay:1.2s" x="12.4" y="28.6" width="5.2" height="4.2" rx=".6"/><rect class="invite-tile" style="animation-delay:1.8s" x="27.4" y="23.4" width="5.2" height="4.2" rx=".6"/><rect class="invite-tile" style="animation-delay:2.4s" x="22.9" y="18.9" width="5.2" height="4.2" rx=".6"/><rect class="invite-tile" style="animation-delay:3.0s" x="17.9" y="33.9" width="5.2" height="4.2" rx=".6"/><path class="invite-glint" style="animation-delay:0.0s" d="M28.7 12.5H36.3M32.5 8.7V16.3"/><path class="invite-glint" style="animation-delay:1.1s" d="M33.2 21H40.8M37 17.2V24.8"/><path class="invite-glint" style="animation-delay:2.0s" d="M3.2 18.5H10.8M7 14.7V22.3"/></svg>

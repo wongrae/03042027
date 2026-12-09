@@ -1,5 +1,5 @@
 // Splits the small moving parts out of the three timeline pictures (originals: invite-time-N.png):
-// the disco ball, the ribbon end of the table and the two free hands. Reads the untouched originals in
+// the disco ball, the six dancers, the ribbon end of the table and the two free hands. Reads the untouched originals in
 // source-media/time-originals/ and writes, for each picture, the picture with those parts erased
 // (invite-time-N-base.png) plus one transparent cut-out per part (invite-time-N-<part>.png), which keep
 // their place by being the same size as the rectangle they came from. Run: node scripts/cut-time-parts.mjs
@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 
 // [x, y, w, h] in each picture's own pixels
 export const PARTS = {
-  1: { ball: [745, 0, 43, 43] },
+  1: { ball: [745, 0, 43, 43], 'dancer-1': [586, 35, 40, 93], 'dancer-2': [636, 35, 47, 93], 'dancer-3': [705, 35, 61, 93], 'dancer-4': [776, 35, 63, 93], 'dancer-5': [861, 35, 41, 93], 'dancer-6': [902, 35, 62, 93] }, // the six dancers, left to right
   2: { ribbon: [150, 0, 83, 34] },
   3: { 'hand-a': [570, 170, 37, 38], 'hand-b': [738, 184, 50, 24] },
 };

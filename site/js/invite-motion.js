@@ -8,5 +8,5 @@ export function initInviteMotion({ root = document, win = window } = {}) {
   const watcher = new win.IntersectionObserver((entries) => {
     for (const entry of entries) entry.target.classList.toggle('live', entry.isIntersecting);
   });
-  for (const node of root.querySelectorAll('.invite-time')) watcher.observe(node);
+  for (const node of root.querySelectorAll('.invite-time, .invite-kiss')) watcher.observe(node);
 }

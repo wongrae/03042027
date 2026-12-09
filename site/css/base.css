@@ -259,15 +259,24 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 .invite-ribbon{animation:none;} /* waved by invite-ribbon.js, which draws it into a canvas column by column */
 .invite-ribbon img{display:block; width:100%; height:auto;}
 .invite-ribbon canvas{position:absolute; left:0; width:100%; pointer-events:none;}
-.invite-hand-a{transform-origin:100% 52%; animation:hand-a 6s ease-in-out infinite;}
-.invite-hand-b{transform-origin:0 46%; animation:hand-b 6s ease-in-out infinite;}
+.invite-hand-a{transform-origin:100% 52%; animation:hand-a 4s ease-in-out infinite;}
+.invite-hand-b{transform-origin:0 46%; animation:hand-b 4s ease-in-out infinite;}
+/* The six dancers sway from their feet with a little bob, each a touch off the beat of the next. */
+.invite-dancer{transform-origin:50% 100%; animation:dance 1s ease-in-out infinite alternate;}
+.invite-dancer-1{animation-duration:1.05s;}
+.invite-dancer-2{animation-direction:alternate-reverse; animation-duration:.95s;}
+.invite-dancer-3{animation-duration:1.15s; animation-delay:-.3s;}
+.invite-dancer-4{animation-direction:alternate-reverse; animation-duration:1s; animation-delay:-.2s;}
+.invite-dancer-5{animation-duration:.9s; animation-delay:-.5s;}
+.invite-dancer-6{animation-direction:alternate-reverse; animation-duration:1.1s; animation-delay:-.1s;}
+@keyframes dance{0%{transform:rotate(-1.5deg);} 50%{transform:rotate(0) translateY(-1%);} 100%{transform:rotate(1.5deg);}}
 @keyframes ball-sway{from{transform:rotate(-5deg);} to{transform:rotate(5deg);}}
 @keyframes tile-lit{0%, 22%, 100%{opacity:0;} 9%{opacity:.5;}}
 @keyframes glint{0%, 40%, 100%{opacity:0; transform:scale(.3) rotate(0deg);} 14%{opacity:.8; transform:scale(1) rotate(14deg);}}
 /* An occasional tiny wiggle: still most of the cycle. */
-@keyframes hand-a{0%, 22%, 100%{transform:none;} 4%{transform:rotate(-14deg);} 9%{transform:rotate(11deg);} 14%{transform:rotate(-8deg);} 19%{transform:rotate(4deg);}}
-@keyframes hand-b{0%, 8%, 30%, 100%{transform:none;} 12%{transform:rotate(14deg);} 17%{transform:rotate(-11deg);} 22%{transform:rotate(8deg);} 27%{transform:rotate(-4deg);}}
-@media (prefers-reduced-motion: reduce){ .info-art .invite-part, .invite-tile, .invite-glint{animation:none;} }
+@keyframes hand-a{0%, 33%, 100%{transform:none;} 6%{transform:rotate(-14deg);} 13.5%{transform:rotate(11deg);} 21%{transform:rotate(-8deg);} 28.5%{transform:rotate(4deg);}}
+@keyframes hand-b{0%, 12%, 45%, 100%{transform:none;} 18%{transform:rotate(14deg);} 25.5%{transform:rotate(-11deg);} 33%{transform:rotate(8deg);} 40.5%{transform:rotate(-4deg);}}
+@media (prefers-reduced-motion: reduce){ .info-art .invite-part, .invite-tile, .invite-glint, .info-art .invite-lips{animation:none;} }
 /* pointer-events: the section lets taps through while it overlaps the hero. */
 /* RSVP: the designer's button, with three pen flicks. Every 3 seconds, and when pressed, it dips and they flick. */
 .invite-rsvp{position:absolute; z-index:1; pointer-events:auto; left:66.279%; top:39.93%; width:22.171%; -webkit-tap-highlight-color:transparent;} /* 855, 1908.5, 286 */
@@ -319,11 +328,64 @@ html.intro-open, html.intro-open body{overflow:hidden; overscroll-behavior:none;
 }
 .info-art .invite-rest{filter:brightness(1.0495);} /* 255 / 243 */
 .info-art img.invite-part-pic{position:absolute;} /* left, top and width set inline */
+/* "See you there!" and its two hearts, whose lips pucker toward each other (every 4 seconds, like the hands) while it is on screen (.live, from invite-motion.js). */
+.info-art .invite-kiss{position:absolute;}
+.info-art .invite-lips{position:absolute; height:auto; pointer-events:none; animation:2.5s ease-in-out infinite; animation-play-state:paused;}
+.invite-kiss.live .invite-lips{animation-play-state:running;}
+.info-art .invite-lips-a{animation-name:kiss-a;}
+.info-art .invite-lips-b{animation-name:kiss-b;}
+@keyframes kiss-a{0%, 8%, 67%, 100%{transform:none;} 19%{transform:translate(18%, -2%) scale(1.08);} 30%{transform:translate(9%, 0) scale(1.04);} 43%{transform:translate(19%, -2%) scale(1.1);} 56%{transform:translate(5%, 0) scale(1.01);}}
+@keyframes kiss-b{0%, 8%, 67%, 100%{transform:none;} 19%{transform:translate(-18%, -2%) scale(1.08);} 30%{transform:translate(-9%, 0) scale(1.04);} 43%{transform:translate(-19%, -2%) scale(1.1);} 56%{transform:translate(-5%, 0) scale(1.01);}}
 /* The float-in (invite-float.js): each marked picture starts a little low and clear, and drifts up into place as it comes into view. */
-[data-float].float-wait{opacity:0; transform:translateY(26px);}
-[data-float].float-go{transition:opacity 1s ease-out, transform 1.1s cubic-bezier(.22,.61,.36,1);}
+[data-float].float-wait{opacity:0; transform:translateY(90px);}
+[data-float].float-go{transition:opacity 1.1s ease-out, transform 1.6s cubic-bezier(.16,.84,.3,1);}
 @media (prefers-reduced-motion: reduce){ [data-float]{opacity:1 !important; transform:none !important; transition:none !important;} }
-.info-art .invite-hearts{position:absolute;}
+.info-art .invite-hearts{position:absolute; aspect-ratio:396 / 246;}
+.invite-hearts .invite-heart{position:absolute; top:0; height:100%; width:auto;}
+.invite-hearts .invite-heart-she{left:0; transform-origin:50% 60%;}
+.invite-hearts .invite-heart-he{right:0; transform-origin:50% 100%;}
+/* The last line slides up under her feet (the "hit") and knocks her up in one big arc; he rushes in from the right edge and she lands on him. invite-stack.js adds .armed (he waits off to the right) and .hit. */
+.info-art .invite-line:last-of-type{transition:opacity .25s ease, transform .3s cubic-bezier(.3,1.5,.6,1);}
+.info-art .invite-line:last-of-type.waiting{transform:translateY(46px);}
+.invite-hearts.armed .invite-heart-he{opacity:0; transform:translateX(160%);}
+.invite-hearts .invite-heart-she{z-index:1;} /* in front: her feet stand on his head */
+/* Her flight, one motion per property so each can have its own natural timing, like a thrown ball: up fast and slowing to a hang at the top, then falling faster and faster;
+   sideways at a steady speed; one steady flip. She leaves .12s in, just as the line (.3s slide) meets her feet, and lands 1.35s later (1.47s in). */
+.invite-hearts.hit .invite-heart-she{animation:
+  heart-she-x 1.35s .12s linear both,
+  heart-she-y 1.35s .12s both,
+  heart-she-spin 1.35s .12s cubic-bezier(.3,.15,.7,.85) both,
+  heart-she-squash 2.2s .05s both;}
+.invite-hearts.hit .invite-heart-he{animation:heart-he-rush .7s .55s both, heart-he-catch .4s 1.5s;}
+@keyframes heart-she-x{from{translate:0 0;} to{translate:93% 0;}}
+@keyframes heart-she-y{
+  0%{top:0; animation-timing-function:cubic-bezier(.35,.55,.6,1);}
+  45%{top:-115%; animation-timing-function:cubic-bezier(.3,0,.8,.6);}
+  100%{top:-33%;}
+}
+@keyframes heart-she-spin{from{rotate:0deg;} to{rotate:360deg;}}
+@keyframes heart-she-squash{ /* crouches from the bump, stretches as she leaves, squashes on landing */
+  0%{scale:1 1;}
+  5%{scale:1.1 .86;}
+  10%{scale:.93 1.1;}
+  20%{scale:1 1;}
+  66%{scale:1 1;}
+  71%{scale:1.08 .9;}
+  82%{scale:.98 1.03;}
+  100%{scale:1 1;}
+}
+/* He runs straight in from the right edge, quick and steady, and stops right under her. */
+@keyframes heart-he-rush{
+  0%{opacity:0; transform:translateX(170%) rotate(-12deg); animation-timing-function:cubic-bezier(.3,.1,.5,1);}
+  15%{opacity:1;}
+  100%{opacity:1; transform:none;}
+}
+/* He takes her weight. */
+@keyframes heart-he-catch{
+  0%{transform:none;}
+  40%{transform:scale(1.05,.9);}
+  100%{transform:none;}
+}
 .info-art .invite-line{position:absolute; transition:opacity .35s ease, transform .35s ease;}
 .info-art .invite-line.waiting{opacity:0; transform:translateY(14px);}
 /* With the scrubbing hero, start the picture over the foot of the last frame, so the top of its lettering
