@@ -103,10 +103,7 @@ canvas.spiral{position:fixed; left:0; top:0; z-index:102; pointer-events:none;}
 /* Invisible until every photo is ready, then fades in (.8s = REVEAL_MS in photo-field.js). */
 .photo-field-layer{position:absolute; inset:0; opacity:0; transition:opacity .8s ease;}
 .photo-field-layer.shown{opacity:1;}
-/* A photo still downloading when the wall fades in stays hidden, then fades in when it arrives (photo-field.js). */
-.photo-field-photo{transition:opacity .5s ease;}
-.photo-field-photo.pending{opacity:0;}
-@media (prefers-reduced-motion: reduce){ .photo-field-layer, .photo-field-photo{transition:none;} }
+@media (prefers-reduced-motion: reduce){ .photo-field-layer{transition:none;} }
 .photo-field-photo{position:absolute; left:0; top:0; height:auto; display:block; will-change:transform; pointer-events:none; user-select:none; -webkit-user-select:none;}
 /* Only once photo-field.js is running: every drag on the section moves the photos. */
 .photo-field-active{touch-action:none; overscroll-behavior:contain; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}

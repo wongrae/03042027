@@ -13,7 +13,6 @@ import { initIntro, LOW_MS } from './intro.js?v=2';
 import { initIntroHint } from './intro-hint.js';
 import { initSpiral } from './spiral.js?v=3';
 import { photoLayout } from './photo-layout.js';
-import { photoShapes } from './photo-shapes.js';
 import { initInviteStack } from './invite-stack.js?v=4';
 import { initInviteCircle } from './invite-circle.js';
 import { initInviteTimeline } from './invite-timeline.js';
@@ -76,7 +75,7 @@ function tick() {
 // The opening's spiral writes itself from the moment the heart starts to grow.
 let spiral = null;
 const intro = initIntro({
-  photos: config.photoField, layout: photoLayout, shapes: photoShapes, hint: initIntroHint, onEnter: () => spiral?.write(LOW_MS),
+  photos: config.photoField, layout: photoLayout, hint: initIntroHint, onEnter: () => spiral?.write(LOW_MS),
 });
 // Hero scroll-scrub (no-op until config.heroVideo is set, or for reduced-motion visitors). Behind the
 // intro, the video waits until the photos have appeared (or the visitor enters), so it doesn't

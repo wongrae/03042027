@@ -64,13 +64,9 @@ const KEY_STEP = 0.5;
 const WRAP_PAD = 0.5;
 // Shape assumed for a photo whose size can't be read.
 const DEFAULT_ASPECT = 1.25; // height / width
-// The wall fades in once the photos on screen are ready; matches .photo-field-layer in base.css.
+// The wall fades in once all its photos are ready; matches .photo-field-layer in base.css.
 export const REVEAL_MS = 800;
 export const SHOWN_CLASS = 'shown'; // on the layer: fade it in
-// The longest the wall waits for its photos before showing anyway. A photo can take many
-// seconds to arrive when the host is slow; it then fades in by itself when it does.
-export const REVEAL_WAIT_MS = 2000;
-export const PENDING_CLASS = 'pending'; // on a photo not yet loaded when the wall showed: hidden until it is
 
 /** Small seeded random number generator (returns 0 ≤ n < 1). */
 export function mulberry32(seed) {
@@ -285,43 +281,16 @@ export function catchUp(dt, lag) {
   return 1 - Math.exp(-Math.max(0, dt) / lag);
 }
 
-/**
- * Resolves when `promise` settles or after `ms`, whichever is first (just when it settles if
- * the window has no timers). The timer is kept in `timers` while it runs, so it can be cleared.
- */
-function settleWithin(promise, ms, win, timers) {
-  if (typeof win.setTimeout !== 'function') return promise.then(() => {}, () => {});
-  return new Promise((resolve) => {
-    const id = win.setTimeout(() => { timers.delete(id); resolve(); }, ms);
-    timers.add(id);
-    const done = () => { win.clearTimeout?.(id); timers.delete(id); resolve(); };
-    promise.then(done, done);
-  });
-}
-
-/**
- * Each photo's height / width: from `shapes` (src → height / width) where known,
- * otherwise by loading the photo (NaN for one that fails to load; the default shape
- * for one still loading after REVEAL_WAIT_MS).
- */
-function loadAspects(list, win, shapes, timers) {
-  const aspects = list.map((src) => {
-    const a = Number(shapes?.[src]);
-    return a > 0 && Number.isFinite(a) ? a : null;
-  });
+/** Reads each photo's height / width (NaN for one that fails to load). */
+function loadAspects(list, win) {
   const Img = win.Image;
-  const loads = [];
-  aspects.forEach((a, i) => {
-    if (a !== null || typeof Img !== 'function') return;
-    loads.push(new Promise((resolve) => {
-      const img = new Img();
-      img.onload = () => { aspects[i] = img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : DEFAULT_ASPECT; resolve(); };
-      img.onerror = () => { aspects[i] = NaN; resolve(); };
-      img.src = list[i];
-    }));
-  });
-  const loaded = loads.length ? settleWithin(Promise.all(loads), REVEAL_WAIT_MS, win, timers) : Promise.resolve();
-  return loaded.then(() => aspects.map((a) => (a === null ? DEFAULT_ASPECT : a)));
+  if (typeof Img !== 'function') return Promise.resolve(list.map(() => DEFAULT_ASPECT));
+  return Promise.all(list.map((src) => new Promise((resolve) => {
+    const img = new Img();
+    img.onload = () => resolve(img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : DEFAULT_ASPECT);
+    img.onerror = () => resolve(NaN);
+    img.src = src;
+  })));
 }
 
 /** Resolves once the section is within about a screen of the viewport. */
@@ -348,16 +317,13 @@ function whenNear(section, win) {
  * `onRender`, if given, is called each time the photos are placed, with where each
  * photo copy now is: [{ img, x, y, w, h, z }] (centre, width and height in px of the
  * section, and stacking layer; higher is on top). The Enter button's glass uses it.
- * `shapes` gives known photo shapes (src → height / width, see photo-shapes.js), so
- * the layout needs no photo to have downloaded; any other photo is loaded first to read it.
- * The photos stay invisible until every copy on screen is decoded (or REVEAL_WAIT_MS has
- * passed), then fade in together; a photo still loading then fades in when it arrives.
+ * The photos stay invisible until every copy is decoded, then fade in together;
  * `onShown`, if given, is called once that fade has finished.
- * @param {{ photos?: string[]|null, layout?: object|null, shapes?: Record<string, number>|null, section?: HTMLElement|null, win?: Window, panWheel?: boolean, label?: string, onRender?: (photos: object[]) => void, onShown?: () => void }} options
+ * @param {{ photos?: string[]|null, layout?: object|null, section?: HTMLElement|null, win?: Window, panWheel?: boolean, label?: string, onRender?: (photos: object[]) => void, onShown?: () => void }} options
  * @returns {{ active: boolean, ready: Promise<void>, offset: () => {x:number, y:number}, destroy: () => void }}
  */
 export function initPhotoField({
-  photos, layout: hand = null, shapes = null, section = globalThis.document?.getElementById('photo-field'), win = globalThis.window,
+  photos, layout: hand = null, section = globalThis.document?.getElementById('photo-field'), win = globalThis.window,
   panWheel = false, label = 'Photos. Drag, or use the arrow keys, to move around.', onRender = null, onShown = null,
 } = {}) {
   const inactive = { active: false, ready: Promise.resolve(), offset: () => ({ x: 0, y: 0 }), destroy() {} };
@@ -378,7 +344,6 @@ export function initPhotoField({
   let instances = []; // { img, item, cx, cy }
   let destroyed = false;
   let shownTimer = null;
-  const waitTimers = new Set(); // the REVEAL_WAIT_MS limits still running
 
   const layer = doc.createElement('div');
   layer.className = 'photo-field-layer';
@@ -546,10 +511,9 @@ export function initPhotoField({
   section.addEventListener('dragstart', onDragStart);
   win.addEventListener('resize', measure);
 
-  // Photo shapes are needed for the layout: known ones are used as they are, others are
-  // read by loading the photo first (once the section is near).
+  // Photo shapes are needed for the layout, so read them first (once the section is near).
   const ready = whenNear(section, win)
-    .then(() => (destroyed ? [] : loadAspects(all, win, shapes, waitTimers)))
+    .then(() => (destroyed ? [] : loadAspects(all, win)))
     .then((aspects) => {
       if (destroyed) return;
       // A photo that fails to load is left out (in the automatic layout, with no hole).
@@ -567,37 +531,12 @@ export function initPhotoField({
       }
       shown = layout.items.map(() => ({ x: target.x, y: target.y }));
       measure();
-      // Wait for the copies on screen, so they don't appear one by one (a failed decode doesn't
-      // hold up the rest), but not for those off screen, nor for longer than REVEAL_WAIT_MS.
-      const decoded = Promise.allSettled(onScreen().map(({ img }) => img.decode?.()));
-      return settleWithin(decoded, REVEAL_WAIT_MS, win, waitTimers).then(reveal);
+      // wait for the copies on screen, so they don't appear one by one (a failed decode doesn't hold up the rest)
+      return Promise.allSettled(instances.map(({ img }) => img.decode?.())).then(reveal);
     });
-
-  /** The photo copies at least partly inside the section, where they are drawn now. */
-  function onScreen() {
-    const w = section.clientWidth;
-    const h = section.clientHeight;
-    const margin = margins();
-    return instances.filter(({ item, cx, cy }) => {
-      const { x, y } = tilePosition(item, cx, cy, layout, u, shown[item.key] || target, copies, margin);
-      const halfW = (item.w * u) / 2;
-      const halfH = (item.h * u) / 2;
-      return x + halfW > 0 && x - halfW < w && y + halfH > 0 && y - halfH < h;
-    });
-  }
-
-  /** Hides each photo copy that hasn't loaded yet until it has (one that fails stays hidden). */
-  function holdBackUnloaded() {
-    for (const { img } of instances) {
-      if (img.complete && img.naturalWidth > 0) continue;
-      img.classList.add(PENDING_CLASS);
-      img.addEventListener('load', () => img.classList.remove(PENDING_CLASS), { once: true });
-    }
-  }
 
   function reveal() {
     if (destroyed) return;
-    holdBackUnloaded();
     void layer.offsetWidth; // makes sure the invisible state is applied, so the fade runs
     layer.classList.add(SHOWN_CLASS);
     if (!onShown) return;
@@ -609,8 +548,6 @@ export function initPhotoField({
     if (destroyed) return;
     destroyed = true;
     if (shownTimer !== null) win.clearTimeout(shownTimer);
-    for (const id of waitTimers) win.clearTimeout?.(id);
-    waitTimers.clear();
     if (raf) win.cancelAnimationFrame(raf);
     raf = 0;
     section.removeEventListener('pointerdown', onPointerDown);

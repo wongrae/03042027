@@ -9,7 +9,7 @@
 // and locks page scrolling). That script skips the intro for visitors arriving from
 // another page of this site, using the same rule as cameFromSite() below; a test
 // checks the two agree. Without JS the class is never added, so there's no intro.
-import { initPhotoField } from './photo-field.js?v=2';
+import { initPhotoField } from './photo-field.js';
 import {
   initGlass, rippleAt, buttonBox, heartPath, heartFit, heartDistance, IDLE_RIPPLE, RIPPLE_MS, GLASS_CLASS,
 } from './glass.js';
@@ -168,14 +168,13 @@ function cssScale(el, win) {
 /**
  * `onEnter` is called when an animated entrance starts (not when the intro is skipped, or just
  * disappears for reduced motion).
- * `shapes` (src → height / width) lets the photo wall lay itself out before its photos download.
  * `shown` settles once the photos have faded in (at once when there is no intro).
- * @param {{ photos?: string[]|null, layout?: object|null, shapes?: Record<string, number>|null,
+ * @param {{ photos?: string[]|null, layout?: object|null,
  *   intro?: HTMLElement|null, page?: HTMLElement|null, win?: Window, onEnter?: () => void }} options
  * @returns {{ active: boolean, entered: Promise<void>, shown: Promise<void>, enter: () => void }}
  */
 export function initIntro({
-  photos, layout = null, shapes = null,
+  photos, layout = null,
   intro = globalThis.document?.getElementById('intro'),
   page = globalThis.document?.querySelector('.page'),
   win = globalThis.window,
@@ -274,7 +273,7 @@ export function initIntro({
   let resolveShown;
   const shown = new Promise((resolve) => { resolveShown = resolve; });
   const field = initPhotoField({
-    photos, layout, shapes, win, panWheel: true, section,
+    photos, layout, win, panWheel: true, section,
     label: 'Photos. Drag, scroll, or use the arrow keys, to move around.',
     onRender: (drawn) => {
       if (!opening) glass?.update(drawn); // once the page starts to show, the button is only fading

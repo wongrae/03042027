@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mulberry32, layoutField, blockSlots, BLOCK, photoUnit, copiesNeeded, wrap, instancePosition, tilePosition,
-  releaseVelocity2D, keyStep, catchUp, initPhotoField, U_MIN, U_MAX, REVEAL_MS, SHOWN_CLASS, REVEAL_WAIT_MS, PENDING_CLASS } from '../site/js/photo-field.js';
+  releaseVelocity2D, keyStep, catchUp, initPhotoField, U_MIN, U_MAX, REVEAL_MS, SHOWN_CLASS } from '../site/js/photo-field.js';
 
 // The placeholder shapes, made to match the block's slots: tall 2:3, portrait ~5:6, landscape ~5:4.
 const SHAPES = 'TPLTPPTTPLPTPLTPPTTP'.split('').map((c) => ({ T: 1.5, P: 774 / 640, L: 648 / 800 })[c]);
@@ -554,120 +554,9 @@ test('the wall stays hidden until every copy on screen is decoded, then fades in
   await r.ready;
   assert.equal(layer.classList.contains(SHOWN_CLASS), true);
   assert.equal(calls, 0, 'not until the fade has finished');
-  const fade = timers.filter((t) => t.ms === REVEAL_MS);
-  assert.equal(fade.length, 1);
-  fade[0].fn();
+  assert.deepEqual(timers.map((t) => t.ms), [REVEAL_MS]);
+  timers[0].fn();
   assert.equal(calls, 1);
   const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
   assert.ok(css.includes(`transition:opacity ${REVEAL_MS / 1000}s ease`.replace('0.', '.')));
-});
-
-// ---------- loading: known shapes, and not waiting long for a slow photo ----------
-
-// Timers that only run when told to; cleared ones are dropped.
-function fakeTimers(win) {
-  const timers = new Map();
-  let next = 1;
-  win.setTimeout = (fn, ms) => { timers.set(next, { fn, ms }); return next++; };
-  win.clearTimeout = (id) => { timers.delete(id); };
-  return {
-    pending: () => [...timers.values()].map((t) => t.ms),
-    run: (ms) => { for (const [id, t] of [...timers]) if (t.ms === ms) { timers.delete(id); t.fn(); } },
-  };
-}
-
-// Photo elements that never finish loading or decoding until told to.
-function slowPhotos(page) {
-  const made = [];
-  const decoding = [];
-  const make = page.section.ownerDocument.createElement;
-  page.section.ownerDocument.createElement = (tag) => {
-    const el = make(tag);
-    if (tag === 'img') {
-      el.complete = false;
-      el.naturalWidth = 0;
-      el.decode = () => { decoding.push(el); return new Promise(() => {}); };
-      made.push(el);
-    }
-    return el;
-  };
-  return { made, decoding };
-}
-
-test('with known shapes, the wall is laid out from them without loading any photo first', async () => {
-  const page = fakePage();
-  let loaded = 0;
-  page.win.Image = class { set src(v) { loaded += 1; } };
-  const shapes = Object.fromEntries(PHOTOS.map((p, i) => [p, [1.5, 0.8, 1][i % 3]]));
-  const reports = [];
-  const r = initPhotoField({ photos: PHOTOS, shapes, section: page.section, win: page.win, onRender: (p) => reports.push(p) });
-  await r.ready;
-  assert.equal(loaded, 0, 'no photo loaded just to read its shape');
-  for (const p of reports.at(-1)) {
-    assert.ok([1.5, 0.8, 1].some((a) => Math.abs(p.h / p.w - a) < 1e-9), `shape ${p.h / p.w}`);
-  }
-});
-
-test('a photo with no known shape is still loaded to read it, but not waited for past the limit', async () => {
-  const page = fakePage();
-  const timers = fakeTimers(page.win);
-  page.win.Image = class { set src(v) {} }; // never loads
-  slowPhotos(page);
-  const shapes = Object.fromEntries(PHOTOS.slice(1).map((p) => [p, 1.25]));
-  const r = initPhotoField({ photos: PHOTOS, shapes, section: page.section, win: page.win });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(timers.pending(), [REVEAL_WAIT_MS], 'waiting for the one unknown shape, with a limit');
-  timers.run(REVEAL_WAIT_MS);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(new Set(page.photos().map((i) => i.src)).size, 20, 'it is shown, at the default shape');
-  timers.run(REVEAL_WAIT_MS); // the wall's own wait
-  await r.ready;
-  assert.equal(page.section.children[0].classList.contains(SHOWN_CLASS), true);
-});
-
-test('the wall waits only for the photos on screen, and shows after REVEAL_WAIT_MS even if they are slow', async () => {
-  const page = fakePage();
-  const timers = fakeTimers(page.win);
-  const { made, decoding } = slowPhotos(page);
-  const shapes = Object.fromEntries(PHOTOS.map((p) => [p, 1.25]));
-  const r = initPhotoField({ photos: PHOTOS, shapes, section: page.section, win: page.win });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const layer = page.section.children[0];
-  assert.ok(decoding.length > 0, 'waits for some');
-  assert.ok(decoding.length < made.length, `only those on screen: ${decoding.length} of ${made.length}`);
-  assert.equal(layer.classList.contains(SHOWN_CLASS), false);
-  assert.deepEqual(timers.pending(), [REVEAL_WAIT_MS]);
-  timers.run(REVEAL_WAIT_MS);
-  await r.ready;
-  assert.equal(layer.classList.contains(SHOWN_CLASS), true, 'shown without waiting any longer');
-  // the photos still on their way are hidden until each arrives
-  assert.ok(made.every((img) => img.classList.contains(PENDING_CLASS)));
-  made[0].complete = true;
-  made[0].naturalWidth = 100;
-  made[0].dispatch('load');
-  assert.equal(made[0].classList.contains(PENDING_CLASS), false);
-  assert.equal(made[1].classList.contains(PENDING_CLASS), true);
-  const css = readFileSync(new URL('../site/css/base.css', import.meta.url), 'utf8');
-  assert.ok(css.includes(`.photo-field-photo.${PENDING_CLASS}{opacity:0;}`));
-});
-
-test('photos already loaded when the wall shows are not held back; destroy() clears the wait', async () => {
-  const page = fakePage();
-  fakeTimers(page.win);
-  const make = page.section.ownerDocument.createElement;
-  page.section.ownerDocument.createElement = (tag) => Object.assign(make(tag), tag === 'img' ? { complete: true, naturalWidth: 100 } : {});
-  const shapes = Object.fromEntries(PHOTOS.map((p) => [p, 1.25]));
-  const r = initPhotoField({ photos: PHOTOS, shapes, section: page.section, win: page.win });
-  await r.ready; // these photos have no decode(): nothing to wait for
-  assert.ok(page.photos().length > 0);
-  assert.equal(page.photos().some((img) => img.classList.contains(PENDING_CLASS)), false);
-  const page2 = fakePage();
-  const timers2 = fakeTimers(page2.win);
-  slowPhotos(page2);
-  const r2 = initPhotoField({ photos: PHOTOS, shapes, section: page2.section, win: page2.win });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(timers2.pending(), [REVEAL_WAIT_MS]);
-  r2.destroy();
-  assert.deepEqual(timers2.pending(), [], 'no timer left behind');
-  r.destroy();
 });
