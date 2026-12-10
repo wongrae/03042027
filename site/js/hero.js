@@ -77,11 +77,13 @@ export function canScrub(win = globalThis.window) {
 /**
  * `stage` is the pinned box holding the still and video; `onDestroy` runs a function if the hero
  * goes back to the plain still (both used by the opening, spiral.js).
- * @param {{ src: string|null, hero?: HTMLElement|null, win?: Window }} options
+ * With `startWhen` (a promise), the video isn't created, so doesn't start downloading, until
+ * it settles: the intro's photos then get the connection to themselves. The still shows meanwhile.
+ * @param {{ src: string|null, hero?: HTMLElement|null, win?: Window, startWhen?: Promise<unknown>|null }} options
  * @returns {{ active: boolean, progress: () => number, destroy: () => void,
  *   stage: HTMLElement|null, onDestroy: (fn: () => void) => void }}
  */
-export function initHero({ src, hero = document.getElementById('hero'), win = window } = {}) {
+export function initHero({ src, hero = document.getElementById('hero'), win = window, startWhen = null } = {}) {
   const inactive = { active: false, progress: () => 0, destroy() {}, stage: null, onDestroy() {} };
   if (!src || !hero || !canScrub(win)) return inactive;
 
@@ -145,7 +147,7 @@ export function initHero({ src, hero = document.getElementById('hero'), win = wi
   applySize();
   const onResize = () => {
     applySize();
-    scrub.schedule();
+    schedule();
   };
 
   const progress = () =>
@@ -154,32 +156,40 @@ export function initHero({ src, hero = document.getElementById('hero'), win = wi
       duration,
     );
 
-  const scrub = createScrubVideo({
-    src,
-    name: 'hero',
-    poster: stillImg?.getAttribute('src'),
-    win,
-    progress,
-    onMeta: (video) => {
-      duration = video.duration;
-      hero.style.height = Math.round((trackVh(duration) * lockedH) / 100) + 'px';
-    },
-    onFail: () => destroy(), // fall back to the static still
-  });
-  (stillImg ? stillImg.after.bind(stillImg) : stage.prepend.bind(stage))(scrub.video);
-
-  win.addEventListener('scroll', scrub.schedule, { passive: true });
-  win.addEventListener('resize', onResize);
-  scrub.schedule();
-
   let destroyed = false;
   const whenDestroyed = [];
+  // The video, once it has been started (see startWhen): until then the still shows.
+  let scrub = null;
+  const schedule = () => scrub?.schedule();
+  const startVideo = () => {
+    if (destroyed || scrub) return;
+    scrub = createScrubVideo({
+      src,
+      name: 'hero',
+      poster: stillImg?.getAttribute('src'),
+      win,
+      progress,
+      onMeta: (video) => {
+        duration = video.duration;
+        hero.style.height = Math.round((trackVh(duration) * lockedH) / 100) + 'px';
+      },
+      onFail: () => destroy(), // fall back to the static still
+    });
+    (stillImg ? stillImg.after.bind(stillImg) : stage.prepend.bind(stage))(scrub.video);
+    scrub.schedule();
+  };
+
+  win.addEventListener('scroll', schedule, { passive: true });
+  win.addEventListener('resize', onResize);
+  if (startWhen) Promise.resolve(startWhen).then(startVideo, startVideo);
+  else startVideo();
+
   function destroy() {
     if (destroyed) return;
     destroyed = true;
     for (const fn of whenDestroyed.splice(0)) fn();
-    scrub.destroy();
-    win.removeEventListener('scroll', scrub.schedule);
+    scrub?.destroy();
+    win.removeEventListener('scroll', schedule);
     win.removeEventListener('resize', onResize);
     hero.style.height = '';
     hero.style.removeProperty('--hero-vh');

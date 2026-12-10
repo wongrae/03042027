@@ -9,6 +9,7 @@
 //   - makes everything around the print transparent (see polaroid-cutout.mjs)
 //   - saves site/img/photo-field/NN.webp, without any camera or location data
 //   - adds it to photoField in site/js/config.js
+//   - records its shape in site/js/photo-shapes.js (see photo-shapes.mjs)
 // scripts/photo-record.json remembers which original became which number, so
 // existing photos keep their numbers.
 //
@@ -29,6 +30,7 @@ import { fileURLToPath } from 'node:url';
 import {
   addToPhotoList, cutoutPolaroid, FORMATS, listedPhotos, nextNumber, planPhotos, setStackList, STACK_FORMATS, stackOrder,
 } from './polaroid-cutout.mjs';
+import { writeShapes } from './photo-shapes.mjs';
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const sourceDir = at('source-media/polaroids');
@@ -119,6 +121,8 @@ try {
 }
 
 console.log(done.length ? `\nPrepared ${done.length} photo(s) for the wall.` : '\nNo new photos for the wall.');
+// The wall lays itself out from these shapes before its photos download.
+if (done.length) writeShapes();
 
 // The stack is rebuilt whole. Nothing is replaced until the new set is ready.
 if (stackNames.length) {

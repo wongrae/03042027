@@ -7,12 +7,13 @@ import { getPhase, daysToGo } from './phase.js';
 import { syncClock } from './clock.js';
 import { pageNowMs } from './page-now.js';
 import { setupMarquee } from './marquee.js';
-import { initHero } from './hero.js';
+import { initHero } from './hero.js?v=2';
 import { initPolaroidStack } from './polaroid-stack.js';
-import { initIntro, LOW_MS } from './intro.js';
+import { initIntro, LOW_MS } from './intro.js?v=2';
 import { initIntroHint } from './intro-hint.js';
 import { initSpiral } from './spiral.js?v=3';
 import { photoLayout } from './photo-layout.js';
+import { photoShapes } from './photo-shapes.js';
 import { initInviteStack } from './invite-stack.js?v=4';
 import { initInviteCircle } from './invite-circle.js';
 import { initInviteTimeline } from './invite-timeline.js';
@@ -74,9 +75,16 @@ function tick() {
 // is one. First, so nothing set up below can leave a visitor stuck behind it.
 // The opening's spiral writes itself from the moment the heart starts to grow.
 let spiral = null;
-const intro = initIntro({ photos: config.photoField, layout: photoLayout, hint: initIntroHint, onEnter: () => spiral?.write(LOW_MS) });
-// Hero scroll-scrub (no-op until config.heroVideo is set, or for reduced-motion visitors).
-const hero = initHero({ src: config.heroVideo });
+const intro = initIntro({
+  photos: config.photoField, layout: photoLayout, shapes: photoShapes, hint: initIntroHint, onEnter: () => spiral?.write(LOW_MS),
+});
+// Hero scroll-scrub (no-op until config.heroVideo is set, or for reduced-motion visitors). Behind the
+// intro, the video waits until the photos have appeared (or the visitor enters), so it doesn't
+// compete with them for the connection.
+const hero = initHero({
+  src: config.heroVideo,
+  startWhen: intro.active ? Promise.race([intro.shown, intro.entered]) : null,
+});
 // Black-and-white opening with the spiral (only over a scrubbing hero). No intro: writes on arrival.
 spiral = initSpiral({ source: hero });
 if (!intro.active) spiral?.writeOnArrival();
