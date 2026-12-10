@@ -37,8 +37,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # The site is main's ./site. If a `preview` branch exists, its ./site is added under
+      # /preview/ to try out changes on the real host without touching the live page. Only
+      # main may deploy (the github-pages environment's branch rule), so after pushing to
+      # preview, push to main or run this workflow by hand to update it. Delete the
+      # preview branch and deploy again to take the preview down.
+      - name: Assemble the site, with the preview branch's copy under /preview/
+        run: |
+          cp -r site _site
+          if git ls-remote --exit-code --heads origin preview > /dev/null; then
+            git fetch --depth=1 origin preview
+            mkdir -p _site/preview
+            git archive FETCH_HEAD site | tar -x --strip-components=1 -C _site/preview
+            # Keep the preview out of search results.
+            find _site/preview -name index.html -exec sed -i 's#<head>#<head>\n<meta name="robots" content="noindex">#' {} +
+            echo "Preview: $(git rev-parse --short FETCH_HEAD)"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
