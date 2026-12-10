@@ -36,19 +36,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/configure-pages@v5
       # The site is main's ./site. If a `preview` branch exists, its ./site is added under
       # /preview/ to try out changes on the real host without touching the live page. Only
       # main may deploy (the github-pages environment's branch rule), so after pushing to
       # preview, push to main or run this workflow by hand to update it. Delete the
       # preview branch and deploy again to take the preview down.
+      # A branch with scripts/build-site.mjs has its copy prepared by it (see that file).
       - name: Assemble the site, with the preview branch's copy under /preview/
         run: |
           cp -r site _site
+          if [ -f scripts/build-site.mjs ]; then node scripts/build-site.mjs _site; fi
           if git ls-remote --exit-code --heads origin preview > /dev/null; then
             git fetch --depth=1 origin preview
-            mkdir -p _site/preview
-            git archive FETCH_HEAD site | tar -x --strip-components=1 -C _site/preview
+            mkdir -p ../preview-src
+            git archive FETCH_HEAD | tar -x -C ../preview-src
+            # The preview's own tests must pass, as main's do, before it is published.
+            (cd ../preview-src && npm test)
+            cp -r ../preview-src/site _site/preview
+            if [ -f ../preview-src/scripts/build-site.mjs ]; then node ../preview-src/scripts/build-site.mjs _site/preview; fi
             # Keep the preview out of search results.
             find _site/preview -name index.html -exec sed -i 's#<head>#<head>\n<meta name="robots" content="noindex">#' {} +
             echo "Preview: $(git rev-parse --short FETCH_HEAD)"
